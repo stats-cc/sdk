@@ -28,14 +28,7 @@ Issues = "https://github.com/stats-cc/sdk/issues"
 Repository = "https://github.com/stats-cc/sdk"
 
 [dependency-groups]
-dev = [
-	"datamodel-code-generator[http]",
-	"mypy",
-	"pyright",
-	"pytest",
-	"pytest-asyncio",
-	"ruff",
-]
+dev = ["datamodel-code-generator", "mypy", "pyright", "pytest", "pytest-asyncio", "ruff"]
 
 [build-system]
 requires = ["hatchling"]

@@ -189,12 +189,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/28/27/4be2fcb688336eaa6648ae03978314277287ebb4cc603501ba6fe1e9e78c/datamodel_code_generator-0.94.0-py3-none-any.whl", hash = "sha256:9060abb815af7e8cf792958824d0c6f6ef84b1aab83b2d7443c0541672361e96", size = 2448387, upload-time = "2026-11-12T01:00:24.561Z" },
 ]
 
-[package.optional-dependencies]
-http = [
-    { name = "certifi" },
-    { name = "httpx" },
-]
-
 [[package]]
 name = "genson"
 version = "1.4.0"
@@ -1001,7 +995,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "datamodel-code-generator", extra = ["http"] },
+    { name = "datamodel-code-generator" },
     { name = "mypy" },
     { name = "pyright" },
     { name = "pytest" },
@@ -1018,7 +1012,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "datamodel-code-generator", extras = ["http"] },
+    { name = "datamodel-code-generator" },
     { name = "mypy" },
     { name = "pyright" },
     { name = "pytest" },
