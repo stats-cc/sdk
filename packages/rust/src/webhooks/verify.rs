@@ -164,7 +164,9 @@ impl Webhook {
 			.collect();
 
 		for key in &self.keys {
-			let Ok(mut mac) = Hmac::<Sha256>::new_from_slice(key) else { continue };
+			let Ok(mut mac) = Hmac::<Sha256>::new_from_slice(key) else {
+				continue;
+			};
 			mac.update(id.as_bytes());
 			mac.update(b".");
 			mac.update(timestamp.as_bytes());
@@ -180,10 +182,7 @@ impl Webhook {
 
 impl fmt::Debug for Webhook {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-		f.debug_struct("Webhook")
-			.field("secrets", &self.keys.len())
-			.field("tolerance", &self.tolerance)
-			.finish()
+		f.debug_struct("Webhook").field("secrets", &self.keys.len()).field("tolerance", &self.tolerance).finish()
 	}
 }
 

@@ -70,8 +70,8 @@ impl Spec {
 /// Query pairs from a struct: `None` fields are left out, arrays are sent comma separated, and everything else as
 /// its JSON scalar.
 pub(crate) fn encode_query(params: &impl Serialize) -> Result<Vec<(String, String)>> {
-	let value = serde_json::to_value(params)
-		.map_err(|error| Error::Config(format!("could not encode the query: {error}")))?;
+	let value =
+		serde_json::to_value(params).map_err(|error| Error::Config(format!("could not encode the query: {error}")))?;
 	let Value::Object(fields) = value else {
 		return Ok(Vec::new());
 	};
@@ -293,7 +293,8 @@ async fn execute(client: &StatsCC, spec: &Spec, options: &RequestOptions) -> Res
 
 	let mut attempt: u32 = 0;
 	loop {
-		let mut builder = inner.http.request(spec.method.clone(), url.clone()).headers(headers.clone()).timeout(timeout);
+		let mut builder =
+			inner.http.request(spec.method.clone(), url.clone()).headers(headers.clone()).timeout(timeout);
 		if let Some(body) = &spec.body {
 			builder = builder.body(body.clone());
 		}
@@ -368,8 +369,8 @@ fn build_headers(client: &StatsCC, spec: &Spec, options: &RequestOptions) -> Res
 		headers.insert(name.clone(), value.clone());
 	}
 	for (name, value) in &options.headers {
-		let name = HeaderName::try_from(name.as_str())
-			.map_err(|_| Error::Config(format!("invalid header name {name:?}")))?;
+		let name =
+			HeaderName::try_from(name.as_str()).map_err(|_| Error::Config(format!("invalid header name {name:?}")))?;
 		let value = HeaderValue::try_from(value.as_str())
 			.map_err(|_| Error::Config(format!("invalid value for header {name}")))?;
 		headers.insert(name, value);

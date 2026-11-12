@@ -249,8 +249,8 @@ impl ClientBuilder {
 		for (name, value) in self.headers {
 			let name = HeaderName::try_from(name.as_str())
 				.map_err(|_| Error::Config(format!("invalid header name {name:?}")))?;
-			let value = HeaderValue::try_from(value)
-				.map_err(|_| Error::Config(format!("invalid value for header {name}")))?;
+			let value =
+				HeaderValue::try_from(value).map_err(|_| Error::Config(format!("invalid value for header {name}")))?;
 			headers.insert(name, value);
 		}
 

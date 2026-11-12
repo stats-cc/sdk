@@ -202,13 +202,10 @@ impl ApiError {
 			Value::String(text) => text.clone(),
 			_ => format!("Request failed with status {status}"),
 		});
-		let request_id = read("request_id").or_else(|| {
-			headers.get("x-request-id").and_then(|value| value.to_str().ok()).map(str::to_owned)
-		});
-		let issues = body
-			.get("issues")
-			.and_then(|issues| serde_json::from_value(issues.clone()).ok())
-			.unwrap_or_default();
+		let request_id = read("request_id")
+			.or_else(|| headers.get("x-request-id").and_then(|value| value.to_str().ok()).map(str::to_owned));
+		let issues =
+			body.get("issues").and_then(|issues| serde_json::from_value(issues.clone()).ok()).unwrap_or_default();
 		let retry_after = parse_retry_after(&headers);
 		Self { status, kind, message, request_id, headers, body, rate_limit, quota, retry_after, issues }
 	}

@@ -65,10 +65,7 @@ mod tests {
 	#[test]
 	fn backs_off_exponentially_up_to_eight_seconds() {
 		let delays: Vec<_> = (1..=6).map(|attempt| retry_delay(attempt, None, 0.0)).collect();
-		assert_eq!(
-			delays,
-			[500, 1_000, 2_000, 4_000, 8_000, 8_000].map(Duration::from_millis).to_vec()
-		);
+		assert_eq!(delays, [500, 1_000, 2_000, 4_000, 8_000, 8_000].map(Duration::from_millis).to_vec());
 		assert_eq!(retry_delay(40, None, 0.0), MAX_BACKOFF);
 	}
 

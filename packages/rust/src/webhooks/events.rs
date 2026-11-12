@@ -131,8 +131,12 @@ impl<'de> Deserialize<'de> for WebhookEvent {
 
 		let raw = RawEvent::deserialize(deserializer)?;
 		let data = match raw.event_type.as_str() {
-			"match.completed" => WebhookEventData::MatchCompleted(serde_json::from_value(raw.data).map_err(D::Error::custom)?),
-			"profile.updated" => WebhookEventData::ProfileUpdated(serde_json::from_value(raw.data).map_err(D::Error::custom)?),
+			"match.completed" => {
+				WebhookEventData::MatchCompleted(serde_json::from_value(raw.data).map_err(D::Error::custom)?)
+			}
+			"profile.updated" => {
+				WebhookEventData::ProfileUpdated(serde_json::from_value(raw.data).map_err(D::Error::custom)?)
+			}
 			_ => WebhookEventData::Unknown { event_type: raw.event_type, data: raw.data },
 		};
 		Ok(Self { id: raw.id, created_at: raw.created_at, data })
@@ -148,7 +152,12 @@ impl Serialize for WebhookEvent {
 			WebhookEventData::ProfileUpdated(data) => serde_json::to_value(data).map_err(S::Error::custom)?,
 			WebhookEventData::Unknown { data, .. } => data.clone(),
 		};
-		RawEvent { id: self.id.clone(), event_type: self.event_type().to_owned(), created_at: self.created_at.clone(), data }
-			.serialize(serializer)
+		RawEvent {
+			id: self.id.clone(),
+			event_type: self.event_type().to_owned(),
+			created_at: self.created_at.clone(),
+			data,
+		}
+		.serialize(serializer)
 	}
 }
