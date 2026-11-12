@@ -1,0 +1,78 @@
+[project]
+name = "statscc"
+version = "0.1.0"
+description = "Python SDK for the stats.cc Rainbow Six Siege API"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+keywords = ["api", "r6", "rainbow six siege", "sdk", "stats.cc", "webhooks"]
+classifiers = [
+	"Development Status :: 3 - Alpha",
+	"Intended Audience :: Developers",
+	"Operating System :: OS Independent",
+	"Programming Language :: Python :: 3",
+	"Programming Language :: Python :: 3 :: Only",
+	"Programming Language :: Python :: 3.11",
+	"Programming Language :: Python :: 3.12",
+	"Programming Language :: Python :: 3.13",
+	"Programming Language :: Python :: 3.14",
+	"Programming Language :: Python :: 3.15",
+	"Typing :: Typed",
+]
+dependencies = ["httpx>=0.27,<1", "pydantic>=2.9,<3", "typing-extensions>=4.12"]
+
+[project.urls]
+Homepage = "https://github.com/stats-cc/sdk/tree/main/packages/python#readme"
+Issues = "https://github.com/stats-cc/sdk/issues"
+Repository = "https://github.com/stats-cc/sdk"
+
+[dependency-groups]
+dev = [
+	"datamodel-code-generator[http]",
+	"mypy",
+	"pyright",
+	"pytest",
+	"pytest-asyncio",
+	"ruff",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/statscc"]
+
+[tool.uv]
+required-version = ">=0.9"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["src/statscc/types/siege.py", "src/statscc/types/params.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PT", "ASYNC", "C4", "PIE", "RET", "TC", "N", "D"]
+ignore = ["D100", "D104", "D105", "D107", "D203", "D213", "D413", "TC001", "TC002", "TC003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+"scripts/**" = ["D"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src", "tests", "scripts"]
+plugins = ["pydantic.mypy"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.11"
+typeCheckingMode = "strict"
