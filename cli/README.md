@@ -1,0 +1,136 @@
+# stats
+
+The command line for the [stats.cc](https://stats.cc) Rainbow Six Siege API. Look up profiles, matches, leaderboards
+and items, manage the profiles subscribed to your webhooks, and receive webhooks on your machine while you build a
+handler. Built on the [`statscc`](../packages/rust) crate.
+
+## Install
+
+Nothing is published yet. Build it from this repo:
+
+```sh
+cargo install --path cli
+```
+
+## Log in
+
+```sh
+stats login
+```
+
+`stats login` asks for an API key from the [developer dashboard](https://developers.stats.cc) and stores it in the
+operating system's keychain: Keychain on macOS, Credential Manager on Windows, the Secret Service on Linux.
+`stats logout` removes it.
+
+In CI or a script, skip the keychain and set `STATSCC_API_KEY`, which takes precedence over a stored key. `--api-key`
+overrides both for one command. `stats login --with-key < key.txt` stores a key read from standard input.
+
+Config, leaderboards and items work without a key.
+
+## Look things up
+
+```sh
+stats profiles get f67508fb-fd32-414e-8c8c-e1dff7b2eb92
+stats profiles get Beaulo --platform ubi
+stats profiles get beaulo --vanity
+stats profiles search beaulo --platform ubi --limit 5
+stats profiles matches f67508fb-fd32-414e-8c8c-e1dff7b2eb92 --playlist ranked --limit 50
+stats profiles update f67508fb-fd32-414e-8c8c-e1dff7b2eb92
+
+stats matches get 7d1faf77-1b21-4ad3-b6df-3368e087a9f4
+stats matches recent
+
+stats leaderboards ranked --stat rp --platform pc --limit 100
+stats leaderboards standard --stat kd --platform console
+
+stats items search "black ice" --tag black-ice
+stats items get 12345
+```
+
+```
+$ stats profiles get Beaulo --platform ubi
+Beaulo (ubi)
+  id         f67508fb-fd32-414e-8c8c-e1dff7b2eb92
+  level      312
+  headshots  61.5%
+
+Ranked, y10s4
+  rank  champion (5120 RP)
+  peak  champion (5300 RP)
+```
+
+Every command prints a summary for people. Add `--json` for the API's JSON, to pipe into `jq` or a script:
+
+```sh
+stats profiles get Beaulo --platform ubi --json | jq .level
+```
+
+Lists page through the API for you up to `--limit`, and each page counts against your quota. When a response carries
+quota state, the remaining quota is printed to standard error after the result.
+
+## Webhooks
+
+### Subscribe profiles
+
+An endpoint receives events for the profiles subscribed to it. With a secret key holding the `webhooks` scope:
+
+```sh
+stats webhooks list
+stats webhooks profiles add <webhook-id> <profile-id> [<profile-id>...]
+stats webhooks profiles remove <webhook-id> <profile-id> [<profile-id>...]
+stats webhooks profiles list <webhook-id>
+```
+
+`add` and `remove` take at most 100 ids at a time.
+
+### Receive webhooks locally
+
+`stats webhooks listen` runs an HTTP server on your machine that verifies each request's signature, prints its event
+and answers `204`. A request that fails verification gets `400`, and the reason is printed.
+
+```sh
+stats webhooks listen --secret whsec_... --port 4242
+```
+
+Point a tunnel at it, such as `cloudflared tunnel --url http://localhost:4242` or `ngrok http 4242`, set the tunnel's
+URL on your endpoint in the developer dashboard, and send a test event from there:
+
+```
+Listening for webhooks on http://127.0.0.1:4242
+
+2026-11-12T20:14:03Z  match.completed  evt_0193a1f2-...
+  match  7d1faf77-1b21-4ad3-b6df-3368e087a9f4
+  mode   ranked-bomb on club-house, y10s4
+  score  4-2
+  profile f67508fb-fd32-414e-8c8c-e1dff7b2eb92 team 0: win 9/4, +24 RP
+```
+
+| Option        | Default                  |                                                                |
+| ------------- | ------------------------ | -------------------------------------------------------------- |
+| `--secret`    | `STATSCC_WEBHOOK_SECRET` | the endpoint's signing secret; repeat it while rolling secrets |
+| `--port`      | `4242`                   | the port to listen on                                          |
+| `--host`      | `127.0.0.1`              | the address to bind                                            |
+| `--tolerance` | `300`                    | seconds a `webhook-timestamp` may be from now                  |
+| `--json`      |                          | print each event's JSON instead of a summary                   |
+
+## Errors
+
+A failed command exits with status 1 and prints the API's `kind`, message and request id to standard error, with a
+hint where there is one. Quote the request id when you contact support. A usage error exits with status 2.
+
+```
+$ stats profiles get 00000000-0000-0000-0000-000000000000
+error: 404 unknown_profile: No profile has this id (request id 0193a1f2-...)
+```
+
+## Development
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+## License
+
+MIT
