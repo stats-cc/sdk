@@ -16,8 +16,8 @@ import {
 	type ItemEntity,
 	type LeaderboardEntryEntity,
 	type PagePromise,
-	type QuotaState,
-	type RateLimitState,
+	type Quota,
+	type RateLimit,
 	type RequestOptions,
 	type WebhookEntity,
 	type WebhookEvent,
@@ -56,8 +56,8 @@ export async function surface(): Promise<void> {
 	const { data, response } = await pending.withResponse();
 	const fromResponse: FullProfileEntity = data;
 	const requestId: string | null = response.requestId;
-	const rateLimit: RateLimitState | null = response.rateLimit;
-	const quota: QuotaState | null = client.lastResponse?.quota ?? null;
+	const rateLimit: RateLimit | null = response.rateLimit;
+	const quota: Quota | null = client.lastResponse?.quota ?? null;
 	const resetAt: Date | undefined = quota?.resetAt;
 
 	// @ts-expect-error search needs its query

@@ -4,7 +4,7 @@ export { VERSION } from "./version.js";
 export { APIPromise } from "./core/api-promise.js";
 export { PagePromise, type ToArrayOptions } from "./core/pagination.js";
 export type { RequestOptions } from "./core/request.js";
-export type { APIResponse, QuotaState, RateLimitState, ResponseMeta } from "./core/response.js";
+export type { APIResponse, Quota, RateLimit, ResponseMeta } from "./core/response.js";
 export {
 	APIConnectionError,
 	APIError,

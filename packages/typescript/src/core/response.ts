@@ -1,5 +1,5 @@
 /** The application's rate bucket, from the `RateLimit-*` headers. */
-export interface RateLimitState {
+export interface RateLimit {
 	/** Requests a full bucket holds. */
 	limit: number;
 	/** Requests left in the bucket. */
@@ -9,7 +9,7 @@ export interface RateLimitState {
 }
 
 /** The quota window closest to running out, from the `x-quota-*` headers. */
-export interface QuotaState {
+export interface Quota {
 	/** Requests the window allows. */
 	limit: number;
 	/** Requests left in the window. */
@@ -27,9 +27,9 @@ export interface ResponseMeta {
 	/** The `x-request-id` the API assigned, for support requests. */
 	requestId: string | null;
 	/** Rate-limit state, sent to requests made with an API key. */
-	rateLimit: RateLimitState | null;
+	rateLimit: RateLimit | null;
 	/** Quota state, sent to requests made with an API key. */
-	quota: QuotaState | null;
+	quota: Quota | null;
 }
 
 /** A response body together with what the response said about it. */
@@ -50,7 +50,7 @@ export function readResponseMeta(response: Response): ResponseMeta {
 	};
 }
 
-function readRateLimit(headers: Headers): RateLimitState | null {
+function readRateLimit(headers: Headers): RateLimit | null {
 	const limit = readNumber(headers, "ratelimit-limit");
 	const remaining = readNumber(headers, "ratelimit-remaining");
 	const reset = readNumber(headers, "ratelimit-reset");
@@ -58,7 +58,7 @@ function readRateLimit(headers: Headers): RateLimitState | null {
 	return { limit, remaining, reset };
 }
 
-function readQuota(headers: Headers): QuotaState | null {
+function readQuota(headers: Headers): Quota | null {
 	const limit = readNumber(headers, "x-quota-limit");
 	const remaining = readNumber(headers, "x-quota-remaining");
 	const reset = readNumber(headers, "x-quota-reset");

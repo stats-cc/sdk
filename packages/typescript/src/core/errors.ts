@@ -1,5 +1,5 @@
 import type { ValidationIssue } from "../generated/siege.js";
-import type { QuotaState, RateLimitState } from "./response.js";
+import type { Quota, RateLimit } from "./response.js";
 
 /**
  * Every `kind` the API documents. The API may add more, so a `kind` is any string and these are the ones worth
@@ -49,8 +49,8 @@ export interface APIErrorInit {
 	status: number;
 	headers: Headers;
 	body: unknown;
-	rateLimit: RateLimitState | null;
-	quota: QuotaState | null;
+	rateLimit: RateLimit | null;
+	quota: Quota | null;
 }
 
 /** The API answered with a status outside 2xx. */
@@ -67,9 +67,9 @@ export class APIError extends StatsCCError {
 	/** Parsed response body, or the raw text when it was not JSON. */
 	readonly body: unknown;
 	/** Rate-limit state the response disclosed. */
-	readonly rateLimit: RateLimitState | null;
+	readonly rateLimit: RateLimit | null;
 	/** Quota state the response disclosed. */
-	readonly quota: QuotaState | null;
+	readonly quota: Quota | null;
 
 	constructor(message: string, kind: ErrorKind, init: APIErrorInit) {
 		super(message);
