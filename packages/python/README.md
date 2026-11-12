@@ -1,0 +1,303 @@
+# statscc
+
+The Python SDK for the [stats.cc](https://stats.cc) Rainbow Six Siege API: a sync client and an asyncio client with the
+same surface, typed models generated from the API's OpenAPI document, typed errors, automatic retries, pagination and
+webhook verification.
+
+Nothing is published yet. Until it is, install from a checkout with `pip install ./packages/python`.
+
+```sh
+pip install statscc
+```
+
+Python 3.11 or newer. The client runs on [httpx](https://www.python-httpx.org) and returns
+[pydantic](https://docs.pydantic.dev) models.
+
+## Quickstart
+
+```python
+from statscc import StatsCC
+
+client = StatsCC()  # reads STATSCC_API_KEY
+
+profile = client.profiles.get_by_username("ubi", "Beaulo")
+print(profile.username, profile.level)
+
+for match in client.profiles.list_matches(profile.id, season="system-override"):
+    print(match.id, match.map, match.scores)
+```
+
+The same with asyncio:
+
+```python
+import asyncio
+
+from statscc import AsyncStatsCC
+
+
+async def main() -> None:
+    async with AsyncStatsCC() as client:
+        profile = await client.profiles.get_by_username("ubi", "Beaulo")
+        async for match in client.profiles.list_matches(profile.id):
+            print(match.id)
+
+
+asyncio.run(main())
+```
+
+Get an API key from the [developer dashboard](https://developers.stats.cc). Config, leaderboards, distributions, bans,
+items and webhook verification work without one.
+
+## Configuration
+
+```python
+client = StatsCC(
+    api_key="scc_...",
+    base_url="http://localhost:17000",
+    timeout=10.0,
+    max_retries=4,
+    max_retry_delay=30.0,
+    headers={"x-team": "bots"},
+)
+```
+
+| Option            | Default                                                                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------- |
+| `api_key`         | `STATSCC_API_KEY`, or none. Pass `None` to send no key whatever the environment says            |
+| `base_url`        | `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`                                           |
+| `timeout`         | 30 seconds per attempt, a timed-out attempt being retried. Takes an `httpx.Timeout` too         |
+| `max_retries`     | 2                                                                                               |
+| `max_retry_delay` | 60 seconds: a longer `Retry-After` raises at once                                               |
+| `headers`         | none                                                                                            |
+| `http_client`     | a new `httpx.Client` (`httpx.AsyncClient` for `AsyncStatsCC`), for proxies or custom transports |
+
+Use the client as a context manager, or call `close()` (`await client.close()` for async), to release its connections.
+A client you pass as `http_client` stays open.
+
+`with_options` returns a copy with some options changed, sharing the connection pool:
+
+```python
+fast = client.with_options(timeout=3.0, max_retries=0)
+fast.config.get()
+```
+
+## Resources
+
+One method per API operation, grouped by resource. Path parameters are positional. Query parameters and bodies are
+keyword arguments with the API's own `snake_case` names, typed from the OpenAPI document.
+
+| Resource               | Methods                                                                                                                                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client.config`        | `get`, `objects`                                                                                                                                                                                     |
+| `client.profiles`      | `get`, `get_by_username`, `get_by_vanity`, `search`, `batch`, `get_summary`, `list_matches`, `list_encounters`, `list_maps`, `list_operators`, `list_datacenters`, `list_sessions`, `request_update` |
+| `client.matches`       | `get`, `batch`, `list_recent`                                                                                                                                                                        |
+| `client.leaderboards`  | `get_ranked`, `get_standard`, `get_level`, `get_mode`, `get_playlist`                                                                                                                                |
+| `client.distributions` | `get_ranks`                                                                                                                                                                                          |
+| `client.bans`          | `get_timeline`                                                                                                                                                                                       |
+| `client.items`         | `search`, `get`                                                                                                                                                                                      |
+| `client.webhooks`      | `list`, `verify`, `verify_signature`, and `profiles.list`, `profiles.add`, `profiles.remove`                                                                                                         |
+
+```python
+profiles = client.profiles.batch(profile_ids=["f67508fb-fd32-414e-8c8c-e1dff7b2eb92"])
+results = client.profiles.search(username="beaulo", platform="ubi", limit=5)
+config = client.config.get(locale="fr")
+timeline = client.bans.get_timeline(interval="day")
+client.profiles.request_update("f67508fb-fd32-414e-8c8c-e1dff7b2eb92")
+```
+
+Responses are pydantic models from `statscc.types`, such as `FullProfileEntity` and `MatchDetailsEntity`. Slugs in
+them resolve against `client.config.get()`. A field the API adds before the SDK knows it lands in the model's
+`model_extra`, and a value outside the document, such as a new enum member, is kept as sent rather than refused.
+
+## Per-request options
+
+Every method takes `options` to override the client's timeout, retries or headers for one call:
+
+```python
+client.profiles.get(
+    "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
+    options={"timeout": 5.0, "max_retries": 0, "headers": {"x-trace": "abc"}},
+)
+```
+
+To cancel an async call, cancel its task: `asyncio.timeout()` and `task.cancel()` stop the request and any retry
+still to come.
+
+## Errors
+
+Every error the SDK raises is a `StatsCCError`. A response outside 2xx raises an `APIError` carrying `status`, `kind`,
+`message`, `request_id`, `headers`, `body`, `rate_limit` and `quota`, as the most specific subclass:
+
+| Class                   | Status and kind                         |
+| ----------------------- | --------------------------------------- |
+| `BadRequestError`       | 400                                     |
+| `ValidationError`       | 400 `validation_failure`, with `issues` |
+| `AuthenticationError`   | 401                                     |
+| `PermissionDeniedError` | 403                                     |
+| `MissingScopeError`     | 403 `missing_scope`                     |
+| `NotFoundError`         | 404                                     |
+| `ConflictError`         | 409                                     |
+| `RateLimitError`        | 429 `rate_limited`, with `retry_after`  |
+| `QuotaExceededError`    | 429 `quota_exceeded`                    |
+| `InternalServerError`   | 5xx                                     |
+
+A request that gets no response raises `APIConnectionError`, or `APITimeoutError`, its subclass, when it timed out.
+
+```python
+import statscc
+
+try:
+    client.profiles.get(profile_id)
+except statscc.NotFoundError as error:
+    print("no such profile", error.kind)
+except statscc.QuotaExceededError as error:
+    print("quota spent until", error.quota.reset_at if error.quota else "the window resets")
+except statscc.MissingScopeError:
+    print("the key needs the profiles scope")
+except statscc.APIError as error:
+    print(error.status, error.kind, error.message, error.request_id)
+```
+
+Quote `request_id` in a support request.
+
+## Retries
+
+The client retries a `429 rate_limited`, any 5xx, a timeout and a connection failure, up to `max_retries` times. It
+waits the `Retry-After` the API sent, as seconds or an HTTP date, and otherwise backs off 0.5 s, 1 s, 2 s and so on up
+to 8 s, jittered down by up to a quarter. A `Retry-After` longer than `max_retry_delay` raises at once. A
+`429 quota_exceeded` is never retried, since it lasts until the quota resets.
+
+```python
+client = StatsCC(max_retries=5, max_retry_delay=120.0)
+client.matches.get(match_id, options={"max_retries": 0})
+```
+
+## Rate limit and quota
+
+`client.last_response` holds the latest response's `status`, `request_id`, `rate_limit` (`limit`, `remaining`,
+`reset` in seconds) and `quota` (`limit`, `remaining`, `reset_at`), each `None` when the response did not carry it:
+
+```python
+client.profiles.get(profile_id)
+meta = client.last_response
+if meta and meta.quota and meta.quota.remaining < 100:
+    print("quota nearly spent, resets at", meta.quota.reset_at)
+```
+
+With calls in flight at once, read the state of one call with `with_response`, which returns an `APIResponse` of the
+body and its response:
+
+```python
+result = client.profiles.with_response.get(profile_id)
+print(result.data.username, result.response.request_id, result.response.rate_limit)
+```
+
+## Pagination
+
+List operations return a page. `page.data` is the page's body and `page.items` the entries on it. Iterating the page
+walks every item across pages, fetching the next page as the previous one runs out:
+
+```python
+page = client.leaderboards.get_ranked(stat="rp", platform="pc")
+print(page.data.pagination.total_items)
+
+for entry in page:
+    print(entry)
+
+for page in client.items.search(name="black ice").iter_pages():
+    print(len(page.items), page.response.request_id)
+
+next_page = page.get_next_page()  # None on the last page
+```
+
+With `AsyncStatsCC`, `await` a list call for its first page, or `async for` over it for every item:
+
+```python
+first = await client.items.search(name="black ice")
+async for item in client.items.search(name="black ice"):
+    print(item.name)
+```
+
+Items and leaderboards advance `page` until `pagination.total_pages`. Match history passes the last match's id as
+`before` and stops at a page shorter than `limit` (20 by default). Webhook subscriptions follow `next_cursor`.
+
+## Webhooks
+
+`verify` checks a webhook request's Standard Webhooks signature and returns the typed event, `MatchCompletedEvent` or
+`ProfileUpdatedEvent`. Pass the raw body as received, before any JSON parsing, the request headers, and the endpoint's
+signing secret. It needs no API key and makes no request.
+
+```python
+from fastapi import FastAPI, HTTPException, Request
+
+import statscc
+
+app = FastAPI()
+client = statscc.StatsCC(api_key=None)
+
+
+@app.post("/webhooks/statscc")
+async def receive(request: Request) -> None:
+    try:
+        event = client.webhooks.verify(await request.body(), request.headers, "whsec_...")
+    except statscc.WebhookVerificationError:
+        raise HTTPException(status_code=400) from None
+
+    if isinstance(event, statscc.MatchCompletedEvent):
+        for player in event.data.profiles:
+            print(player.profile_id, player.result, player.kills, player.deaths)
+    elif isinstance(event, statscc.ProfileUpdatedEvent):
+        print(event.data.username, event.data.level)
+```
+
+The same function stands alone as `statscc.verify_webhook`, and takes any headers object with `items()`, such as
+Flask's or Django's, or a list of pairs. It refuses a request missing `webhook-id`, `webhook-timestamp` or
+`webhook-signature`, one whose timestamp is more than `tolerance` seconds (300 by default) from now, and one no
+signature matches. While rolling a secret, pass both, and a request verifies when any signature matches any secret:
+
+```python
+event = statscc.verify_webhook(body, headers, ["whsec_new...", "whsec_old..."], tolerance=600)
+```
+
+`verify_signature` runs the same checks without parsing the body, and returns the body as bytes.
+
+Subscribe profiles to an endpoint with a secret key that has the `webhooks` scope:
+
+```python
+for endpoint in client.webhooks.list():
+    print(endpoint.id, endpoint.url, endpoint.events, endpoint.subscriptions)
+
+added = client.webhooks.profiles.add(endpoint_id, profile_ids=[profile_id])
+print(added.added, added.already_subscribed)
+
+for subscription in client.webhooks.profiles.list(endpoint_id):
+    print(subscription.profile_id, subscription.created_at)
+
+client.webhooks.profiles.remove(endpoint_id, profile_ids=[profile_id])
+```
+
+`profiles.add` raises `ConflictError` with kind `subscription_limit_reached`, adding none, when the plan's cap would be
+passed.
+
+## Types
+
+`statscc.types` holds a model per schema of the OpenAPI document, a `TypedDict` per operation's parameters, and the
+webhook types. The package ships `py.typed`, and passes mypy and pyright in strict mode.
+
+## Development
+
+```sh
+uv sync
+uv run python scripts/generate.py    # regenerate src/statscc/types/siege.py and params.py from openapi/siege.json
+uv run ruff check && uv run ruff format --check
+uv run mypy && uv run pyright
+uv run pytest
+```
+
+`siege.py` and `params.py` are generated and never edited by hand: CI fails when they are stale. The webhook
+subscription routes and event bodies are not in the document yet, so `statscc/types/webhooks.py` writes them by hand
+from the developer platform spec until it carries them.
+
+## License
+
+[MIT](LICENSE)
