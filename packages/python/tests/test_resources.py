@@ -20,8 +20,8 @@ from statscc.types import (
     MatchDetailsEntity,
     ProfileSummaryEntity,
     RankDistributionEntity,
-    WebhookProfilesAdded,
-    WebhookProfilesRemoved,
+    WebhookProfilesAddedEntity,
+    WebhookProfilesRemovedEntity,
 )
 
 from .helpers import MockAPI, body_of, json_response
@@ -254,10 +254,6 @@ CASES = [
         answer={"items": [], "pagination": PAGINATION},
     ),
     Case("get_item", lambda c: c.items.get(ITEM), "GET", f"/v2/items/{ITEM}", returns=ItemEntity),
-]
-
-# Routes of SPEC.md §8.7 the document does not carry yet.
-SPEC_CASES = [
     Case("list_webhooks", lambda c: c.webhooks.list(), "GET", "/v2/webhooks", answer=[], returns=list),
     Case(
         "list_webhook_profiles",
@@ -274,7 +270,7 @@ SPEC_CASES = [
         f"/v2/webhooks/{WEBHOOK}/profiles",
         body={"profile_ids": [PROFILE]},
         answer={"added": 1, "already_subscribed": 0},
-        returns=WebhookProfilesAdded,
+        returns=WebhookProfilesAddedEntity,
     ),
     Case(
         "remove_webhook_profiles",
@@ -283,7 +279,7 @@ SPEC_CASES = [
         f"/v2/webhooks/{WEBHOOK}/profiles",
         body={"profile_ids": [PROFILE]},
         answer={"removed": 1},
-        returns=WebhookProfilesRemoved,
+        returns=WebhookProfilesRemovedEntity,
     ),
 ]
 
@@ -327,7 +323,7 @@ def test_sync_and_async_clients_have_the_same_surface() -> None:
     }
 
 
-@pytest.mark.parametrize("case", CASES + SPEC_CASES, ids=lambda case: case.operation)
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case.operation)
 def test_sync(case: Case) -> None:
     api = MockAPI(respond(case))
     result = case.call(api.client())
@@ -338,7 +334,7 @@ def test_sync(case: Case) -> None:
         assert isinstance(result, case.returns)
 
 
-@pytest.mark.parametrize("case", CASES + SPEC_CASES, ids=lambda case: case.operation)
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case.operation)
 async def test_async(case: Case) -> None:
     api = MockAPI(respond(case))
     result = await case.call(api.async_client())

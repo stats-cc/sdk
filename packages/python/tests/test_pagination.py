@@ -87,7 +87,7 @@ def test_webhook_subscriptions_follow_next_cursor() -> None:
     subscriptions = list(page)
     assert len(subscriptions) == 2
     assert subscriptions[0].created_at.year == 2026
-    assert [r.url.params.get("cursor") for r in api.requests] == [None, "c2"]
+    assert [r.url.params.multi_items() for r in api.requests] == [[], [("cursor", "c2")]]
 
 
 def test_each_page_carries_its_response() -> None:

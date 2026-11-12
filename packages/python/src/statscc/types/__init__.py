@@ -1,7 +1,7 @@
 """Every model the client returns and every parameter set it takes.
 
-`siege` and `params` are generated from openapi/siege.json; `webhooks` is written by hand until the document carries
-the webhook routes and events.
+`siege` and `params` are generated from openapi/siege.json. `webhooks` holds the webhook event bodies, written by hand
+because the document describes the API's routes, not the requests stats.cc sends.
 """
 
 from .params import *  # noqa: F403

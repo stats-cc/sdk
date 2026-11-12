@@ -33,6 +33,7 @@ from ._webhooks import WebhookHeaders, verify_signature, verify_webhook
 from .types.webhooks import (
     MatchCompletedEvent,
     ProfileUpdatedEvent,
+    UnknownWebhookEvent,
     WebhookEvent,
     WebhookEventType,
 )
@@ -70,6 +71,7 @@ __all__ = [
     "StatsCCError",
     "SyncPage",
     "Timeout",
+    "UnknownWebhookEvent",
     "ValidationError",
     "WebhookEvent",
     "WebhookEventType",

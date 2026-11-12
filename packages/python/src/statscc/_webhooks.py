@@ -14,7 +14,7 @@ from typing import Protocol, cast
 
 from ._exceptions import WebhookVerificationError
 from ._models import as_object, parse
-from .types.webhooks import MatchCompletedEvent, ProfileUpdatedEvent, WebhookEvent
+from .types.webhooks import MatchCompletedEvent, ProfileUpdatedEvent, UnknownWebhookEvent, WebhookEvent
 
 __all__ = ["DEFAULT_TOLERANCE", "WebhookHeaders", "verify_signature", "verify_webhook"]
 
@@ -52,8 +52,10 @@ def verify_webhook(
     Pass the raw body exactly as received, before any JSON parsing, and the endpoint's signing secret, `whsec_...`.
     While rolling secrets, pass both: a request verifies when any signature matches any secret.
 
+    An event of a type this version does not know yet is returned as an `UnknownWebhookEvent` rather than refused.
+
     Raises `WebhookVerificationError` when a header is missing, the timestamp is more than `tolerance` seconds from
-    now, no signature matches, or the body is not a known event.
+    now, no signature matches, or the body is not a JSON object.
     """
     body = verify_signature(payload, headers, secret, tolerance=tolerance, now=now)
     try:
@@ -61,10 +63,12 @@ def verify_webhook(
     except ValueError:
         raise WebhookVerificationError("The webhook body is not JSON") from None
     event = as_object(document)
-    event_type = event.get("type") if event is not None else None
+    if event is None:
+        raise WebhookVerificationError("The webhook body is not a JSON object")
+    event_type = event.get("type")
     model = _EVENTS.get(event_type) if isinstance(event_type, str) else None
     if model is None:
-        raise WebhookVerificationError(f"The webhook body is not a known event: type {event_type!r}")
+        return parse(UnknownWebhookEvent, event)
     return parse(model, event)
 
 

@@ -5,7 +5,7 @@ from .items import AsyncItems, Items
 from .leaderboards import AsyncLeaderboards, LeaderboardPage, Leaderboards
 from .matches import AsyncMatches, Matches
 from .profiles import AsyncProfiles, MatchHistoryPage, Profiles
-from .webhooks import AsyncWebhookProfiles, AsyncWebhooks, WebhookProfiles, Webhooks, WebhookSubscriptionListPage
+from .webhooks import AsyncWebhookProfiles, AsyncWebhooks, WebhookProfileListPage, WebhookProfiles, Webhooks
 
 __all__ = [
     "AsyncBans",
@@ -26,7 +26,7 @@ __all__ = [
     "MatchHistoryPage",
     "Matches",
     "Profiles",
+    "WebhookProfileListPage",
     "WebhookProfiles",
-    "WebhookSubscriptionListPage",
     "Webhooks",
 ]

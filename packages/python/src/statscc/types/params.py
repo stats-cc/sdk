@@ -8,6 +8,7 @@ from typing import Literal
 from typing_extensions import Required, TypedDict
 
 __all__ = [
+    "AddWebhookProfilesParams",
     "BatchMatchesParams",
     "BatchProfilesParams",
     "GetBanTimelineParams",
@@ -26,6 +27,8 @@ __all__ = [
     "GetRankDistributionParams",
     "GetRankedLeaderboardParams",
     "GetStandardLeaderboardParams",
+    "ListWebhookProfilesParams",
+    "RemoveWebhookProfilesParams",
     "SearchItemsParams",
     "SearchProfilesParams",
 ]
@@ -282,7 +285,7 @@ class GetProfileEncountersParams(TypedDict, total=False):
     partied, so it has no encounters
     """
 
-    type: str
+    type: Literal["team", "enemy"]
     """Restrict to profiles seen as teammates (`team`) or as opponents (`enemy`). Defaults to both"""
 
     limit: int
@@ -375,3 +378,24 @@ class GetProfileSummaryParams(TypedDict, total=False):
     End of the window to aggregate over, exclusive, floored to the hour. Defaults to 24
     hours after `start_date`, or the current hour when neither is given
     """
+
+
+class RemoveWebhookProfilesParams(TypedDict, total=False):
+    """The JSON body of `DELETE /v2/webhooks/{webhook_id}/profiles`."""
+
+    profile_ids: Required[Sequence[str]]
+    """Profile ids, 1 to 100 per request. A repeated id counts once"""
+
+
+class ListWebhookProfilesParams(TypedDict, total=False):
+    """The query parameters of `GET /v2/webhooks/{webhook_id}/profiles`."""
+
+    cursor: str
+    """The `next_cursor` of the page before. Unset reads the first page"""
+
+
+class AddWebhookProfilesParams(TypedDict, total=False):
+    """The JSON body of `PUT /v2/webhooks/{webhook_id}/profiles`."""
+
+    profile_ids: Required[Sequence[str]]
+    """Profile ids, 1 to 100 per request. A repeated id counts once"""

@@ -19,6 +19,7 @@ from statscc import (
     verify_signature,
     verify_webhook,
 )
+from statscc.types import UnknownWebhookEvent
 
 NOW = datetime(2026, 11, 12, 20, 14, 3, tzinfo=UTC).timestamp()
 TIMESTAMP = str(int(NOW))
@@ -114,8 +115,7 @@ def test_passes_the_standard_webhooks_reference_vector() -> None:
     }
     secret = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
     assert verify_signature(payload, vector, secret, now=1614265330) == payload.encode()
-    with pytest.raises(WebhookVerificationError, match="not a known event"):
-        verify_webhook(payload, vector, secret, now=1614265330)
+    assert isinstance(verify_webhook(payload, vector, secret, now=1614265330), UnknownWebhookEvent)
     tampered = {**vector, "webhook-signature": "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="}
     with pytest.raises(WebhookVerificationError):
         verify_signature('{"test": 2432232315}', tampered, secret, now=1614265330)
@@ -241,3 +241,21 @@ def test_is_reachable_from_both_clients_without_an_api_key() -> None:
     assert isinstance(
         AsyncStatsCC(api_key=None).webhooks.verify(BODY, headers(secret), secret, now=NOW), MatchCompletedEvent
     )
+
+
+def test_returns_an_event_of_a_type_it_does_not_know_rather_than_refusing_it() -> None:
+    secret = new_secret()
+    body = json.dumps({"id": ID, "type": "profile.renamed", "created_at": "2026-11-12T20:14:03Z", "data": {"a": 1}})
+    event = verify_webhook(body, headers(secret, body), secret, now=NOW)
+    assert isinstance(event, UnknownWebhookEvent)
+    assert event.type == "profile.renamed"
+    assert event.data == {"a": 1}
+
+
+def test_leaves_level_unset_when_the_game_reported_none() -> None:
+    secret = new_secret()
+    data = {key: value for key, value in PROFILE_EVENT["data"].items() if key != "level"}  # type: ignore[attr-defined]
+    body = json.dumps({**PROFILE_EVENT, "data": data})
+    event = verify_webhook(body, headers(secret, body), secret, now=NOW)
+    assert isinstance(event, ProfileUpdatedEvent)
+    assert event.data.level is None

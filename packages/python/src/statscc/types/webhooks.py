@@ -1,16 +1,16 @@
-"""Webhook subscription and event types.
+"""Webhook event types.
 
-openapi/siege.json does not carry these yet. They are written by hand from the developer platform spec in
-stats-cc-backend, docs/planning/developer-platform/SPEC.md: §8.7 for the subscription routes and §10 for the event
-bodies. They give way to generated models once the document carries them.
+The OpenAPI document describes the API's routes, not the requests stats.cc sends to a webhook endpoint, so these are
+written by hand from the developer platform spec in stats-cc-backend, docs/planning/developer-platform/SPEC.md §10.
+The webhook subscription routes' models are generated, in `siege`.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 __all__ = [
     "MatchCompletedData",
@@ -19,13 +19,9 @@ __all__ = [
     "ProfileUpdatedData",
     "ProfileUpdatedEvent",
     "ProfileUpdatedRank",
-    "WebhookEndpoint",
+    "UnknownWebhookEvent",
     "WebhookEvent",
     "WebhookEventType",
-    "WebhookProfilesAdded",
-    "WebhookProfilesRemoved",
-    "WebhookSubscription",
-    "WebhookSubscriptionPage",
 ]
 
 WebhookEventType = Literal["match.completed", "profile.updated"]
@@ -34,46 +30,6 @@ WebhookEventType = Literal["match.completed", "profile.updated"]
 
 class _Model(BaseModel):
     model_config = ConfigDict(extra="allow")
-
-
-class WebhookEndpoint(_Model):
-    """A webhook endpoint of the application."""
-
-    id: str
-    url: str
-    events: list[WebhookEventType]
-    """The event types the endpoint listens for."""
-    status: Literal["enabled", "disabled"]
-    subscriptions: int
-    """Profiles subscribed to the endpoint."""
-
-
-class WebhookSubscription(_Model):
-    """A profile subscribed to an endpoint."""
-
-    profile_id: str
-    created_at: datetime
-
-
-class WebhookSubscriptionPage(_Model):
-    """A page of an endpoint's subscribed profiles."""
-
-    profiles: list[WebhookSubscription]
-    next_cursor: str | None
-    """Pass as `cursor` for the next page, `None` on the last one."""
-
-
-class WebhookProfilesAdded(_Model):
-    """Result of `webhooks.profiles.add`."""
-
-    added: int
-    already_subscribed: int
-
-
-class WebhookProfilesRemoved(_Model):
-    """Result of `webhooks.profiles.remove`."""
-
-    removed: int
 
 
 class MatchCompletedProfile(_Model):
@@ -125,7 +81,8 @@ class ProfileUpdatedData(_Model):
     username: str
     platform: str
     """Key into `platforms` in `GET /v2/config`."""
-    level: int
+    level: int | None = None
+    """Clearance level, left out while the game has reported none."""
     ranks: list[ProfileUpdatedRank]
     """The current rank per ranked playlist."""
     updated_at: datetime
@@ -151,5 +108,15 @@ class ProfileUpdatedEvent(_Model):
     data: ProfileUpdatedData
 
 
-WebhookEvent = Annotated[MatchCompletedEvent | ProfileUpdatedEvent, Field(discriminator="type")]
-"""Every event a webhook request carries. Narrow it with `isinstance` or on `type`."""
+class UnknownWebhookEvent(_Model):
+    """An event of a type this version does not know yet, returned as received rather than refused."""
+
+    id: str
+    """Event id, `evt_` plus a UUID. The same value as the `webhook-id` header, so a retry repeats it."""
+    type: str
+    created_at: datetime
+    data: dict[str, Any]
+
+
+WebhookEvent = MatchCompletedEvent | ProfileUpdatedEvent | UnknownWebhookEvent
+"""Every event a webhook request carries. Narrow it with `isinstance`, and keep a branch for `UnknownWebhookEvent`."""
