@@ -1,0 +1,26 @@
+import type { APIPromise } from "../core/api-promise.js";
+import type { RequestOptions } from "../core/request.js";
+import { APIResource } from "./resource.js";
+import type { ResponseOf } from "./types.js";
+
+/** Options of the config routes. */
+export interface ConfigParams {
+	/** Language for the `display` strings, as a Ubisoft locale code such as `fr`. Falls back to English. */
+	locale?: string;
+}
+
+/** Game concepts every other response refers to by slug: seasons, ranks, operators, maps, modes, platforms. */
+export class Config extends APIResource {
+	/** `GET /v2/config`: every slug other responses use, with display strings. Never rate limited or counted. */
+	get(params: ConfigParams = {}, options?: RequestOptions): APIPromise<ResponseOf<"get_config">> {
+		return this.request({ method: "GET", path: "/v2/config", headers: { "x-locale": params.locale } }, options);
+	}
+
+	/** `GET /v2/config/objects`: the config's object lists, such as operators, weapons and gadgets. */
+	objects(params: ConfigParams = {}, options?: RequestOptions): APIPromise<ResponseOf<"get_config_objects">> {
+		return this.request(
+			{ method: "GET", path: "/v2/config/objects", headers: { "x-locale": params.locale } },
+			options,
+		);
+	}
+}

@@ -1,0 +1,100 @@
+import type { Transport } from "./core/request.js";
+import type { ResponseMeta } from "./core/response.js";
+import { Bans } from "./resources/bans.js";
+import { Config } from "./resources/config.js";
+import { Distributions } from "./resources/distributions.js";
+import { Items } from "./resources/items.js";
+import { Leaderboards } from "./resources/leaderboards.js";
+import { Matches } from "./resources/matches.js";
+import { Profiles } from "./resources/profiles.js";
+import { Webhooks } from "./resources/webhooks.js";
+
+/** The production Siege API. */
+export const DEFAULT_BASE_URL = "https://api.stats.cc/siege";
+
+/** Options of {@link StatsCC}. */
+export interface ClientOptions {
+	/**
+	 * The application's API key, secret or publishable. Defaults to the `STATSCC_API_KEY` environment variable where
+	 * one exists. Config, leaderboards, distributions, bans, items and webhook verification work without one.
+	 */
+	apiKey?: string | null;
+	/** Defaults to `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`. */
+	baseURL?: string;
+	/** The fetch to send requests with. Defaults to the global `fetch`. */
+	fetch?: typeof fetch;
+	/** Milliseconds before a request, its retries included, is abandoned. Defaults to 30 000. */
+	timeout?: number;
+	/** Retries of a 429 or 5xx response, a timeout or a connection failure. Defaults to 2. */
+	maxRetries?: number;
+	/**
+	 * Longest `Retry-After` in milliseconds the client waits out before retrying. A longer one throws at once.
+	 * Defaults to 60 000.
+	 */
+	maxRetryDelay?: number;
+	/** Headers sent with every request. */
+	headers?: Record<string, string>;
+}
+
+/**
+ * The stats.cc Siege API client.
+ *
+ * ```ts
+ * const statscc = new StatsCC({ apiKey: "scc_..." });
+ * const profile = await statscc.profiles.get("f67508fb-fd32-414e-8c8c-e1dff7b2eb92");
+ * ```
+ */
+export class StatsCC {
+	readonly config: Config;
+	readonly profiles: Profiles;
+	readonly matches: Matches;
+	readonly leaderboards: Leaderboards;
+	readonly distributions: Distributions;
+	readonly bans: Bans;
+	readonly items: Items;
+	readonly webhooks: Webhooks;
+
+	#lastResponse: ResponseMeta | null = null;
+
+	constructor(options: ClientOptions = {}) {
+		const fetchImpl = options.fetch ?? globalThis.fetch;
+		if (typeof fetchImpl !== "function") {
+			throw new TypeError("No global fetch: pass one as the `fetch` option");
+		}
+		const transport: Transport = {
+			apiKey: options.apiKey === undefined ? (readEnv("STATSCC_API_KEY") ?? null) : options.apiKey,
+			baseURL: options.baseURL ?? readEnv("STATSCC_BASE_URL") ?? DEFAULT_BASE_URL,
+			fetch: options.fetch ?? ((input, init) => globalThis.fetch(input, init)),
+			timeout: options.timeout ?? 30_000,
+			maxRetries: options.maxRetries ?? 2,
+			maxRetryDelay: options.maxRetryDelay ?? 60_000,
+			headers: options.headers ?? {},
+			onResponse: (meta) => {
+				this.#lastResponse = meta;
+			},
+		};
+
+		this.config = new Config(transport);
+		this.profiles = new Profiles(transport);
+		this.matches = new Matches(transport);
+		this.leaderboards = new Leaderboards(transport);
+		this.distributions = new Distributions(transport);
+		this.bans = new Bans(transport);
+		this.items = new Items(transport);
+		this.webhooks = new Webhooks(transport);
+	}
+
+	/**
+	 * The status, request id, rate-limit and quota state of the latest response this client received, retries
+	 * included. With requests in flight at once, prefer `.withResponse()` on the call itself.
+	 */
+	get lastResponse(): ResponseMeta | null {
+		return this.#lastResponse;
+	}
+}
+
+function readEnv(name: string): string | undefined {
+	const scope = globalThis as { process?: { env?: Record<string, string | undefined> } };
+	const value = scope.process?.env?.[name]?.trim();
+	return value === undefined || value === "" ? undefined : value;
+}

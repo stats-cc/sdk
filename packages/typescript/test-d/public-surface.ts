@@ -1,0 +1,144 @@
+// Compiles the public surface, as a consumer imports it from the built package, under the strictest settings. It
+// never runs: `bun run test:types` type-checks it after `bun run build`.
+
+import {
+	APIError,
+	MissingScopeError,
+	NotFoundError,
+	QuotaExceededError,
+	RateLimitError,
+	StatsCC,
+	ValidationError,
+	verifyWebhook,
+	type APIPromise,
+	type ClientOptions,
+	type FullProfileEntity,
+	type ItemEntity,
+	type LeaderboardEntryEntity,
+	type PagePromise,
+	type QuotaState,
+	type RateLimitState,
+	type RequestOptions,
+	type WebhookEndpoint,
+	type WebhookEvent,
+} from "@stats-cc/sdk";
+
+type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+function assertType<T extends true>(_: T): void {}
+
+const options: ClientOptions = {
+	apiKey: "scc_...",
+	baseURL: "https://api.stats.cc/siege",
+	fetch: globalThis.fetch,
+	timeout: 10_000,
+	maxRetries: 3,
+	maxRetryDelay: 30_000,
+	headers: { "x-team": "a" },
+};
+const client = new StatsCC(options);
+export const fromEnvironment = new StatsCC();
+export const keyless = new StatsCC({ apiKey: null });
+
+const perRequest: RequestOptions = { timeout: 5_000, signal: new AbortController().signal, headers: {}, maxRetries: 0 };
+
+export async function surface(): Promise<void> {
+	const profile = await client.profiles.get("id", { increment_views: false }, perRequest);
+	assertType<Equal<typeof profile, FullProfileEntity>>(true);
+	const id: string = profile.id;
+	const username: string = profile.username;
+
+	const pending: APIPromise<FullProfileEntity> = client.profiles.getByUsername("ubi", "Beaulo");
+	const promise: Promise<FullProfileEntity> = pending;
+	const { data, response } = await pending.withResponse();
+	const fromResponse: FullProfileEntity = data;
+	const requestId: string | null = response.requestId;
+	const rateLimit: RateLimitState | null = response.rateLimit;
+	const quota: QuotaState | null = client.lastResponse?.quota ?? null;
+	const resetAt: Date | undefined = quota?.resetAt;
+
+	// @ts-expect-error search needs its query
+	client.profiles.search();
+	// @ts-expect-error platform is required
+	client.profiles.search({ username: "Beaulo" });
+	// @ts-expect-error query parameters are checked against the document
+	client.profiles.get("id", { increment_views: "yes" });
+	// @ts-expect-error unknown query parameters are refused
+	client.items.search({ colour: "red" });
+
+	const batch: FullProfileEntity[] = await client.profiles.batch({ profile_ids: [id] });
+	const queued: void = await client.profiles.requestUpdate(id);
+
+	const items: PagePromise<object, unknown, ItemEntity> = client.items.search({ tags: ["a"], per_page: 100 });
+	for await (const item of client.items.search({ name: "ice" })) {
+		const itemId: string = item.id;
+		void itemId;
+	}
+	const entries: LeaderboardEntryEntity[] = await client.leaderboards
+		.getRanked({ stat: "rp", platform: "pc" })
+		.toArray({ maxItems: 100 });
+	const firstPage = await client.leaderboards.getPlaylist("ranked", { stat: "rp", platform: "pc" });
+	const lastUpdated: string = firstPage.last_updated;
+
+	for await (const match of client.profiles.listMatches(id, { playlist: "ranked" })) {
+		const matchId: string = match.id;
+		void matchId;
+	}
+
+	const endpoints: WebhookEndpoint[] = await client.webhooks.list();
+	const added = await client.webhooks.profiles.add("wh", { profile_ids: [id] });
+	const removed: number = (await client.webhooks.profiles.remove("wh", { profile_ids: [id] })).removed;
+	for await (const subscription of client.webhooks.profiles.list("wh")) {
+		const subscribed: string = subscription.profile_id;
+		void subscribed;
+	}
+
+	const event: WebhookEvent = await verifyWebhook({
+		payload: "{}",
+		headers: new Headers(),
+		secret: ["whsec_old", "whsec_new"],
+		tolerance: 300,
+	});
+	switch (event.type) {
+		case "match.completed": {
+			const kills: number | undefined = event.data.profiles[0]?.kills;
+			const change: number | undefined = event.data.profiles[0]?.rank_points_change;
+			void [kills, change];
+			break;
+		}
+		case "profile.updated": {
+			const rank: string | undefined = event.data.ranks[0]?.rank;
+			void rank;
+			break;
+		}
+		default: {
+			const exhaustive: never = event;
+			void exhaustive;
+		}
+	}
+	await client.webhooks.verify({ payload: new Uint8Array(), headers: { "webhook-id": "x" }, secret: "whsec_x" });
+
+	try {
+		await client.matches.get("id");
+	} catch (error) {
+		if (error instanceof RateLimitError) {
+			const wait: number | null = error.retryAfter;
+			void wait;
+		} else if (error instanceof QuotaExceededError) {
+			const reset: Date | undefined = error.quota?.resetAt;
+			void reset;
+		} else if (error instanceof ValidationError) {
+			const path: (string | number)[] | undefined = error.issues[0]?.path;
+			void path;
+		} else if (error instanceof MissingScopeError || error instanceof NotFoundError) {
+			const status: number = error.status;
+			void status;
+		} else if (error instanceof APIError) {
+			const kind: string = error.kind;
+			const errorRequestId: string | null = error.requestId;
+			void [kind, errorRequestId];
+		}
+	}
+
+	void [username, promise, fromResponse, requestId, rateLimit, resetAt, batch, queued, items, entries];
+	void [lastUpdated, endpoints, added, removed];
+}

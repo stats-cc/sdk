@@ -1,0 +1,75 @@
+/** The event types an endpoint can listen for. */
+export type WebhookEventType = WebhookEvent["type"];
+
+/** Every event a webhook request carries. Narrow it on `type`. */
+export type WebhookEvent = MatchCompletedEvent | ProfileUpdatedEvent;
+
+/** Fields every webhook event carries. */
+export interface WebhookEventBase<TType extends string, TData> {
+	/** Event id, `evt_` plus a UUID. The same value as the `webhook-id` header, so a retry repeats it. */
+	id: string;
+	type: TType;
+	/** When the event happened, RFC 3339. */
+	created_at: string;
+	data: TData;
+}
+
+/** A match with at least one subscribed profile in it was processed. */
+export type MatchCompletedEvent = WebhookEventBase<"match.completed", MatchCompletedData>;
+
+/** A subscribed profile's stats were updated. */
+export type ProfileUpdatedEvent = WebhookEventBase<"profile.updated", ProfileUpdatedData>;
+
+/** A compact summary of the match. Fetch the rest with `matches.get(match_id)`. */
+export interface MatchCompletedData {
+	match_id: string;
+	/** Key into `seasons` in `GET /v2/config`. */
+	season: string;
+	/** Key into `modes` in `GET /v2/config`. */
+	mode: string;
+	/** Key into `maps` in `GET /v2/config`. */
+	map: string;
+	/** RFC 3339. */
+	started_at: string;
+	/** RFC 3339. */
+	ended_at: string;
+	/** Rounds won by each team, indexed by a profile's `team`. */
+	score: number[];
+	/** The subscribed profiles that played. */
+	profiles: MatchCompletedProfile[];
+}
+
+/** A subscribed profile's part in a completed match. */
+export interface MatchCompletedProfile {
+	profile_id: string;
+	/** 0 or 1, an index into `score`. */
+	team: number;
+	/** Key into `profile_match_outcomes` in `GET /v2/config`. */
+	result: string;
+	kills: number;
+	deaths: number;
+	/** Rank points gained or lost, present when the mode is ranked. */
+	rank_points_change?: number;
+}
+
+/** A profile's identity and current ranks after an update. */
+export interface ProfileUpdatedData {
+	profile_id: string;
+	username: string;
+	/** Key into `platforms` in `GET /v2/config`. */
+	platform: string;
+	level: number;
+	/** The current rank per ranked playlist. */
+	ranks: ProfileUpdatedRank[];
+	/** RFC 3339. */
+	updated_at: string;
+}
+
+/** A profile's current rank in one ranked playlist. */
+export interface ProfileUpdatedRank {
+	/** Key into `playlists` in `GET /v2/config`. */
+	playlist: string;
+	/** Key into `ranks` in `GET /v2/config`. */
+	rank: string;
+	rank_points: number;
+}

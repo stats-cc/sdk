@@ -1,0 +1,71 @@
+{
+	"name": "@stats-cc/sdk",
+	"version": "0.1.0",
+	"description": "TypeScript SDK for the stats.cc Rainbow Six Siege API",
+	"keywords": [
+		"api",
+		"r6",
+		"rainbow six siege",
+		"sdk",
+		"stats.cc",
+		"webhooks"
+	],
+	"homepage": "https://github.com/stats-cc/sdk/tree/main/packages/typescript#readme",
+	"bugs": "https://github.com/stats-cc/sdk/issues",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/stats-cc/sdk.git",
+		"directory": "packages/typescript"
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"LICENSE"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"main": "./dist/cjs/index.js",
+	"module": "./dist/esm/index.js",
+	"types": "./dist/cjs/index.d.ts",
+	"exports": {
+		".": {
+			"import": {
+				"types": "./dist/esm/index.d.ts",
+				"default": "./dist/esm/index.js"
+			},
+			"require": {
+				"types": "./dist/cjs/index.d.ts",
+				"default": "./dist/cjs/index.js"
+			}
+		},
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	},
+	"scripts": {
+		"generate": "node scripts/generate.mjs",
+		"generate:check": "node scripts/generate.mjs --check",
+		"build": "node scripts/clean.mjs && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/postbuild.mjs",
+		"lint": "oxlint --deny-warnings && tsc -p tsconfig.json && tsc -p test/tsconfig.json",
+		"test": "vitest run",
+		"test:types": "tsc -p test-d/tsconfig.json",
+		"test:smoke": "node scripts/smoke.mjs && node scripts/smoke.cjs",
+		"test:package": "publint --strict && attw --pack .",
+		"check": "bun run generate:check && bun run lint && bun run test && bun run build && bun run test:types && bun run test:smoke && bun run test:package"
+	},
+	"devDependencies": {
+		"@arethetypeswrong/cli": "0.18.5",
+		"@types/node": "26.6.6",
+		"openapi-typescript": "7.13.0",
+		"oxlint": "1.93.0",
+		"publint": "0.3.25",
+		"typescript": "6.0.3",
+		"vitest": "5.1.0"
+	},
+	"engines": {
+		"node": ">=20"
+	}
+}
