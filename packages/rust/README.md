@@ -7,6 +7,9 @@ Its types are generated from the API's OpenAPI document, so every parameter and 
 
 ## Install
 
+Not published yet. Until it is, depend on it by path, `statscc = { path = "../sdk/packages/rust" }`.
+Once it is:
+
 ```sh
 cargo add statscc
 cargo add tokio --features macros,rt-multi-thread
@@ -96,7 +99,10 @@ next argument, and an optional one goes through `.params(...)`. Query structs ar
 | `webhooks().profiles().list(webhook_id)`         | `GET /v2/webhooks/{webhook_id}/profiles`      | `webhooks`            |
 | `webhooks().profiles().add(webhook_id, body)`    | `PUT /v2/webhooks/{webhook_id}/profiles`      | `webhooks`            |
 | `webhooks().profiles().remove(webhook_id, body)` | `DELETE /v2/webhooks/{webhook_id}/profiles`   | `webhooks`            |
-| `webhooks().verify(payload, headers, secret)`    | none, verifies a request you received         |                       |
+| `webhooks().verify(payload, headers, secrets)`   | none, verifies a request you received         |                       |
+
+A `Vec` query field, such as `SearchItemsQuery::tags`, is sent once per item, so
+`tags: vec!["Y8S3,Y8S4".into(), "rarity_legendary".into()]` asks for legendary items from either season.
 
 Config needs no key and never counts. Leaderboards, distributions, bans and items are open without a key, and a request
 that sends one needs the listed scope and counts against the quota. Webhook subscriptions need a secret key.
@@ -135,8 +141,8 @@ match statscc.profiles().get(id).await {
 	Ok(profile) => println!("{}", profile.username),
 	// kind is unknown_profile or hidden_profile
 	Err(Error::NotFound(error)) => println!("not found: {}", error.kind),
-	Err(Error::QuotaExceeded(error)) => println!("quota resets at {:?}", error.quota.map(|q| q.reset_at)),
-	Err(Error::RateLimited(error)) => println!("retry in {:?}", error.retry_after),
+	Err(Error::QuotaExceeded(error)) => println!("quota resets in {:?}", error.retry_after),
+	Err(Error::RateLimit(error)) => println!("retry in {:?}", error.retry_after),
 	// ask for the scope in the developer dashboard
 	Err(Error::MissingScope(error)) => println!("{}", error.message),
 	Err(error) => eprintln!("{error} (status {:?}, request id {:?})", error.status(), error.request_id()),
@@ -150,10 +156,10 @@ match statscc.profiles().get(id).await {
 | `Authentication`      | 401                                                                         |
 | `PermissionDenied`    | 403, such as `application_revoked`, `ip_not_allowed`, `profile_not_allowed` |
 | `MissingScope`        | 403 `missing_scope`                                                         |
-| `NotFound`            | 404                                                                         |
+| `NotFound`            | 404, such as `unknown_profile` or `unknown_webhook`                         |
 | `Conflict`            | 409, such as `profile_update_too_soon` or `subscription_limit_reached`      |
-| `RateLimited`         | 429 `rate_limited`, once retries run out                                    |
-| `QuotaExceeded`       | 429 `quota_exceeded`                                                        |
+| `RateLimit`           | 429 `rate_limited`, with `retry_after`, once retries run out                |
+| `QuotaExceeded`       | 429 `quota_exceeded`, with `retry_after` until the window resets            |
 | `InternalServer`      | 5xx, once retries run out                                                   |
 | `Api`                 | any other status                                                            |
 | `Connection`          | no response, such as a DNS failure                                          |
@@ -171,7 +177,7 @@ A `429 rate_limited`, a 5xx, a timeout or a connection failure is retried up to 
 client waits as long as `Retry-After` asks, or backs off from 0.5 s to 8 s with jitter when it is absent. A
 `Retry-After` longer than `max_retry_delay` returns the error at once instead of waiting.
 
-`429 quota_exceeded` is never retried: the quota lasts until its window resets, which `error.quota` gives.
+`429 quota_exceeded` is never retried: the quota lasts until its window resets, `error.retry_after` from now.
 
 ## Rate limits and quota
 
@@ -216,12 +222,16 @@ while let Some(entry) = entries.try_next().await? {
 	println!("{} {}", entry.position, entry.profile.username);
 }
 
-let tags = SearchItemsQuery { tags: vec!["black-ice".into()], ..Default::default() };
+let tags = SearchItemsQuery { tags: vec!["rarity_legendary".into()], ..Default::default() };
 let items = statscc.items().search().params(tags).to_vec(250).await?;
 
 // Match history pages backwards through `before`, stopping at a short page
 let recent = statscc.profiles().list_matches(profile_id).to_vec(100).await?;
 ```
+
+Items and leaderboards advance `page` until `pagination.total_pages`. Match history passes the last match's id as
+`before` until a page comes back shorter than `limit`, 20 by default. Webhook subscriptions follow `next_cursor` until
+it is null, sending no `cursor` for the first page.
 
 Each page is a request and counts against the quota, so cap long walks. The streams are `Send + 'static`, so they can
 move into a spawned task.
@@ -247,13 +257,15 @@ async fn handle(headers: HeaderMap, body: Bytes) -> StatusCode {
 	match event.data {
 		WebhookEventData::MatchCompleted(data) => println!("{} {:?}", data.match_id, data.profiles),
 		WebhookEventData::ProfileUpdated(data) => println!("{} {:?}", data.username, data.ranks),
-		_ => {}
+		// an event type this version does not know yet, kept as JSON
+		WebhookEventData::Unknown { event_type, data } => println!("{event_type}: {data}"),
 	}
 	StatusCode::NO_CONTENT
 }
 ```
 
-`verify` takes headers as an `http::HeaderMap` (axum, actix-web, hyper, reqwest), a `HashMap`, a `BTreeMap` or a
+`statscc.webhooks().verify(payload, headers, [secret])` does the same from a client. `verify` takes headers as an
+`http::HeaderMap` (axum, actix-web, hyper, reqwest), a `HashMap`, a `BTreeMap` or a
 slice of pairs, read case-insensitively. Requests older or newer than 5 minutes are refused; `.tolerance(Duration)`
 changes that. Answer with a 2xx quickly and do slow work afterwards: a request that fails or takes longer than 10 s is
 retried, with the same `event.id`, so use it to skip duplicates.
@@ -275,12 +287,13 @@ key holding the `webhooks` scope:
 
 ```rust
 use futures::TryStreamExt;
-use statscc::resources::WebhookProfilesBody;
+use statscc::types::WebhookProfilesBody;
 
 let endpoints = statscc.webhooks().list().await?;
 let endpoint = &endpoints[0];
 
-let added = statscc.webhooks().profiles().add(&endpoint.id, WebhookProfilesBody::new([profile_id])).await?;
+let body = WebhookProfilesBody { profile_ids: vec![profile_id.to_owned()] };
+let added = statscc.webhooks().profiles().add(&endpoint.id, body.clone()).await?;
 println!("{} added, {} already subscribed", added.added, added.already_subscribed);
 
 let mut subscriptions = statscc.webhooks().profiles().list(&endpoint.id).items();
@@ -288,18 +301,26 @@ while let Some(subscription) = subscriptions.try_next().await? {
 	println!("{} since {}", subscription.profile_id, subscription.created_at);
 }
 
-statscc.webhooks().profiles().remove(&endpoint.id, WebhookProfilesBody::new([profile_id])).await?;
+statscc.webhooks().profiles().remove(&endpoint.id, body).await?;
 ```
 
-`add` and `remove` take at most 100 ids a call. Passing the plan's subscription cap returns `Error::Conflict` with kind
-`subscription_limit_reached` and adds none.
+`add` and `remove` take 1 to 100 ids a call. Passing the application's subscription cap returns `Error::Conflict`
+with kind `subscription_limit_reached` and adds none. An endpoint the application does not own returns
+`Error::NotFound` with kind `unknown_webhook`.
 
 ## Types
 
 Every schema of the API is a type in `statscc::types` under its OpenAPI name, such as `FullProfileEntity` and
 `MatchDetailsEntity`, generated by `cargo generate` from [`openapi/siege.json`](../../openapi/siege.json). Ids and
-timestamps are the `String`s the API sends. The webhook subscription routes and event bodies are not in the document
-yet, so their types are written by hand from the developer platform spec.
+timestamps are the `String`s the API sends.
+
+Every enum is open, so a value the API adds later still decodes. A string enum, such as `SearchResultType`, has an
+`Unknown(String)` variant holding the value sent, and a tagged union, such as `ExternalBanEntity`, an `Unknown`
+variant. None is `#[non_exhaustive]`, so a `match` that names every known variant and `Unknown` stays exhaustive,
+and the compiler points at it when a release adds a variant.
+
+The document describes the API's routes, not the requests stats.cc sends, so the webhook event bodies in
+`statscc::webhooks` are written by hand from the developer platform spec.
 
 ## Development
 
