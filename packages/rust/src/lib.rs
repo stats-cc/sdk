@@ -47,7 +47,7 @@ pub mod webhooks;
 /// Every schema of the API, generated from `openapi/siege.json`, plus one `<Operation>Query` struct per operation
 /// that takes query parameters.
 #[rustfmt::skip]
-#[allow(missing_docs, clippy::all, clippy::pedantic, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#[allow(missing_docs, rustdoc::broken_intra_doc_links, rustdoc::invalid_html_tags, rustdoc::bare_urls, clippy::all, clippy::pedantic, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 pub mod types {
 	include!("generated.rs");
 }
