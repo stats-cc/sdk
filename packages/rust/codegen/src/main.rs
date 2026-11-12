@@ -1,5 +1,9 @@
 //! Generates `src/generated.rs` in the `statscc` crate from the pinned `openapi/siege.json`.
 //!
+//! Every enum is open: a string enum gets an `Unknown(String)` variant holding a value the API added after this version,
+//! and a tagged union an `Unknown` variant, so a response never fails to decode over a new value while a `match` on the
+//! known ones stays exhaustive.
+//!
 //! ```sh
 //! cargo generate            # write the types
 //! cargo generate --check    # exit 1 when the committed types are stale
@@ -10,6 +14,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail};
+use proc_macro2::TokenStream;
+use quote::{format_ident, quote};
 use serde_json::{Map, Value, json};
 use typify::{TypeSpace, TypeSpaceSettings};
 
@@ -81,8 +87,172 @@ fn generate(document: &Value) -> Result<String> {
 		.collect::<Result<Vec<_>>>()?;
 	space.add_ref_types(schemas).context("typify rejected a schema")?;
 
-	let file: syn::File = syn::parse2(space.to_stream()).context("typify produced invalid Rust")?;
+	let mut file: syn::File = syn::parse2(space.to_stream()).context("typify produced invalid Rust")?;
+	open_enums(&mut file)?;
 	Ok(prettyplease::unparse(&file))
+}
+
+/// A string enum typify generated: its name, its doc attributes, and each variant with its docs and wire value.
+struct StringEnum {
+	name: syn::Ident,
+	docs: Vec<syn::Attribute>,
+	variants: Vec<(syn::Ident, Vec<syn::Attribute>, String)>,
+}
+
+/// Opens every enum typify generated. A string enum is replaced, impls included, by one with an `Unknown(String)`
+/// variant and string-based serde, conversion and display impls. A tagged union gains a `#[serde(other)] Unknown` unit
+/// variant.
+fn open_enums(file: &mut syn::File) -> Result<()> {
+	let mut string_enums = Vec::new();
+	for item in &mut file.items {
+		let syn::Item::Enum(item) = item else { continue };
+		if item.variants.iter().any(|variant| variant.ident == "Unknown") {
+			bail!("{} already has a variant named Unknown", item.ident);
+		}
+		if let Some(string_enum) = string_enum(item) {
+			string_enums.push(string_enum);
+		} else if has_serde_arg(&item.attrs, "tag") {
+			item.variants.push(syn::parse_quote! {
+				/// A variant this version of the SDK does not know.
+				#[serde(other)]
+				Unknown
+			});
+		}
+	}
+
+	let mut open: BTreeMap<String, Vec<syn::Item>> = BTreeMap::new();
+	for string_enum in &string_enums {
+		let generated: syn::File =
+			syn::parse2(open_string_enum(string_enum)).context("an open enum is invalid Rust")?;
+		open.insert(string_enum.name.to_string(), generated.items);
+	}
+	let items = std::mem::take(&mut file.items);
+	for item in items {
+		match &item {
+			syn::Item::Enum(item) if open.contains_key(&item.ident.to_string()) => {
+				file.items.extend(open.remove(&item.ident.to_string()).unwrap_or_default());
+			}
+			syn::Item::Impl(item)
+				if matches!(&*item.self_ty, syn::Type::Path(path)
+					if path.path.get_ident().is_some_and(|ident| string_enums.iter().any(|e| e.name == *ident))) => {}
+			_ => file.items.push(item),
+		}
+	}
+	Ok(())
+}
+
+/// The enum as a [`StringEnum`] when every variant is a unit variant renamed to its wire value.
+fn string_enum(item: &syn::ItemEnum) -> Option<StringEnum> {
+	if has_serde_arg(&item.attrs, "tag") || has_serde_arg(&item.attrs, "untagged") {
+		return None;
+	}
+	let variants = item
+		.variants
+		.iter()
+		.map(|variant| {
+			if !matches!(variant.fields, syn::Fields::Unit) {
+				return None;
+			}
+			let docs = variant.attrs.iter().filter(|attr| attr.path().is_ident("doc")).cloned().collect();
+			Some((variant.ident.clone(), docs, serde_rename(&variant.attrs)?))
+		})
+		.collect::<Option<Vec<_>>>()?;
+	let docs = item.attrs.iter().filter(|attr| attr.path().is_ident("doc")).cloned().collect();
+	Some(StringEnum { name: item.ident.clone(), docs, variants })
+}
+
+fn open_string_enum(string_enum: &StringEnum) -> TokenStream {
+	let StringEnum { name, docs, variants } = string_enum;
+	let idents: Vec<_> = variants.iter().map(|(ident, _, _)| ident).collect();
+	let variant_docs: Vec<_> = variants.iter().map(|(_, docs, _)| docs).collect();
+	let values: Vec<_> = variants.iter().map(|(_, _, value)| value).collect();
+	let unknown = format_ident!("Unknown");
+	quote! {
+		#(#docs)*
+		#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+		pub enum #name {
+			#( #(#variant_docs)* #idents, )*
+			/// A value this version of the SDK does not know, as the API sent it.
+			#unknown(::std::string::String),
+		}
+		impl #name {
+			/// The value as the API sends it.
+			pub fn as_str(&self) -> &str {
+				match self {
+					#( Self::#idents => #values, )*
+					Self::#unknown(value) => value,
+				}
+			}
+		}
+		impl ::std::fmt::Display for #name {
+			fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+				f.write_str(self.as_str())
+			}
+		}
+		impl ::std::convert::From<&str> for #name {
+			fn from(value: &str) -> Self {
+				match value {
+					#( #values => Self::#idents, )*
+					other => Self::#unknown(other.to_owned()),
+				}
+			}
+		}
+		impl ::std::convert::From<::std::string::String> for #name {
+			fn from(value: ::std::string::String) -> Self {
+				match value.as_str() {
+					#( #values => Self::#idents, )*
+					_ => Self::#unknown(value),
+				}
+			}
+		}
+		impl ::std::str::FromStr for #name {
+			type Err = ::std::convert::Infallible;
+			fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+				Ok(value.into())
+			}
+		}
+		impl ::serde::Serialize for #name {
+			fn serialize<S: ::serde::Serializer>(&self, serializer: S) -> ::std::result::Result<S::Ok, S::Error> {
+				serializer.serialize_str(self.as_str())
+			}
+		}
+		impl<'de> ::serde::Deserialize<'de> for #name {
+			fn deserialize<D: ::serde::Deserializer<'de>>(deserializer: D) -> ::std::result::Result<Self, D::Error> {
+				<::std::string::String as ::serde::Deserialize>::deserialize(deserializer).map(Self::from)
+			}
+		}
+	}
+}
+
+/// Whether a `#[serde(...)]` attribute among `attrs` sets `arg`, as in `tag = "provider"` or `untagged`.
+fn has_serde_arg(attrs: &[syn::Attribute], arg: &str) -> bool {
+	attrs.iter().filter(|attr| attr.path().is_ident("serde")).any(|attr| {
+		let mut found = false;
+		let _ = attr.parse_nested_meta(|meta| {
+			found |= meta.path.is_ident(arg);
+			if meta.input.peek(syn::Token![=]) {
+				meta.value()?.parse::<syn::Expr>()?;
+			}
+			Ok(())
+		});
+		found
+	})
+}
+
+/// The value of a `#[serde(rename = "...")]` attribute.
+fn serde_rename(attrs: &[syn::Attribute]) -> Option<String> {
+	let mut rename = None;
+	for attr in attrs.iter().filter(|attr| attr.path().is_ident("serde")) {
+		let _ = attr.parse_nested_meta(|meta| {
+			if meta.path.is_ident("rename") {
+				rename = Some(meta.value()?.parse::<syn::LitStr>()?.value());
+			} else if meta.input.peek(syn::Token![=]) {
+				meta.value()?.parse::<syn::Expr>()?;
+			}
+			Ok(())
+		});
+	}
+	rename
 }
 
 /// A schema per operation for its query parameters, named after the operation id in PascalCase plus `Query`.
