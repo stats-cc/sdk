@@ -24,7 +24,9 @@ import {
 } from "@stats-cc/sdk";
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
-function assertType<T extends true>(_: T): void {}
+function assertType<T extends true>(value: T): T {
+	return value;
+}
 
 const options: ClientOptions = {
 	apiKey: "scc_...",
