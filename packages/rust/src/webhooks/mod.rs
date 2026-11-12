@@ -13,7 +13,7 @@
 //! match &event.data {
 //!     WebhookEventData::MatchCompleted(data) => println!("{} finished", data.match_id),
 //!     WebhookEventData::ProfileUpdated(data) => println!("{} updated", data.username),
-//!     _ => {}
+//!     WebhookEventData::Unknown { event_type, .. } => println!("{event_type} is new to this version"),
 //! }
 //! # Ok(())
 //! # }

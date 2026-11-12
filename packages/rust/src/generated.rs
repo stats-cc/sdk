@@ -29,58 +29,66 @@ so a reader fills the gaps with zero*/
     pub points: ::std::vec::Vec<BanTimelinePointEntity>,
 }
 ///The span one point of a ban timeline counts
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum BanTimelineInterval {
-    #[serde(rename = "day")]
     Day,
-    #[serde(rename = "minute")]
     Minute,
+    /// A value this version of the SDK does not know, as the API sent it.
+    Unknown(::std::string::String),
+}
+impl BanTimelineInterval {
+    /// The value as the API sends it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Day => "day",
+            Self::Minute => "minute",
+            Self::Unknown(value) => value,
+        }
+    }
 }
 impl ::std::fmt::Display for BanTimelineInterval {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        match *self {
-            Self::Day => f.write_str("day"),
-            Self::Minute => f.write_str("minute"),
+        f.write_str(self.as_str())
+    }
+}
+impl ::std::convert::From<&str> for BanTimelineInterval {
+    fn from(value: &str) -> Self {
+        match value {
+            "day" => Self::Day,
+            "minute" => Self::Minute,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for BanTimelineInterval {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "day" => Self::Day,
+            "minute" => Self::Minute,
+            _ => Self::Unknown(value),
         }
     }
 }
 impl ::std::str::FromStr for BanTimelineInterval {
-    type Err = self::error::ConversionError;
-    fn from_str(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        match value {
-            "day" => Ok(Self::Day),
-            "minute" => Ok(Self::Minute),
-            _ => Err("invalid value".into()),
-        }
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
     }
 }
-impl ::std::convert::TryFrom<&str> for BanTimelineInterval {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+impl ::serde::Serialize for BanTimelineInterval {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
     }
 }
-impl ::std::convert::TryFrom<::std::string::String> for BanTimelineInterval {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: ::std::string::String,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+impl<'de> ::serde::Deserialize<'de> for BanTimelineInterval {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
     }
 }
 ///How many bans of one reason were issued in one bucket
@@ -471,24 +479,67 @@ are left out. Absent when no such match is known*/
     ///The ranked matches `rank_points_delta` adds up
     pub rank_points_matches: i32,
 }
-///Referenced but not defined by openapi/siege.json
-#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-#[serde(transparent)]
-pub struct EncounteredProfileType(pub ::serde_json::Value);
-impl ::std::ops::Deref for EncounteredProfileType {
-    type Target = ::serde_json::Value;
-    fn deref(&self) -> &::serde_json::Value {
-        &self.0
+///Whether a profile was met as a teammate or an opponent
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum EncounteredProfileType {
+    Team,
+    Enemy,
+    /// A value this version of the SDK does not know, as the API sent it.
+    Unknown(::std::string::String),
+}
+impl EncounteredProfileType {
+    /// The value as the API sends it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Team => "team",
+            Self::Enemy => "enemy",
+            Self::Unknown(value) => value,
+        }
     }
 }
-impl ::std::convert::From<EncounteredProfileType> for ::serde_json::Value {
-    fn from(value: EncounteredProfileType) -> Self {
-        value.0
+impl ::std::fmt::Display for EncounteredProfileType {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
     }
 }
-impl ::std::convert::From<::serde_json::Value> for EncounteredProfileType {
-    fn from(value: ::serde_json::Value) -> Self {
-        Self(value)
+impl ::std::convert::From<&str> for EncounteredProfileType {
+    fn from(value: &str) -> Self {
+        match value {
+            "team" => Self::Team,
+            "enemy" => Self::Enemy,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for EncounteredProfileType {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "team" => Self::Team,
+            "enemy" => Self::Enemy,
+            _ => Self::Unknown(value),
+        }
+    }
+}
+impl ::std::str::FromStr for EncounteredProfileType {
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
+    }
+}
+impl ::serde::Serialize for EncounteredProfileType {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for EncounteredProfileType {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
     }
 }
 ///Why a match ended
@@ -523,6 +574,9 @@ HTTP status or the message text*/
     pub kind: ::std::string::String,
     ///Human-readable explanation, intended for developers rather than end users
     pub message: ::std::string::String,
+    ///The id the request was answered under, the same as its `x-request-id` header. Quote it when asking about a request
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub request_id: ::std::option::Option<::std::string::String>,
 }
 /**Ban issued by an external provider, tagged by the provider's key in `external_ban_providers`
 in `GET /v2/config`*/
@@ -540,6 +594,9 @@ pub enum ExternalBanEntity {
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         source: ::std::option::Option<::std::string::String>,
     },
+    /// A variant this version of the SDK does not know.
+    #[serde(other)]
+    Unknown,
 }
 ///A third-party anti-cheat service that reports bans
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -1165,6 +1222,13 @@ profile*/
     pub rank_points_delta: ::std::option::Option<i32>,
     ///Matches won in the session
     pub wins: i32,
+}
+///Query parameters of `GET /v2/webhooks/{webhook_id}/profiles` (`list_webhook_profiles`).
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+pub struct ListWebhookProfilesQuery {
+    ///The `next_cursor` of the page before. Unset reads the first page
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub cursor: ::std::option::Option<::std::string::String>,
 }
 ///A display string already localized to the request's `x-locale` header
 #[derive(
@@ -2043,114 +2107,130 @@ either season*/
     pub types: ::std::option::Option<::std::string::String>,
 }
 ///`asc` or `desc`. Defaults to `asc`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum SearchItemsQueryDirection {
-    #[serde(rename = "asc")]
     Asc,
-    #[serde(rename = "desc")]
     Desc,
+    /// A value this version of the SDK does not know, as the API sent it.
+    Unknown(::std::string::String),
+}
+impl SearchItemsQueryDirection {
+    /// The value as the API sends it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Asc => "asc",
+            Self::Desc => "desc",
+            Self::Unknown(value) => value,
+        }
+    }
 }
 impl ::std::fmt::Display for SearchItemsQueryDirection {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        match *self {
-            Self::Asc => f.write_str("asc"),
-            Self::Desc => f.write_str("desc"),
+        f.write_str(self.as_str())
+    }
+}
+impl ::std::convert::From<&str> for SearchItemsQueryDirection {
+    fn from(value: &str) -> Self {
+        match value {
+            "asc" => Self::Asc,
+            "desc" => Self::Desc,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for SearchItemsQueryDirection {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "asc" => Self::Asc,
+            "desc" => Self::Desc,
+            _ => Self::Unknown(value),
         }
     }
 }
 impl ::std::str::FromStr for SearchItemsQueryDirection {
-    type Err = self::error::ConversionError;
-    fn from_str(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        match value {
-            "asc" => Ok(Self::Asc),
-            "desc" => Ok(Self::Desc),
-            _ => Err("invalid value".into()),
-        }
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
     }
 }
-impl ::std::convert::TryFrom<&str> for SearchItemsQueryDirection {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+impl ::serde::Serialize for SearchItemsQueryDirection {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
     }
 }
-impl ::std::convert::TryFrom<::std::string::String> for SearchItemsQueryDirection {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: ::std::string::String,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+impl<'de> ::serde::Deserialize<'de> for SearchItemsQueryDirection {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
     }
 }
 /**`name` orders by name ignoring case and `first_listed` by when the item was first listed.
 Defaults to `name`*/
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum SearchItemsQuerySort {
-    #[serde(rename = "name")]
     Name,
-    #[serde(rename = "first_listed")]
     FirstListed,
+    /// A value this version of the SDK does not know, as the API sent it.
+    Unknown(::std::string::String),
+}
+impl SearchItemsQuerySort {
+    /// The value as the API sends it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Name => "name",
+            Self::FirstListed => "first_listed",
+            Self::Unknown(value) => value,
+        }
+    }
 }
 impl ::std::fmt::Display for SearchItemsQuerySort {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        match *self {
-            Self::Name => f.write_str("name"),
-            Self::FirstListed => f.write_str("first_listed"),
+        f.write_str(self.as_str())
+    }
+}
+impl ::std::convert::From<&str> for SearchItemsQuerySort {
+    fn from(value: &str) -> Self {
+        match value {
+            "name" => Self::Name,
+            "first_listed" => Self::FirstListed,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for SearchItemsQuerySort {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "name" => Self::Name,
+            "first_listed" => Self::FirstListed,
+            _ => Self::Unknown(value),
         }
     }
 }
 impl ::std::str::FromStr for SearchItemsQuerySort {
-    type Err = self::error::ConversionError;
-    fn from_str(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        match value {
-            "name" => Ok(Self::Name),
-            "first_listed" => Ok(Self::FirstListed),
-            _ => Err("invalid value".into()),
-        }
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
     }
 }
-impl ::std::convert::TryFrom<&str> for SearchItemsQuerySort {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+impl ::serde::Serialize for SearchItemsQuerySort {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
     }
 }
-impl ::std::convert::TryFrom<::std::string::String> for SearchItemsQuerySort {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: ::std::string::String,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+impl<'de> ::serde::Deserialize<'de> for SearchItemsQuerySort {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
     }
 }
 ///A single profile search result
@@ -2185,58 +2265,66 @@ use it only when a search for a known-good username comes back empty*/
     pub username: ::std::string::String,
 }
 ///Whether a result matched the current username or a past alias
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum SearchResultType {
-    #[serde(rename = "username")]
     Username,
-    #[serde(rename = "alias")]
     Alias,
+    /// A value this version of the SDK does not know, as the API sent it.
+    Unknown(::std::string::String),
+}
+impl SearchResultType {
+    /// The value as the API sends it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Username => "username",
+            Self::Alias => "alias",
+            Self::Unknown(value) => value,
+        }
+    }
 }
 impl ::std::fmt::Display for SearchResultType {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        match *self {
-            Self::Username => f.write_str("username"),
-            Self::Alias => f.write_str("alias"),
+        f.write_str(self.as_str())
+    }
+}
+impl ::std::convert::From<&str> for SearchResultType {
+    fn from(value: &str) -> Self {
+        match value {
+            "username" => Self::Username,
+            "alias" => Self::Alias,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for SearchResultType {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "username" => Self::Username,
+            "alias" => Self::Alias,
+            _ => Self::Unknown(value),
         }
     }
 }
 impl ::std::str::FromStr for SearchResultType {
-    type Err = self::error::ConversionError;
-    fn from_str(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        match value {
-            "username" => Ok(Self::Username),
-            "alias" => Ok(Self::Alias),
-            _ => Err("invalid value".into()),
-        }
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
     }
 }
-impl ::std::convert::TryFrom<&str> for SearchResultType {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+impl ::serde::Serialize for SearchResultType {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
     }
 }
-impl ::std::convert::TryFrom<::std::string::String> for SearchResultType {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: ::std::string::String,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+impl<'de> ::serde::Deserialize<'de> for SearchResultType {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
     }
 }
 ///A ranked season
@@ -2351,6 +2439,9 @@ HTTP status or the message text*/
     pub kind: ::std::string::String,
     ///Human-readable explanation, intended for developers rather than end users
     pub message: ::std::string::String,
+    ///The id the request was answered under, the same as its `x-request-id` header. Quote it when asking about a request
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub request_id: ::std::option::Option<::std::string::String>,
 }
 ///A single validation problem for one field
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -2367,110 +2458,118 @@ pub struct ValidationIssue {
 A custom validator emits one with [`into_garde_error`](ValidationKind::into_garde_error), and
 [`from_token`](ValidationKind::from_token) maps it back. No exhaustive match covers
 `from_token`, so a new kind needs its arm added there by hand*/
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum ValidationKind {
-    #[serde(rename = "invalid_type")]
     InvalidType,
-    #[serde(rename = "required")]
     Required,
-    #[serde(rename = "unknown_field")]
     UnknownField,
-    #[serde(rename = "too_short")]
     TooShort,
-    #[serde(rename = "too_long")]
     TooLong,
-    #[serde(rename = "too_small")]
     TooSmall,
-    #[serde(rename = "too_large")]
     TooLarge,
-    #[serde(rename = "invalid_length")]
     InvalidLength,
-    #[serde(rename = "invalid_email")]
     InvalidEmail,
-    #[serde(rename = "invalid_url")]
     InvalidUrl,
-    #[serde(rename = "invalid_alphanumeric")]
     InvalidAlphanumeric,
-    #[serde(rename = "invalid_uuid")]
     InvalidUuid,
-    #[serde(rename = "invalid_variant")]
     InvalidVariant,
-    #[serde(rename = "invalid_slug")]
     InvalidSlug,
-    #[serde(rename = "invalid_value")]
     InvalidValue,
+    /// A value this version of the SDK does not know, as the API sent it.
+    Unknown(::std::string::String),
+}
+impl ValidationKind {
+    /// The value as the API sends it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::InvalidType => "invalid_type",
+            Self::Required => "required",
+            Self::UnknownField => "unknown_field",
+            Self::TooShort => "too_short",
+            Self::TooLong => "too_long",
+            Self::TooSmall => "too_small",
+            Self::TooLarge => "too_large",
+            Self::InvalidLength => "invalid_length",
+            Self::InvalidEmail => "invalid_email",
+            Self::InvalidUrl => "invalid_url",
+            Self::InvalidAlphanumeric => "invalid_alphanumeric",
+            Self::InvalidUuid => "invalid_uuid",
+            Self::InvalidVariant => "invalid_variant",
+            Self::InvalidSlug => "invalid_slug",
+            Self::InvalidValue => "invalid_value",
+            Self::Unknown(value) => value,
+        }
+    }
 }
 impl ::std::fmt::Display for ValidationKind {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        match *self {
-            Self::InvalidType => f.write_str("invalid_type"),
-            Self::Required => f.write_str("required"),
-            Self::UnknownField => f.write_str("unknown_field"),
-            Self::TooShort => f.write_str("too_short"),
-            Self::TooLong => f.write_str("too_long"),
-            Self::TooSmall => f.write_str("too_small"),
-            Self::TooLarge => f.write_str("too_large"),
-            Self::InvalidLength => f.write_str("invalid_length"),
-            Self::InvalidEmail => f.write_str("invalid_email"),
-            Self::InvalidUrl => f.write_str("invalid_url"),
-            Self::InvalidAlphanumeric => f.write_str("invalid_alphanumeric"),
-            Self::InvalidUuid => f.write_str("invalid_uuid"),
-            Self::InvalidVariant => f.write_str("invalid_variant"),
-            Self::InvalidSlug => f.write_str("invalid_slug"),
-            Self::InvalidValue => f.write_str("invalid_value"),
+        f.write_str(self.as_str())
+    }
+}
+impl ::std::convert::From<&str> for ValidationKind {
+    fn from(value: &str) -> Self {
+        match value {
+            "invalid_type" => Self::InvalidType,
+            "required" => Self::Required,
+            "unknown_field" => Self::UnknownField,
+            "too_short" => Self::TooShort,
+            "too_long" => Self::TooLong,
+            "too_small" => Self::TooSmall,
+            "too_large" => Self::TooLarge,
+            "invalid_length" => Self::InvalidLength,
+            "invalid_email" => Self::InvalidEmail,
+            "invalid_url" => Self::InvalidUrl,
+            "invalid_alphanumeric" => Self::InvalidAlphanumeric,
+            "invalid_uuid" => Self::InvalidUuid,
+            "invalid_variant" => Self::InvalidVariant,
+            "invalid_slug" => Self::InvalidSlug,
+            "invalid_value" => Self::InvalidValue,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for ValidationKind {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "invalid_type" => Self::InvalidType,
+            "required" => Self::Required,
+            "unknown_field" => Self::UnknownField,
+            "too_short" => Self::TooShort,
+            "too_long" => Self::TooLong,
+            "too_small" => Self::TooSmall,
+            "too_large" => Self::TooLarge,
+            "invalid_length" => Self::InvalidLength,
+            "invalid_email" => Self::InvalidEmail,
+            "invalid_url" => Self::InvalidUrl,
+            "invalid_alphanumeric" => Self::InvalidAlphanumeric,
+            "invalid_uuid" => Self::InvalidUuid,
+            "invalid_variant" => Self::InvalidVariant,
+            "invalid_slug" => Self::InvalidSlug,
+            "invalid_value" => Self::InvalidValue,
+            _ => Self::Unknown(value),
         }
     }
 }
 impl ::std::str::FromStr for ValidationKind {
-    type Err = self::error::ConversionError;
-    fn from_str(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        match value {
-            "invalid_type" => Ok(Self::InvalidType),
-            "required" => Ok(Self::Required),
-            "unknown_field" => Ok(Self::UnknownField),
-            "too_short" => Ok(Self::TooShort),
-            "too_long" => Ok(Self::TooLong),
-            "too_small" => Ok(Self::TooSmall),
-            "too_large" => Ok(Self::TooLarge),
-            "invalid_length" => Ok(Self::InvalidLength),
-            "invalid_email" => Ok(Self::InvalidEmail),
-            "invalid_url" => Ok(Self::InvalidUrl),
-            "invalid_alphanumeric" => Ok(Self::InvalidAlphanumeric),
-            "invalid_uuid" => Ok(Self::InvalidUuid),
-            "invalid_variant" => Ok(Self::InvalidVariant),
-            "invalid_slug" => Ok(Self::InvalidSlug),
-            "invalid_value" => Ok(Self::InvalidValue),
-            _ => Err("invalid value".into()),
-        }
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
     }
 }
-impl ::std::convert::TryFrom<&str> for ValidationKind {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+impl ::serde::Serialize for ValidationKind {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
     }
 }
-impl ::std::convert::TryFrom<::std::string::String> for ValidationKind {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: ::std::string::String,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+impl<'de> ::serde::Deserialize<'de> for ValidationKind {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
     }
 }
 /**A weapon, as other payloads refer to it by game id. A string or texture the game does not
@@ -2497,6 +2596,57 @@ pub struct WeaponEntity {
     ///The weapon's class, such as an assault rifle or a shotgun
     #[serde(rename = "type", skip_serializing_if = "::std::option::Option::is_none")]
     pub type_: ::std::option::Option<::std::string::String>,
+}
+///One of the application's webhook endpoints
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WebhookEntity {
+    ///The event types the endpoint receives, `match.completed` or `profile.updated`
+    pub events: ::std::vec::Vec<::std::string::String>,
+    ///The endpoint's id, which the profile routes take
+    pub id: ::std::string::String,
+    /**`enabled`, or `disabled` once deliveries failed for five days or the application turned it
+off*/
+    pub status: ::std::string::String,
+    ///How many profiles the endpoint is subscribed to
+    pub subscriptions: i64,
+    ///Where events are delivered
+    pub url: ::std::string::String,
+}
+///A profile an endpoint receives events for
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WebhookProfileEntity {
+    ///When the profile was subscribed
+    pub created_at: ::std::string::String,
+    ///The subscribed profile's id
+    pub profile_id: ::std::string::String,
+}
+///What a subscribe request changed
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WebhookProfilesAddedEntity {
+    ///Profiles newly subscribed
+    pub added: i64,
+    ///Profiles the endpoint was already subscribed to
+    pub already_subscribed: i64,
+}
+///The profiles to subscribe an endpoint to, or to unsubscribe it from
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WebhookProfilesBody {
+    ///Profile ids, 1 to 100 per request. A repeated id counts once
+    pub profile_ids: ::std::vec::Vec<::std::string::String>,
+}
+///A page of an endpoint's subscribed profiles, ordered by profile id
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WebhookProfilesPageEntity {
+    ///Pass as `cursor` to read the next page. Null on the last page
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub next_cursor: ::std::option::Option<::std::string::String>,
+    pub profiles: ::std::vec::Vec<WebhookProfileEntity>,
+}
+///What an unsubscribe request changed
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WebhookProfilesRemovedEntity {
+    ///Profiles the endpoint was subscribed to and no longer is
+    pub removed: i64,
 }
 /// Error types.
 pub mod error {

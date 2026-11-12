@@ -128,6 +128,17 @@ fn returns_a_typed_profile_updated_event() {
 }
 
 #[test]
+fn leaves_level_unset_when_the_game_reported_none() {
+	let secret = new_secret(4);
+	let mut event = profile_event();
+	event["data"].as_object_mut().unwrap().remove("level");
+	let body = serde_json::to_vec(&event).unwrap();
+	let event = Webhook::new(&secret).unwrap().verify_at(&body, &headers(&[&secret], &body), now()).unwrap();
+	let WebhookEventData::ProfileUpdated(data) = &event.data else { panic!("{event:?}") };
+	assert_eq!(data.level, None);
+}
+
+#[test]
 fn keeps_unknown_event_types_as_json() {
 	let secret = new_secret(3);
 	let body = br#"{"id":"evt_1","type":"profile.renamed","created_at":"2026-11-12T20:14:03Z","data":{"x":1}}"#;
@@ -270,10 +281,10 @@ fn verifies_from_the_client_against_the_current_time() {
 	let fresh =
 		[("webhook-id", ID), ("webhook-timestamp", timestamp.as_str()), ("webhook-signature", signature.as_str())];
 	let client = StatsCC::builder().no_api_key().build().unwrap();
-	let event = client.webhooks().verify(&body, &fresh, &secret).unwrap();
+	let event = client.webhooks().verify(&body, &fresh, [&secret]).unwrap();
 	assert_eq!(event.event_type(), "match.completed");
 
 	let stale = headers(&[&secret], &body);
-	let error = verification_error(client.webhooks().verify(&body, &stale, &secret));
+	let error = verification_error(client.webhooks().verify(&body, &stale, [&secret]));
 	assert_eq!(error, WebhookVerificationError::TimestampTooNew);
 }

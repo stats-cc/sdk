@@ -4,12 +4,11 @@
 
 mod common;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::future::Future;
 use std::pin::Pin;
 
 use serde_json::{Value, json};
-use statscc::resources::{WebhookProfilesBody, WebhookSubscriptionListParams};
 use statscc::types::*;
 use statscc::{ConfigParams, StatsCC};
 use wiremock::ResponseTemplate;
@@ -269,54 +268,43 @@ fn document_cases() -> Vec<Case> {
 			"GET",
 			"/v2/items",
 			call!(|c| c.items().search().params(SearchItemsQuery {
-				tags: vec!["a".into(), "b".into()],
+				tags: vec!["Y8S3,Y8S4".into(), "rarity_legendary".into()],
 				sort: Some(SearchItemsQuerySort::Name),
 				per_page: Some(10),
 				..Default::default()
 			})),
 		)
-		.query(&[("tags", "a,b"), ("sort", "name"), ("per_page", "10")]),
+		.query(&[("tags", "Y8S3,Y8S4"), ("tags", "rarity_legendary"), ("sort", "name"), ("per_page", "10")]),
 		case("get_item", "GET", "/v2/items/12345", call!(|c| c.items().get("12345"))),
-	]
-}
-
-/// The webhook subscription routes of the developer platform spec, §8.7, which the document does not carry yet.
-fn spec_cases() -> Vec<(Case, Value)> {
-	vec![
-		(
-			case("list_webhooks", "GET", "/v2/webhooks", call!(|c| c.webhooks().list())),
-			json!([{ "id": WEBHOOK, "url": "https://example.com/hook", "events": ["match.completed"], "status": "enabled", "subscriptions": 3 }]),
-		),
-		(
-			case(
-				"list_webhook_profiles",
-				"GET",
-				format!("/v2/webhooks/{WEBHOOK}/profiles"),
-				call!(|c| c.webhooks().profiles().list(WEBHOOK).params(WebhookSubscriptionListParams::cursor("abc"))),
-			)
-			.query(&[("cursor", "abc")]),
-			json!({ "profiles": [{ "profile_id": PROFILE, "created_at": "2026-11-12T20:14:03Z" }], "next_cursor": null }),
-		),
-		(
-			case(
-				"add_webhook_profiles",
-				"PUT",
-				format!("/v2/webhooks/{WEBHOOK}/profiles"),
-				call!(|c| c.webhooks().profiles().add(WEBHOOK, WebhookProfilesBody::new([PROFILE]))),
-			)
-			.body(json!({ "profile_ids": [PROFILE] })),
-			json!({ "added": 1, "already_subscribed": 0 }),
-		),
-		(
-			case(
-				"remove_webhook_profiles",
-				"DELETE",
-				format!("/v2/webhooks/{WEBHOOK}/profiles"),
-				call!(|c| c.webhooks().profiles().remove(WEBHOOK, WebhookProfilesBody::new([PROFILE]))),
-			)
-			.body(json!({ "profile_ids": [PROFILE] })),
-			json!({ "removed": 1 }),
-		),
+		case("list_webhooks", "GET", "/v2/webhooks", call!(|c| c.webhooks().list())),
+		case(
+			"list_webhook_profiles",
+			"GET",
+			format!("/v2/webhooks/{WEBHOOK}/profiles"),
+			call!(|c| c
+				.webhooks()
+				.profiles()
+				.list(WEBHOOK)
+				.params(ListWebhookProfilesQuery { cursor: Some("abc".into()) })),
+		)
+		.query(&[("cursor", "abc")]),
+		case(
+			"add_webhook_profiles",
+			"PUT",
+			format!("/v2/webhooks/{WEBHOOK}/profiles"),
+			call!(|c| c.webhooks().profiles().add(WEBHOOK, WebhookProfilesBody { profile_ids: vec![PROFILE.into()] })),
+		)
+		.body(json!({ "profile_ids": [PROFILE] })),
+		case(
+			"remove_webhook_profiles",
+			"DELETE",
+			format!("/v2/webhooks/{WEBHOOK}/profiles"),
+			call!(|c| c
+				.webhooks()
+				.profiles()
+				.remove(WEBHOOK, WebhookProfilesBody { profile_ids: vec![PROFILE.into()] })),
+		)
+		.body(json!({ "profile_ids": [PROFILE] })),
 	]
 }
 
@@ -361,10 +349,12 @@ async fn check(case: Case, response: ResponseTemplate) {
 	let request = &requests[0];
 	assert_eq!(request.method.as_str(), case.method, "{}", case.operation);
 	assert_eq!(request.url.path(), case.path, "{}", case.operation);
-	let query: BTreeMap<String, String> =
+	let mut query: Vec<(String, String)> =
 		request.url.query_pairs().map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
-	let expected: BTreeMap<String, String> =
+	query.sort();
+	let mut expected: Vec<(String, String)> =
 		case.query.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
+	expected.sort();
 	assert_eq!(query, expected, "{}", case.operation);
 	let header = |name: &str| request.headers.get(name).map(|value| value.to_str().unwrap().to_owned());
 	assert_eq!(header("x-api-key").as_deref(), Some("scc_test"), "{}", case.operation);
@@ -393,13 +383,6 @@ async fn each_operation_sends_its_request_and_decodes_the_documented_response() 
 			None => ResponseTemplate::new(204),
 		};
 		check(case, response).await;
-	}
-}
-
-#[tokio::test]
-async fn each_webhook_subscription_route_sends_its_request() {
-	for (case, body) in spec_cases() {
-		check(case, common::json_response(200, body)).await;
 	}
 }
 

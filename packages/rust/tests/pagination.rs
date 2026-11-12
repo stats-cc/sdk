@@ -6,7 +6,6 @@ mod common;
 
 use futures::TryStreamExt;
 use serde_json::{Value, json};
-use statscc::resources::WebhookSubscriptionListParams;
 use statscc::types::{GetProfileMatchesQuery, GetRankedLeaderboardQuery, SearchItemsQuery};
 use wiremock::matchers::{any, path, query_param, query_param_is_missing};
 use wiremock::{Mock, MockServer};
@@ -120,12 +119,13 @@ async fn walks_item_search_pages_keeping_the_query() {
 	second["pagination"]["page"] = json!(2);
 	Mock::given(query_param_is_missing("page")).respond_with(common::json_response(200, first)).mount(&server).await;
 	Mock::given(query_param("page", "2"))
-		.and(query_param("tags", "a,b"))
+		.and(query_param("tags", "Y8S3,Y8S4"))
+		.and(query_param("tags", "rarity_legendary"))
 		.respond_with(common::json_response(200, second))
 		.mount(&server)
 		.await;
 
-	let query = SearchItemsQuery { tags: vec!["a".into(), "b".into()], ..Default::default() };
+	let query = SearchItemsQuery { tags: vec!["Y8S3,Y8S4".into(), "rarity_legendary".into()], ..Default::default() };
 	let items = client.items().search().params(query).to_vec(10).await.unwrap();
 	assert_eq!(items.len(), 2);
 }
@@ -204,7 +204,7 @@ async fn follows_the_webhook_subscription_cursor() {
 			"next_cursor": next,
 		})
 	};
-	Mock::given(query_param("cursor", "start"))
+	Mock::given(query_param_is_missing("cursor"))
 		.respond_with(common::json_response(200, page(&["a", "b"], Some("c1"))))
 		.mount(&server)
 		.await;
@@ -218,7 +218,6 @@ async fn follows_the_webhook_subscription_cursor() {
 		.webhooks()
 		.profiles()
 		.list(WEBHOOK)
-		.params(WebhookSubscriptionListParams::cursor("start"))
 		.items()
 		.map_ok(|subscription| subscription.profile_id)
 		.try_collect()

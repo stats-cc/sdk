@@ -19,7 +19,7 @@
 //! # Errors
 //!
 //! Every call returns [`Result`], whose [`Error`] has a variant for each case worth branching on, such as
-//! [`Error::NotFound`], [`Error::RateLimited`], [`Error::QuotaExceeded`] and [`Error::MissingScope`]. A response outside
+//! [`Error::NotFound`], [`Error::RateLimit`], [`Error::QuotaExceeded`] and [`Error::MissingScope`]. A response outside
 //! 2xx carries an [`ApiError`] with the API's `kind`, `message`, `request_id` and status.
 //!
 //! # Retries

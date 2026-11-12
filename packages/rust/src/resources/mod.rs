@@ -17,7 +17,4 @@ pub use items::Items;
 pub use leaderboards::Leaderboards;
 pub use matches::Matches;
 pub use profiles::Profiles;
-pub use webhooks::{
-	WebhookEndpoint, WebhookEndpointStatus, WebhookProfiles, WebhookProfilesAdded, WebhookProfilesBody,
-	WebhookProfilesRemoved, WebhookSubscription, WebhookSubscriptionListParams, WebhookSubscriptionPage, Webhooks,
-};
+pub use webhooks::{WebhookProfiles, Webhooks};

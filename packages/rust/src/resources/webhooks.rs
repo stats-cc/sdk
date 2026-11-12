@@ -1,118 +1,14 @@
-//! The webhook subscription routes are not in `openapi/siege.json` yet. These types follow
-//! `docs/planning/developer-platform/SPEC.md` §8.7 in stats-cc-backend, and give way to generated ones once the
-//! document carries the routes.
-
 use http::Method;
-use serde::{Deserialize, Serialize};
 
 use crate::StatsCC;
 use crate::error::Result;
 use crate::pagination::PageRequest;
 use crate::request::{Request, Spec};
+use crate::types::{
+	ListWebhookProfilesQuery, WebhookEntity, WebhookProfilesAddedEntity, WebhookProfilesBody,
+	WebhookProfilesPageEntity, WebhookProfilesRemovedEntity,
+};
 use crate::webhooks::{Webhook, WebhookEvent, WebhookHeaders};
-
-/// A webhook endpoint of the application.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct WebhookEndpoint {
-	/// Endpoint id.
-	pub id: String,
-	/// Where events are posted.
-	pub url: String,
-	/// The event types the endpoint listens for, such as `match.completed`.
-	pub events: Vec<String>,
-	/// Whether the endpoint receives events.
-	pub status: WebhookEndpointStatus,
-	/// Profiles subscribed to the endpoint.
-	pub subscriptions: u64,
-}
-
-/// Whether an endpoint receives events.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[non_exhaustive]
-pub enum WebhookEndpointStatus {
-	/// Receives events.
-	Enabled,
-	/// Receives none, disabled by its owner or after failing for 5 days.
-	Disabled,
-	/// A status this version of the SDK does not know.
-	#[serde(other)]
-	Unknown,
-}
-
-/// A profile subscribed to an endpoint.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct WebhookSubscription {
-	/// The subscribed profile.
-	pub profile_id: String,
-	/// When it was subscribed, RFC 3339.
-	pub created_at: String,
-}
-
-/// A page of an endpoint's subscribed profiles.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct WebhookSubscriptionPage {
-	/// The subscriptions on this page.
-	pub profiles: Vec<WebhookSubscription>,
-	/// Pass as `cursor` for the next page, `None` on the last one.
-	pub next_cursor: Option<String>,
-}
-
-/// Query of [`WebhookProfiles::list`].
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct WebhookSubscriptionListParams {
-	/// Where to start, from a previous page's `next_cursor`.
-	#[serde(skip_serializing_if = "Option::is_none")]
-	pub cursor: Option<String>,
-}
-
-impl WebhookSubscriptionListParams {
-	/// Starts at `cursor`, a previous page's `next_cursor`.
-	pub fn cursor(cursor: impl Into<String>) -> Self {
-		Self { cursor: Some(cursor.into()) }
-	}
-}
-
-/// Body of [`WebhookProfiles::add`] and [`WebhookProfiles::remove`].
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct WebhookProfilesBody {
-	/// At most 100 profile ids.
-	pub profile_ids: Vec<String>,
-}
-
-impl WebhookProfilesBody {
-	/// A body naming `profile_ids`.
-	pub fn new<I, S>(profile_ids: I) -> Self
-	where
-		I: IntoIterator<Item = S>,
-		S: Into<String>,
-	{
-		Self { profile_ids: profile_ids.into_iter().map(Into::into).collect() }
-	}
-}
-
-/// Result of [`WebhookProfiles::add`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct WebhookProfilesAdded {
-	/// Profiles newly subscribed.
-	pub added: u64,
-	/// Profiles that were subscribed already.
-	pub already_subscribed: u64,
-}
-
-/// Result of [`WebhookProfiles::remove`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct WebhookProfilesRemoved {
-	/// Profiles unsubscribed.
-	pub removed: u64,
-}
 
 /// Webhooks: the application's endpoints and their profile subscriptions, which need a secret key with the `webhooks`
 /// scope, and signature verification of the requests they receive, which needs no key.
@@ -132,20 +28,36 @@ impl<'a> Webhooks<'a> {
 	}
 
 	/// `GET /v2/webhooks`: the application's endpoints.
-	pub fn list(&self) -> Request<Vec<WebhookEndpoint>> {
+	pub fn list(&self) -> Request<Vec<WebhookEntity>> {
 		Request::new(self.client, Ok(Spec::get(["v2", "webhooks"])))
 	}
 
-	/// Verifies a webhook request by its Standard Webhooks signature against `secret`, with the default 5 minute
-	/// tolerance, and returns the typed event. Pass the raw body, before any JSON parsing. For several secrets or
-	/// another tolerance, use [`Webhook`] directly.
+	/// Verifies a webhook request by its Standard Webhooks signature against one or more secrets, with the default
+	/// 5 minute tolerance, and returns the typed event. Pass the raw body, before any JSON parsing, and every secret
+	/// valid while rolling one. For another tolerance, use [`Webhook`] directly.
+	///
+	/// ```no_run
+	/// # fn run(statscc: statscc::StatsCC, body: &[u8], headers: &http::HeaderMap) -> statscc::Result<()> {
+	/// let event = statscc.webhooks().verify(body, headers, ["whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"])?;
+	/// # Ok(())
+	/// # }
+	/// ```
 	///
 	/// # Errors
 	///
 	/// [`Error::WebhookVerification`](crate::Error::WebhookVerification) when the request does not verify, and
-	/// [`Error::Config`](crate::Error::Config) when the secret is not `whsec_` followed by base64.
-	pub fn verify(&self, payload: &[u8], headers: &impl WebhookHeaders, secret: &str) -> Result<WebhookEvent> {
-		Webhook::new(secret)?.verify(payload, headers)
+	/// [`Error::Config`](crate::Error::Config) when no secret is given or one is not `whsec_` followed by base64.
+	pub fn verify<I, S>(
+		&self,
+		payload: &[u8],
+		headers: &(impl WebhookHeaders + ?Sized),
+		secrets: I,
+	) -> Result<WebhookEvent>
+	where
+		I: IntoIterator<Item = S>,
+		S: AsRef<str>,
+	{
+		Webhook::with_secrets(secrets)?.verify(payload, headers)
 	}
 }
 
@@ -156,8 +68,8 @@ pub struct WebhookProfiles<'a> {
 }
 
 impl WebhookProfiles<'_> {
-	/// `GET /v2/webhooks/{webhook_id}/profiles`: a page of subscribed profiles. Stream
-	/// [`items`](PageRequest::items) for every one.
+	/// `GET /v2/webhooks/{webhook_id}/profiles`: a page of subscribed profiles, ordered by profile id. Stream
+	/// [`items`](PageRequest::items) to follow `next_cursor` through every page.
 	///
 	/// ```no_run
 	/// use futures::TryStreamExt;
@@ -167,29 +79,31 @@ impl WebhookProfiles<'_> {
 	/// # Ok(())
 	/// # }
 	/// ```
-	pub fn list(&self, webhook_id: &str) -> PageRequest<WebhookSubscriptionPage, WebhookSubscriptionListParams> {
+	pub fn list(&self, webhook_id: &str) -> PageRequest<WebhookProfilesPageEntity, ListWebhookProfilesQuery> {
 		PageRequest::new(Request::new(self.client, Ok(Spec::get(["v2", "webhooks", webhook_id, "profiles"]))))
 	}
 
-	/// `PUT /v2/webhooks/{webhook_id}/profiles`: subscribes up to 100 profiles. Returns
-	/// [`Error::Conflict`](crate::Error::Conflict) with kind `subscription_limit_reached`, adding none, when the plan's
-	/// cap would be passed.
+	/// `PUT /v2/webhooks/{webhook_id}/profiles`: subscribes 1 to 100 profiles. Returns
+	/// [`Error::Conflict`](crate::Error::Conflict) with kind `subscription_limit_reached`, adding none, when the
+	/// application's cap would be passed, and [`Error::NotFound`](crate::Error::NotFound) with kind `unknown_webhook`
+	/// for an endpoint the application does not own.
 	///
 	/// ```no_run
-	/// use statscc::resources::WebhookProfilesBody;
+	/// use statscc::types::WebhookProfilesBody;
 	///
 	/// # async fn run(statscc: statscc::StatsCC, webhook_id: &str, profile_id: &str) -> statscc::Result<()> {
-	/// let added = statscc.webhooks().profiles().add(webhook_id, WebhookProfilesBody::new([profile_id])).await?;
+	/// let body = WebhookProfilesBody { profile_ids: vec![profile_id.to_owned()] };
+	/// let added = statscc.webhooks().profiles().add(webhook_id, body).await?;
 	/// println!("{} added, {} already subscribed", added.added, added.already_subscribed);
 	/// # Ok(())
 	/// # }
 	/// ```
-	pub fn add(&self, webhook_id: &str, body: WebhookProfilesBody) -> Request<WebhookProfilesAdded> {
+	pub fn add(&self, webhook_id: &str, body: WebhookProfilesBody) -> Request<WebhookProfilesAddedEntity> {
 		Request::new(self.client, Spec::new(Method::PUT, ["v2", "webhooks", webhook_id, "profiles"]).json(&body))
 	}
 
-	/// `DELETE /v2/webhooks/{webhook_id}/profiles`: unsubscribes up to 100 profiles.
-	pub fn remove(&self, webhook_id: &str, body: WebhookProfilesBody) -> Request<WebhookProfilesRemoved> {
+	/// `DELETE /v2/webhooks/{webhook_id}/profiles`: unsubscribes 1 to 100 profiles.
+	pub fn remove(&self, webhook_id: &str, body: WebhookProfilesBody) -> Request<WebhookProfilesRemovedEntity> {
 		Request::new(self.client, Spec::new(Method::DELETE, ["v2", "webhooks", webhook_id, "profiles"]).json(&body))
 	}
 }

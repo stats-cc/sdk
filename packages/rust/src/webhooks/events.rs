@@ -1,5 +1,5 @@
-//! The event bodies are not in `openapi/siege.json` yet. These types follow `docs/planning/developer-platform/SPEC.md`
-//! §10 in stats-cc-backend, and give way to generated ones once the document carries them.
+//! The OpenAPI document describes the API's routes, not the requests stats.cc sends to a webhook endpoint, so these
+//! bodies are written by hand from `docs/planning/developer-platform/SPEC.md` §10 in stats-cc-backend.
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
@@ -27,9 +27,9 @@ impl WebhookEvent {
 	}
 }
 
-/// The body of an event, by its type.
+/// The body of an event, by its type. A type this version does not know yet is [`Unknown`](Self::Unknown), so a `match`
+/// on the known ones stays exhaustive.
 #[derive(Clone, Debug, PartialEq)]
-#[non_exhaustive]
 pub enum WebhookEventData {
 	/// `match.completed`: a match with at least one subscribed profile in it was processed.
 	MatchCompleted(MatchCompletedData),
@@ -95,8 +95,9 @@ pub struct ProfileUpdatedData {
 	pub username: String,
 	/// Key into `platforms` in `GET /v2/config`.
 	pub platform: String,
-	/// Ubisoft clearance level.
-	pub level: u32,
+	/// Clearance level, `None` while the game has reported none.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub level: Option<u32>,
 	/// The current rank per ranked playlist.
 	pub ranks: Vec<ProfileUpdatedRank>,
 	/// RFC 3339.
@@ -112,7 +113,7 @@ pub struct ProfileUpdatedRank {
 	/// Key into `ranks` in `GET /v2/config`.
 	pub rank: String,
 	/// Rank points in the playlist.
-	pub rank_points: i32,
+	pub rank_points: u32,
 }
 
 /// The envelope every event shares, with its body still JSON.

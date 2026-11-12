@@ -67,8 +67,8 @@ impl Spec {
 	}
 }
 
-/// Query pairs from a struct: `None` fields are left out, arrays are sent comma separated, and everything else as
-/// its JSON scalar.
+/// Query pairs from a struct: `None` fields are left out, an array repeats its parameter once per item, as the
+/// document's default form style has it, and everything else is sent as its JSON scalar.
 pub(crate) fn encode_query(params: &impl Serialize) -> Result<Vec<(String, String)>> {
 	let value =
 		serde_json::to_value(params).map_err(|error| Error::Config(format!("could not encode the query: {error}")))?;
@@ -77,13 +77,13 @@ pub(crate) fn encode_query(params: &impl Serialize) -> Result<Vec<(String, Strin
 	};
 	Ok(fields
 		.into_iter()
-		.filter_map(|(key, value)| {
-			let value = match value {
-				Value::Null => return None,
-				Value::Array(items) => items.iter().map(scalar).collect::<Vec<_>>().join(","),
-				other => scalar(&other),
+		.flat_map(|(key, value)| {
+			let values = match value {
+				Value::Null => Vec::new(),
+				Value::Array(items) => items.iter().filter(|item| !item.is_null()).map(scalar).collect(),
+				other => vec![scalar(&other)],
 			};
-			Some((key, value))
+			values.into_iter().map(move |value| (key.clone(), value))
 		})
 		.collect())
 }
@@ -96,7 +96,7 @@ fn scalar(value: &Value) -> String {
 }
 
 /// Optional parameters a [`Request`] takes through [`Request::params`]: an operation's generated `<Operation>Query`,
-/// [`ConfigParams`] or [`WebhookSubscriptionListParams`](crate::resources::WebhookSubscriptionListParams).
+/// or [`ConfigParams`].
 pub trait Params: sealed::ApplyParams + Send + 'static {}
 
 pub(crate) mod sealed {
@@ -159,7 +159,7 @@ query_params!(
 	crate::types::GetProfileDatacentersQuery,
 	crate::types::GetRankDistributionQuery,
 	crate::types::SearchItemsQuery,
-	crate::resources::WebhookSubscriptionListParams,
+	crate::types::ListWebhookProfilesQuery,
 );
 
 /// Per-request overrides of the client's options.
@@ -393,12 +393,24 @@ mod tests {
 
 	#[test]
 	fn encodes_queries_like_the_other_sdks() {
-		let query = Query { name: Some("black ice"), tags: vec!["a", "b"], page: Some(2), flag: false, missing: None };
+		let query = Query {
+			name: Some("black ice"),
+			tags: vec!["Y8S3,Y8S4", "rarity_legendary"],
+			page: Some(2),
+			flag: false,
+			missing: None,
+		};
 		assert_eq!(
 			encode_query(&query).unwrap(),
-			[("flag", "false"), ("name", "black ice"), ("page", "2"), ("tags", "a,b")]
-				.map(|(k, v)| (k.to_owned(), v.to_owned()))
-				.to_vec()
+			[
+				("flag", "false"),
+				("name", "black ice"),
+				("page", "2"),
+				("tags", "Y8S3,Y8S4"),
+				("tags", "rarity_legendary")
+			]
+			.map(|(k, v)| (k.to_owned(), v.to_owned()))
+			.to_vec()
 		);
 	}
 

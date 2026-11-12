@@ -10,9 +10,11 @@ use serde::de::DeserializeOwned;
 use crate::client::StatsCC;
 use crate::error::Result;
 use crate::request::{BoxFuture, Params, Request, RequestOptions, Spec, send};
-use crate::resources::WebhookSubscriptionPage;
 use crate::response::ApiResponse;
-use crate::types::{ItemEntity, ItemsEntity, LeaderboardEntity, LeaderboardEntryEntity, ProfileMatchEntity};
+use crate::types::{
+	ItemEntity, ItemsEntity, LeaderboardEntity, LeaderboardEntryEntity, ProfileMatchEntity, WebhookProfileEntity,
+	WebhookProfilesPageEntity,
+};
 
 /// Matches the API returns per page when `limit` is not set.
 const DEFAULT_MATCHES_LIMIT: u64 = 20;
@@ -98,7 +100,7 @@ impl Paginated for Vec<ProfileMatchEntity> {
 }
 
 /// Webhook subscriptions follow `next_cursor` until it is null.
-impl sealed::NextPage for WebhookSubscriptionPage {
+impl sealed::NextPage for WebhookProfilesPageEntity {
 	fn next_page(&self, spec: &Spec) -> Option<Spec> {
 		let cursor = self.next_cursor.as_ref()?;
 		let mut next = spec.clone();
@@ -107,8 +109,8 @@ impl sealed::NextPage for WebhookSubscriptionPage {
 	}
 }
 
-impl Paginated for WebhookSubscriptionPage {
-	type Item = crate::resources::WebhookSubscription;
+impl Paginated for WebhookProfilesPageEntity {
+	type Item = WebhookProfileEntity;
 
 	fn into_items(self) -> Vec<Self::Item> {
 		self.profiles
@@ -281,9 +283,9 @@ mod tests {
 
 	#[test]
 	fn follows_the_webhook_cursor_until_null() {
-		let page = WebhookSubscriptionPage { profiles: Vec::new(), next_cursor: Some("abc".into()) };
+		let page = WebhookProfilesPageEntity { profiles: Vec::new(), next_cursor: Some("abc".into()) };
 		assert_eq!(page.next_page(&spec(&[("cursor", "old")])).unwrap().query_value("cursor"), Some("abc"));
-		let last = WebhookSubscriptionPage { profiles: Vec::new(), next_cursor: None };
+		let last = WebhookProfilesPageEntity { profiles: Vec::new(), next_cursor: None };
 		assert!(last.next_page(&spec(&[])).is_none());
 	}
 }

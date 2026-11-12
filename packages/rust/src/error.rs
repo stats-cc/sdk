@@ -28,7 +28,7 @@ pub type BoxError = Box<dyn std::error::Error + Send + Sync + 'static>;
 ///     Ok(profile) => println!("{}", profile.username),
 ///     Err(Error::NotFound(error)) => println!("no such profile: {}", error.kind),
 ///     Err(Error::QuotaExceeded(error)) => println!("quota resets at {:?}", error.quota.map(|q| q.reset_at)),
-///     Err(Error::RateLimited(error)) => println!("retry in {:?}", error.retry_after),
+///     Err(Error::RateLimit(error)) => println!("retry in {:?}", error.retry_after),
 ///     Err(Error::MissingScope(error)) => println!("ask for the scope: {}", error.message),
 ///     Err(error) => return Err(error),
 /// }
@@ -54,7 +54,8 @@ pub enum Error {
 	/// 403 `missing_scope`: the application lacks a scope the route needs.
 	#[error("{0}")]
 	MissingScope(Box<ApiError>),
-	/// 404: the profile, match, item, webhook or slug does not exist. `kind` says which.
+	/// 404: the profile, match, item, slug or webhook endpoint does not exist, such as `unknown_webhook`. `kind` says
+	/// which.
 	#[error("{0}")]
 	NotFound(Box<ApiError>),
 	/// 409: the request conflicts with current state, such as `profile_update_too_soon` or
@@ -63,9 +64,9 @@ pub enum Error {
 	Conflict(Box<ApiError>),
 	/// 429 `rate_limited`: requests came faster than the application's rate. Returned once retries run out.
 	#[error("{0}")]
-	RateLimited(Box<ApiError>),
-	/// 429 `quota_exceeded`: the daily or monthly quota is spent. Never retried, since it lasts until
-	/// [`Quota::reset_at`].
+	RateLimit(Box<ApiError>),
+	/// 429 `quota_exceeded`: the daily or monthly quota is spent. Never retried, since it lasts until the window
+	/// resets, [`ApiError::retry_after`] from now.
 	#[error("{0}")]
 	QuotaExceeded(Box<ApiError>),
 	/// 5xx: the API failed or shed the request. Returned once retries run out.
@@ -110,7 +111,7 @@ impl Error {
 			| Self::MissingScope(error)
 			| Self::NotFound(error)
 			| Self::Conflict(error)
-			| Self::RateLimited(error)
+			| Self::RateLimit(error)
 			| Self::QuotaExceeded(error)
 			| Self::InternalServer(error)
 			| Self::Api(error) => Some(error),
@@ -151,7 +152,7 @@ impl Error {
 			(404, _) => Self::NotFound(error),
 			(409, _) => Self::Conflict(error),
 			(429, "quota_exceeded") => Self::QuotaExceeded(error),
-			(429, _) => Self::RateLimited(error),
+			(429, _) => Self::RateLimit(error),
 			(500.., _) => Self::InternalServer(error),
 			_ => Self::Api(error),
 		}
@@ -178,7 +179,8 @@ pub struct ApiError {
 	pub rate_limit: Option<RateLimit>,
 	/// Quota state the response disclosed.
 	pub quota: Option<Quota>,
-	/// How long the API asked to wait, from `Retry-After`.
+	/// How long the API asked to wait, from `Retry-After`: until the bucket refills for `rate_limited`, and until the
+	/// quota window resets for `quota_exceeded`.
 	pub retry_after: Option<Duration>,
 	/// Every rejected parameter of a `validation_failure`, with the path that names it and why.
 	pub issues: Vec<ValidationIssue>,
@@ -246,9 +248,10 @@ mod tests {
 		assert!(matches!(error(403, r#"{"kind":"missing_scope"}"#), Error::MissingScope(_)));
 		assert!(matches!(error(403, r#"{"kind":"ip_not_allowed"}"#), Error::PermissionDenied(_)));
 		assert!(matches!(error(404, r#"{"kind":"unknown_profile"}"#), Error::NotFound(_)));
+		assert!(matches!(error(404, r#"{"kind":"unknown_webhook"}"#), Error::NotFound(_)));
 		assert!(matches!(error(409, r#"{"kind":"profile_update_too_soon"}"#), Error::Conflict(_)));
 		assert!(matches!(error(429, r#"{"kind":"quota_exceeded"}"#), Error::QuotaExceeded(_)));
-		assert!(matches!(error(429, r#"{"kind":"rate_limited"}"#), Error::RateLimited(_)));
+		assert!(matches!(error(429, r#"{"kind":"rate_limited"}"#), Error::RateLimit(_)));
 		assert!(matches!(error(503, r#"{"kind":"overloaded"}"#), Error::InternalServer(_)));
 		assert!(matches!(error(418, ""), Error::Api(_)));
 	}
@@ -271,6 +274,14 @@ mod tests {
 		assert_eq!(from_body.request_id.as_deref(), Some("req_body"));
 		let from_header = ApiError::new(404, headers, b"{}", None, None);
 		assert_eq!(from_header.request_id.as_deref(), Some("req_header"));
+	}
+
+	#[test]
+	fn reads_retry_after_on_quota_exceeded() {
+		let mut headers = HeaderMap::new();
+		headers.insert("retry-after", http::HeaderValue::from_static("3600"));
+		let error = Error::from_response(ApiError::new(429, headers, br#"{"kind":"quota_exceeded"}"#, None, None));
+		assert!(matches!(&error, Error::QuotaExceeded(error) if error.retry_after == Some(Duration::from_secs(3600))));
 	}
 
 	#[test]

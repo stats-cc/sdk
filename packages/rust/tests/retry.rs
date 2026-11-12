@@ -56,7 +56,7 @@ async fn gives_up_on_rate_limits_once_retries_run_out() {
 	common::respond_with(&server, common::api_error(429, "rate_limited").insert_header("retry-after", "0")).await;
 
 	let error = client.matches().get(MATCH).await.unwrap_err();
-	let Error::RateLimited(api) = &error else { panic!("{error:?}") };
+	let Error::RateLimit(api) = &error else { panic!("{error:?}") };
 	assert_eq!(api.retry_after, Some(Duration::ZERO));
 	assert_eq!(api.request_id.as_deref(), Some("req_body"));
 	assert_eq!(request_count(&server).await, 3);
