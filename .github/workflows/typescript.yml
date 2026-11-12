@@ -1,0 +1,77 @@
+name: typescript
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - packages/typescript/**
+            - openapi/**
+            - .github/workflows/typescript.yml
+    pull_request:
+        paths:
+            - packages/typescript/**
+            - openapi/**
+            - .github/workflows/typescript.yml
+
+permissions:
+    contents: read
+
+concurrency:
+    group: typescript-${{ github.ref }}
+    cancel-in-progress: true
+
+defaults:
+    run:
+        working-directory: packages/typescript
+
+jobs:
+    check:
+        name: generate, lint, test, build, package
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: 1.4.2
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 24
+            - run: bun install --frozen-lockfile
+            - run: bun run generate:check
+            - run: bun run lint
+            - run: bun run test
+            - run: bun run build
+            - run: bun run test:types
+            - run: bun run test:package
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: typescript-dist
+                  path: packages/typescript/dist
+                  retention-days: 1
+
+    node:
+        name: node ${{ matrix.node }}
+        needs: check
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                node: [20, 22, 24]
+        steps:
+            - uses: actions/checkout@v5
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: 1.4.2
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: ${{ matrix.node }}
+            - run: bun install --frozen-lockfile
+            - uses: actions/download-artifact@v4
+              with:
+                  name: typescript-dist
+                  path: packages/typescript/dist
+            - name: Smoke-test the built package
+              run: bun run test:smoke
+            - name: Unit tests
+              if: matrix.node != 20
+              run: bun run test
