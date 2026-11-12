@@ -43,7 +43,7 @@ finds the same names and the same behavior. TypeScript names are given; Python a
 | --------------- | ------------------------------------------------------- |
 | `apiKey`        | `STATSCC_API_KEY`, or none: the open routes need no key |
 | `baseURL`       | `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`   |
-| `timeout`       | 30 s per call, retries included                         |
+| `timeout`       | 30 s per attempt, a timed-out attempt being retried     |
 | `maxRetries`    | 2                                                       |
 | `maxRetryDelay` | 60 s: a longer `Retry-After` throws at once             |
 | `headers`       | none                                                    |

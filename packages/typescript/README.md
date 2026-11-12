@@ -37,7 +37,7 @@ Parameters and response fields use the API's own `snake_case` names, so the
 const statscc = new StatsCC({
 	apiKey: "scc_...", // defaults to the STATSCC_API_KEY environment variable
 	baseURL: "https://api.stats.cc/siege", // defaults to STATSCC_BASE_URL, then this
-	timeout: 30_000, // ms per call, retries included
+	timeout: 30_000, // ms per attempt; a timed-out attempt is retried
 	maxRetries: 2, // retries of a 429, a 5xx, a timeout or a connection failure
 	maxRetryDelay: 60_000, // the longest Retry-After, in ms, worth waiting out
 	headers: { "x-my-header": "value" }, // sent with every request

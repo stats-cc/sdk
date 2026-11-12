@@ -9,7 +9,7 @@ pagination and webhook verification.
 | [TypeScript](packages/typescript) | `npm install @stats-cc/sdk` | in development |
 | Python, `packages/python`         | `pip install statscc`       | planned        |
 | Rust, `packages/rust`             | `cargo add statscc`         | planned        |
-| The `stats` CLI, `cli`            | `cargo install statscc-cli` | planned        |
+| The `stats` CLI, `cli`            | not decided                 | planned        |
 
 Nothing is published yet.
 

@@ -6,9 +6,9 @@ import { VERSION } from "../version.js";
 
 /** Options any single request takes, overriding the client's. */
 export interface RequestOptions {
-	/** Milliseconds before the request, each retry included, is abandoned. */
+	/** Milliseconds each attempt may take, its body included, before it is abandoned and retried. */
 	timeout?: number | undefined;
-	/** Aborts the request, its retries included. */
+	/** Aborts the request and any retry still to come. */
 	signal?: AbortSignal | undefined;
 	/** Extra headers for this request. */
 	headers?: Record<string, string> | undefined;
@@ -46,27 +46,15 @@ export function request<T>(transport: Transport, spec: RequestSpec, options: Req
 async function send<T>(transport: Transport, spec: RequestSpec, options: RequestOptions): Promise<APIResponse<T>> {
 	const url = buildURL(transport.baseURL, spec.path, spec.query);
 	const headers = buildHeaders(transport, spec, options);
-	const body = spec.body === undefined ? undefined : JSON.stringify(spec.body);
+	const body = spec.body === undefined ? null : JSON.stringify(spec.body);
 	const maxRetries = options.maxRetries ?? transport.maxRetries;
-	const deadline = withTimeout(options.timeout ?? transport.timeout, options.signal);
+	const timeout = options.timeout ?? transport.timeout;
 
-	try {
-		for (let attempt = 0; ; attempt++) {
-			let response: Response;
-			try {
-				response = await transport.fetch(url, {
-					method: spec.method,
-					headers,
-					body: body ?? null,
-					signal: deadline.signal,
-				});
-			} catch (error) {
-				const failure = deadline.failure(error);
-				if (failure instanceof APIUserAbortError || attempt >= maxRetries) throw failure;
-				await deadline.sleep(retryDelayMs(attempt + 1, null));
-				continue;
-			}
-
+	for (let attempt = 0; ; attempt++) {
+		const scope = attemptScope(timeout, options.signal);
+		let delay: number;
+		try {
+			const response = await transport.fetch(url, { method: spec.method, headers, body, signal: scope.signal });
 			const meta = readResponseMeta(response);
 			transport.onResponse(meta);
 
@@ -74,21 +62,30 @@ async function send<T>(transport: Transport, spec: RequestSpec, options: Request
 				return { data: (await readBody(response)) as T, response: meta };
 			}
 
-			const errorBody = await readBody(response).catch(() => undefined);
 			const error = APIError.from({
 				status: response.status,
 				headers: response.headers,
-				body: errorBody,
+				body: await readBody(response).catch(() => undefined),
 				rateLimit: meta.rateLimit,
 				quota: meta.quota,
 			});
 			if (attempt >= maxRetries || !isRetryableStatus(error.status, error.kind)) throw error;
-			const delay = retryDelayMs(attempt + 1, response.headers);
+			delay = retryDelayMs(attempt + 1, response.headers);
 			if (delay > transport.maxRetryDelay) throw error;
-			await deadline.sleep(delay);
+		} catch (error) {
+			if (error instanceof StatsCCError && !scope.signal.aborted) throw error;
+			const failure = scope.failure(error);
+			if (failure instanceof APIUserAbortError || attempt >= maxRetries) throw failure;
+			delay = retryDelayMs(attempt + 1, null);
+		} finally {
+			scope.clear();
 		}
-	} finally {
-		deadline.clear();
+
+		try {
+			await sleep(delay, options.signal);
+		} catch (error) {
+			throw new APIUserAbortError("Request aborted", { cause: error });
+		}
 	}
 }
 
@@ -128,11 +125,8 @@ async function readBody(response: Response): Promise<unknown> {
 	}
 }
 
-/**
- * One signal covering the caller's abort and the request's timeout, which spans every retry, with a sleep that
- * honors both.
- */
-function withTimeout(timeout: number, signal: AbortSignal | undefined) {
+/** One signal for a single attempt, aborted by the caller's signal or by the attempt's timeout. */
+function attemptScope(timeout: number, signal: AbortSignal | undefined) {
 	const controller = new AbortController();
 	const timeoutError = new APITimeoutError(`Request timed out after ${timeout} ms`);
 	const onAbort = () => controller.abort(signal?.reason);
@@ -142,18 +136,11 @@ function withTimeout(timeout: number, signal: AbortSignal | undefined) {
 
 	return {
 		signal: controller.signal,
-		/** Translates a fetch or sleep failure into the error the caller sees. */
+		/** Translates a fetch or body-read failure into the error the caller sees. */
 		failure(error: unknown): StatsCCError {
 			if (signal?.aborted) return new APIUserAbortError("Request aborted", { cause: signal.reason });
 			if (controller.signal.reason === timeoutError) return timeoutError;
 			return new APIConnectionError("Connection to the API failed", { cause: error });
-		},
-		async sleep(ms: number): Promise<void> {
-			try {
-				await sleep(ms, controller.signal);
-			} catch (error) {
-				throw this.failure(error);
-			}
 		},
 		clear() {
 			clearTimeout(timer);

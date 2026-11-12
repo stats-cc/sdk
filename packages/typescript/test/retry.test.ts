@@ -118,6 +118,24 @@ describe("retries", () => {
 		expect(calls).toBe(2);
 	});
 
+	it("retries an attempt that timed out, with a fresh timeout", async () => {
+		vi.useFakeTimers();
+		vi.spyOn(Math, "random").mockReturnValue(0);
+		let calls = 0;
+		const fetch = (_input: RequestInfo | URL, init?: RequestInit) =>
+			calls++ === 0
+				? new Promise<Response>((_resolve, reject) => {
+						init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+					})
+				: Promise.resolve(json({ ok: 1 }));
+		const pending = new StatsCC({ fetch, timeout: 1_000 }).config.get();
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(calls).toBe(1);
+		await vi.advanceTimersByTimeAsync(500);
+		await expect(pending).resolves.toEqual({ ok: 1 });
+		expect(calls).toBe(2);
+	});
+
 	it("throws APIConnectionError once connection retries run out", async () => {
 		await expect(new StatsCC({ fetch: failingFetch, maxRetries: 0 }).config.get()).rejects.toBeInstanceOf(
 			APIConnectionError,

@@ -23,7 +23,7 @@ export interface ClientOptions {
 	baseURL?: string | undefined;
 	/** The fetch to send requests with. Defaults to the global `fetch`. */
 	fetch?: typeof fetch | undefined;
-	/** Milliseconds before a request, its retries included, is abandoned. Defaults to 30 000. */
+	/** Milliseconds each attempt may take before it is abandoned and retried. Defaults to 30 000. */
 	timeout?: number | undefined;
 	/** Retries of a 429 or 5xx response, a timeout or a connection failure. Defaults to 2. */
 	maxRetries?: number | undefined;
