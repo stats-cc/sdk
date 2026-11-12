@@ -15,9 +15,11 @@ node scripts/refresh-openapi.mjs --check         # exit 1 when the pinned copy d
 Then regenerate each package's types and commit the document and the generated files together. Each package's CI
 fails when its generated types are stale.
 
-Types the document does not carry yet, such as the webhook subscription routes and the webhook event bodies, are written
-by hand from the developer platform spec in `stats-cc-backend`, `docs/planning/developer-platform/SPEC.md`, and marked
-as such. They move to generated types once the document carries them.
+The document describes the API's routes, not the requests stats.cc sends to a webhook endpoint, so the webhook event
+bodies are the one set of types written by hand, from §10 of the developer platform spec in `stats-cc-backend`,
+`docs/planning/developer-platform/SPEC.md`, and the sample bodies the webhooks service tests pin. Everything else,
+the webhook subscription routes included, is generated. Where a package guessed differently from the document, the
+document wins.
 
 ## Adding a package
 
@@ -52,7 +54,9 @@ Requests send `x-api-key`, and outside a browser `user-agent: stats-cc-sdk-<lang
 per-request `timeout`, `maxRetries`, `headers` and a cancellation signal.
 
 **Resources and methods.** One method per operation, grouped by the document's tags. Path parameters are positional;
-query parameters and bodies keep the API's `snake_case` field names.
+query parameters and bodies keep the API's `snake_case` field names. Parameter, body and response types are the
+generated ones under their OpenAPI names, such as `WebhookEntity` and `WebhookProfilesBody`. An array query parameter
+is sent as the document's default form style has it, once per item: `tags=Y8S3,Y8S4&tags=rarity_legendary`.
 
 | Resource        | Methods                                                                                                                                                                                  |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -68,33 +72,44 @@ query parameters and bodies keep the API's `snake_case` field names.
 **Errors.** A base `StatsCCError`. A non-2xx response is an `APIError` with `status`, `kind`, `message`, `requestId`
 (the body's `request_id`, else the `x-request-id` header), headers, body, and rate-limit and quota state. Subclasses:
 
-| Class                   | Status and kind                    |
-| ----------------------- | ---------------------------------- |
-| `BadRequestError`       | 400                                |
-| `ValidationError`       | 400 `validation_failure`, `issues` |
-| `AuthenticationError`   | 401                                |
-| `PermissionDeniedError` | 403                                |
-| `MissingScopeError`     | 403 `missing_scope`                |
-| `NotFoundError`         | 404                                |
-| `ConflictError`         | 409                                |
-| `RateLimitError`        | 429 `rate_limited`, `retryAfter`   |
-| `QuotaExceededError`    | 429 `quota_exceeded`               |
-| `InternalServerError`   | 5xx                                |
+| Class                   | Status and kind                           |
+| ----------------------- | ----------------------------------------- |
+| `BadRequestError`       | 400                                       |
+| `ValidationError`       | 400 `validation_failure`, `issues`        |
+| `AuthenticationError`   | 401                                       |
+| `PermissionDeniedError` | 403                                       |
+| `MissingScopeError`     | 403 `missing_scope`                       |
+| `NotFoundError`         | 404, such as `unknown_webhook`            |
+| `ConflictError`         | 409, such as `subscription_limit_reached` |
+| `RateLimitError`        | 429 `rate_limited`, `retryAfter`          |
+| `QuotaExceededError`    | 429 `quota_exceeded`, `retryAfter`        |
+| `InternalServerError`   | 5xx                                       |
 
 Plus `APIConnectionError`, `APITimeoutError` (a subclass of it), a user-abort error where the language has one, and
-`WebhookVerificationError`.
+`WebhookVerificationError`. Any other status, such as `413 payload_too_large`, is a plain `APIError`. Rust has one
+`Error` enum whose variants drop the suffix: `Error::NotFound`, `Error::RateLimit`, `Error::Connection`,
+`Error::Timeout`.
 
 **Retries.** Retry `429 rate_limited`, any 5xx, timeouts and connection failures, up to `maxRetries`. Wait
 `Retry-After` (seconds or an HTTP date) when sent, otherwise back off 0.5 s, 1 s, 2 s and so on up to 8 s, jittered down
-by up to a quarter. A `Retry-After` past `maxRetryDelay` throws without waiting. Never retry `quota_exceeded`.
+by up to a quarter. A `Retry-After` past `maxRetryDelay` throws without waiting. Never retry `quota_exceeded`, though
+it carries `Retry-After` too: the seconds until its window resets, read as `retryAfter`.
 
 **Response state.** The client keeps the latest response's `status`, `requestId`, `rateLimit` (`limit`, `remaining`,
 `reset` in seconds, from `RateLimit-*`) and `quota` (`limit`, `remaining`, `resetAt`, from `x-quota-*`), each null when
-the headers are absent. A per-call form returns the body with the same state.
+the headers are absent, as types named `RateLimit`, `Quota` and `ResponseMeta`. A per-call form returns the body with
+the same state.
 
 **Pagination.** Awaiting a list call gives one page; iterating walks every item. Page-numbered lists (items,
 leaderboards) advance `page` until `pagination.total_pages`. Match history passes the last match's id as `before` and
-stops at a page shorter than `limit` (20 by default). Webhook subscriptions follow `next_cursor` until null.
+stops at a page shorter than `limit` (20 by default). Webhook subscriptions follow `next_cursor` until null,
+sending no `cursor` for the first page.
+
+**Unknown values.** The API may add a value to any enum a response carries, and an older SDK still decodes it, while
+matching on the known values stays exhaustive. Rust gives every generated string enum an `Unknown(String)` variant
+holding what was sent, and a tagged union an `Unknown` variant, with no `#[non_exhaustive]`. TypeScript and Python
+type the field as the closed union or `Literal` the document lists, and pass a new value through as the string the
+API sent rather than refusing the response.
 
 **Webhooks.** `verify` takes the raw body, the headers and one or more secrets, and returns the typed event:
 
@@ -103,7 +118,16 @@ stops at a page shorter than `limit` (20 by default). Webhook subscriptions foll
 - the HMAC-SHA256 key is the base64 after `whsec_`, the signed content is `{id}.{timestamp}.{body}` over the raw bytes
 - the header holds space-separated `v1,<base64>` signatures, one per valid secret during a roll; accept a request when
   any `v1` signature matches any secret, compared in constant time, and ignore other versions
-- events are `match.completed` and `profile.updated`, discriminated on `type`
+- events are `match.completed` and `profile.updated`, discriminated on `type`. An event of another type is returned
+  rather than refused: Rust's `WebhookEventData::Unknown`, Python's `UnknownWebhookEvent`, and in TypeScript the body
+  as received, so a handler keeps a default branch
+- `match.completed` carries `scores`, each team's score indexed by a profile's `team`. `rank_points_change` is left
+  out outside ranked, and `profile.updated` leaves out `level` while the game has reported none
+
+**READMEs.** Each package README has the same sections in the same order: Install, Quickstart, Configuration,
+Resources, Per-request options, Errors, Retries, Rate limits and quota, Pagination, Webhooks (Verifying requests,
+Subscribing profiles), Types, Development, License. A package adds a section only for what its language needs, such
+as Runtimes in TypeScript.
 
 ## Commits and pull requests
 
