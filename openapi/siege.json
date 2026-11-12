@@ -4634,7 +4634,7 @@
         "type": "object"
       },
       "ValidationKind": {
-        "description": "The `kind` of a validation issue, serialized as its snake_case token\n\nA custom validator emits one with [`into_garde_error`](ValidationKind::into_garde_error), and\n[`from_token`](ValidationKind::from_token) maps it back. No exhaustive match covers\n`from_token`, so a new kind needs its arm added there by hand",
+        "description": "Why a parameter or body field failed validation",
         "enum": [
           "invalid_type",
           "required",
@@ -4955,11 +4955,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_variant",
+                      "message": "Value must be one of (day, minute)",
                       "path": [
                         "query",
-                        "limit"
+                        "interval"
                       ]
                     }
                   ],
@@ -5342,6 +5342,29 @@
               }
             }
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "application_revoked",
+                  "message": "The application this key belongs to has been revoked"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request sent a key that may not be used. Its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`). The route answers without a key",
+            "headers": {
+              "x-request-id": {
+                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
           "429": {
             "content": {
               "application/json": {
@@ -5518,16 +5541,6 @@
             "content": {
               "application/json": {
                 "example": {
-                  "issues": [
-                    {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
-                      "path": [
-                        "query",
-                        "limit"
-                      ]
-                    }
-                  ],
                   "kind": "validation_failure",
                   "message": "Validation failure"
                 },
@@ -5956,11 +5969,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_variant",
+                      "message": "Value must be one of (name, first_listed)",
                       "path": [
                         "query",
-                        "limit"
+                        "sort"
                       ]
                     }
                   ],
@@ -6273,11 +6286,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_uuid",
+                      "message": "Value must be a valid UUID",
                       "path": [
-                        "query",
-                        "limit"
+                        "path",
+                        "item_id"
                       ]
                     }
                   ],
@@ -6655,11 +6668,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "too_small",
+                      "message": "Value must be greater than or equal to 1",
                       "path": [
                         "query",
-                        "limit"
+                        "page"
                       ]
                     }
                   ],
@@ -7073,11 +7086,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "too_small",
+                      "message": "Value must be greater than or equal to 1",
                       "path": [
                         "query",
-                        "limit"
+                        "page"
                       ]
                     }
                   ],
@@ -7501,11 +7514,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "too_small",
+                      "message": "Value must be greater than or equal to 1",
                       "path": [
                         "query",
-                        "limit"
+                        "page"
                       ]
                     }
                   ],
@@ -7909,11 +7922,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "too_small",
+                      "message": "Value must be greater than or equal to 1",
                       "path": [
                         "query",
-                        "limit"
+                        "page"
                       ]
                     }
                   ],
@@ -8317,11 +8330,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "too_small",
+                      "message": "Value must be greater than or equal to 1",
                       "path": [
                         "query",
-                        "limit"
+                        "page"
                       ]
                     }
                   ],
@@ -9359,11 +9372,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_uuid",
+                      "message": "Value must be a valid UUID",
                       "path": [
-                        "query",
-                        "limit"
+                        "path",
+                        "match_id"
                       ]
                     }
                   ],
@@ -10590,16 +10603,6 @@
             "content": {
               "application/json": {
                 "example": {
-                  "issues": [
-                    {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
-                      "path": [
-                        "query",
-                        "limit"
-                      ]
-                    }
-                  ],
                   "kind": "validation_failure",
                   "message": "Validation failure"
                 },
@@ -11008,16 +11011,6 @@
             "content": {
               "application/json": {
                 "example": {
-                  "issues": [
-                    {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
-                      "path": [
-                        "query",
-                        "limit"
-                      ]
-                    }
-                  ],
                   "kind": "validation_failure",
                   "message": "Validation failure"
                 },
@@ -11419,11 +11412,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_uuid",
+                      "message": "Value must be a valid UUID",
                       "path": [
-                        "query",
-                        "limit"
+                        "path",
+                        "profile_id"
                       ]
                     }
                   ],
@@ -11831,11 +11824,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_uuid",
+                      "message": "Value must be a valid UUID",
                       "path": [
-                        "query",
-                        "limit"
+                        "path",
+                        "profile_id"
                       ]
                     }
                   ],
@@ -12276,11 +12269,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_uuid",
+                      "message": "Value must be a valid UUID",
                       "path": [
-                        "query",
-                        "limit"
+                        "path",
+                        "profile_id"
                       ]
                     }
                   ],
@@ -12699,11 +12692,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_uuid",
+                      "message": "Value must be a valid UUID",
                       "path": [
-                        "query",
-                        "limit"
+                        "path",
+                        "profile_id"
                       ]
                     }
                   ],
@@ -13176,11 +13169,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_uuid",
+                      "message": "Value must be a valid UUID",
                       "path": [
-                        "query",
-                        "limit"
+                        "path",
+                        "profile_id"
                       ]
                     }
                   ],
@@ -13609,11 +13602,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_uuid",
+                      "message": "Value must be a valid UUID",
                       "path": [
-                        "query",
-                        "limit"
+                        "path",
+                        "profile_id"
                       ]
                     }
                   ],
@@ -14011,11 +14004,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_uuid",
+                      "message": "Value must be a valid UUID",
                       "path": [
-                        "query",
-                        "limit"
+                        "path",
+                        "profile_id"
                       ]
                     }
                   ],
@@ -14824,11 +14817,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_uuid",
+                      "message": "Value must be a valid UUID",
                       "path": [
-                        "query",
-                        "limit"
+                        "path",
+                        "profile_id"
                       ]
                     }
                   ],
@@ -16001,11 +15994,11 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "too_large",
-                      "message": "Value must be less than or equal to 100",
+                      "kind": "invalid_uuid",
+                      "message": "Value must be a valid UUID",
                       "path": [
-                        "query",
-                        "limit"
+                        "path",
+                        "webhook_id"
                       ]
                     }
                   ],

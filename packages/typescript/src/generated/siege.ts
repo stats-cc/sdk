@@ -3499,11 +3499,7 @@ export interface components {
             path: components["schemas"]["PathSegment"][];
         };
         /**
-         * @description The `kind` of a validation issue, serialized as its snake_case token
-         *
-         *     A custom validator emits one with [`into_garde_error`](ValidationKind::into_garde_error), and
-         *     [`from_token`](ValidationKind::from_token) maps it back. No exhaustive match covers
-         *     `from_token`, so a new kind needs its arm added there by hand
+         * @description Why a parameter or body field failed validation
          * @enum {string}
          */
         ValidationKind: "invalid_type" | "required" | "unknown_field" | "too_short" | "too_long" | "too_small" | "too_large" | "invalid_length" | "invalid_email" | "invalid_url" | "invalid_alphanumeric" | "invalid_uuid" | "invalid_variant" | "invalid_slug" | "invalid_value";
@@ -3798,11 +3794,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_variant",
+                     *           "message": "Value must be one of (day, minute)",
                      *           "path": [
                      *             "query",
-                     *             "limit"
+                     *             "interval"
                      *           ]
                      *         }
                      *       ],
@@ -4009,6 +4005,23 @@ export interface operations {
                     "application/json": components["schemas"]["ConfigObjectsEntity"];
                 };
             };
+            /** @description The request sent a key that may not be used. Its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`). The route answers without a key */
+            403: {
+                headers: {
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "application_revoked",
+                     *       "message": "The application this key belongs to has been revoked"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
             429: {
                 headers: {
@@ -4127,16 +4140,6 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "issues": [
-                     *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
-                     *           "path": [
-                     *             "query",
-                     *             "limit"
-                     *           ]
-                     *         }
-                     *       ],
                      *       "kind": "validation_failure",
                      *       "message": "Validation failure"
                      *     }
@@ -4361,11 +4364,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_variant",
+                     *           "message": "Value must be one of (name, first_listed)",
                      *           "path": [
                      *             "query",
-                     *             "limit"
+                     *             "sort"
                      *           ]
                      *         }
                      *       ],
@@ -4531,11 +4534,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_uuid",
+                     *           "message": "Value must be a valid UUID",
                      *           "path": [
-                     *             "query",
-                     *             "limit"
+                     *             "path",
+                     *             "item_id"
                      *           ]
                      *         }
                      *       ],
@@ -4734,11 +4737,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "too_small",
+                     *           "message": "Value must be greater than or equal to 1",
                      *           "path": [
                      *             "query",
-                     *             "limit"
+                     *             "page"
                      *           ]
                      *         }
                      *       ],
@@ -4955,11 +4958,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "too_small",
+                     *           "message": "Value must be greater than or equal to 1",
                      *           "path": [
                      *             "query",
-                     *             "limit"
+                     *             "page"
                      *           ]
                      *         }
                      *       ],
@@ -5181,11 +5184,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "too_small",
+                     *           "message": "Value must be greater than or equal to 1",
                      *           "path": [
                      *             "query",
-                     *             "limit"
+                     *             "page"
                      *           ]
                      *         }
                      *       ],
@@ -5395,11 +5398,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "too_small",
+                     *           "message": "Value must be greater than or equal to 1",
                      *           "path": [
                      *             "query",
-                     *             "limit"
+                     *             "page"
                      *           ]
                      *         }
                      *       ],
@@ -5609,11 +5612,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "too_small",
+                     *           "message": "Value must be greater than or equal to 1",
                      *           "path": [
                      *             "query",
-                     *             "limit"
+                     *             "page"
                      *           ]
                      *         }
                      *       ],
@@ -5802,11 +5805,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_uuid",
+                     *           "message": "Value must be a valid UUID",
                      *           "path": [
-                     *             "query",
-                     *             "limit"
+                     *             "path",
+                     *             "match_id"
                      *           ]
                      *         }
                      *       ],
@@ -6379,16 +6382,6 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "issues": [
-                     *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
-                     *           "path": [
-                     *             "query",
-                     *             "limit"
-                     *           ]
-                     *         }
-                     *       ],
                      *       "kind": "validation_failure",
                      *       "message": "Validation failure"
                      *     }
@@ -6604,11 +6597,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_uuid",
+                     *           "message": "Value must be a valid UUID",
                      *           "path": [
-                     *             "query",
-                     *             "limit"
+                     *             "path",
+                     *             "profile_id"
                      *           ]
                      *         }
                      *       ],
@@ -6828,11 +6821,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_uuid",
+                     *           "message": "Value must be a valid UUID",
                      *           "path": [
-                     *             "query",
-                     *             "limit"
+                     *             "path",
+                     *             "profile_id"
                      *           ]
                      *         }
                      *       ],
@@ -7069,11 +7062,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_uuid",
+                     *           "message": "Value must be a valid UUID",
                      *           "path": [
-                     *             "query",
-                     *             "limit"
+                     *             "path",
+                     *             "profile_id"
                      *           ]
                      *         }
                      *       ],
@@ -7299,11 +7292,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_uuid",
+                     *           "message": "Value must be a valid UUID",
                      *           "path": [
-                     *             "query",
-                     *             "limit"
+                     *             "path",
+                     *             "profile_id"
                      *           ]
                      *         }
                      *       ],
@@ -7554,11 +7547,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_uuid",
+                     *           "message": "Value must be a valid UUID",
                      *           "path": [
-                     *             "query",
-                     *             "limit"
+                     *             "path",
+                     *             "profile_id"
                      *           ]
                      *         }
                      *       ],
@@ -7789,11 +7782,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_uuid",
+                     *           "message": "Value must be a valid UUID",
                      *           "path": [
-                     *             "query",
-                     *             "limit"
+                     *             "path",
+                     *             "profile_id"
                      *           ]
                      *         }
                      *       ],
@@ -8006,11 +7999,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_uuid",
+                     *           "message": "Value must be a valid UUID",
                      *           "path": [
-                     *             "query",
-                     *             "limit"
+                     *             "path",
+                     *             "profile_id"
                      *           ]
                      *         }
                      *       ],
@@ -8447,11 +8440,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_uuid",
+                     *           "message": "Value must be a valid UUID",
                      *           "path": [
-                     *             "query",
-                     *             "limit"
+                     *             "path",
+                     *             "profile_id"
                      *           ]
                      *         }
                      *       ],
@@ -9125,16 +9118,6 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "issues": [
-                     *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
-                     *           "path": [
-                     *             "query",
-                     *             "limit"
-                     *           ]
-                     *         }
-                     *       ],
                      *       "kind": "validation_failure",
                      *       "message": "Validation failure"
                      *     }
@@ -9504,11 +9487,11 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "too_large",
-                     *           "message": "Value must be less than or equal to 100",
+                     *           "kind": "invalid_uuid",
+                     *           "message": "Value must be a valid UUID",
                      *           "path": [
-                     *             "query",
-                     *             "limit"
+                     *             "path",
+                     *             "webhook_id"
                      *           ]
                      *         }
                      *       ],
