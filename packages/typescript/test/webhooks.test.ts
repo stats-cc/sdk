@@ -27,7 +27,7 @@ const MATCH_EVENT = {
 		map: "club-house",
 		started_at: "2026-11-12T19:40:00Z",
 		ended_at: "2026-11-12T20:13:00Z",
-		score: [4, 2],
+		scores: [4, 2],
 		profiles: [
 			{
 				profile_id: "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
@@ -226,5 +226,13 @@ describe("verifyWebhook", () => {
 		const signed = { ...headers(secret), "webhook-signature": signature(secret, ID, TIMESTAMP, body) };
 		const event = await verifyWebhook({ payload: body, headers: signed, secret, now: NOW });
 		expect(event.type === "profile.updated" && event.data.ranks[0]?.rank).toBe("champion");
+	});
+
+	it("returns an event of a type it does not know rather than refusing it", async () => {
+		const secret = newSecret();
+		const unknown = { id: ID, type: "profile.renamed", created_at: "2026-11-12T20:14:03Z", data: { a: 1 } };
+		const body = JSON.stringify(unknown);
+		const signed = { ...headers(secret), "webhook-signature": signature(secret, ID, TIMESTAMP, body) };
+		await expect(verifyWebhook({ payload: body, headers: signed, secret, now: NOW })).resolves.toEqual(unknown);
 	});
 });

@@ -1,7 +1,13 @@
+// The OpenAPI document describes the API's routes, not the requests stats.cc sends, so these bodies are written by hand
+// from docs/planning/developer-platform/SPEC.md §10 in stats-cc-backend.
+
 /** The event types an endpoint can listen for. */
 export type WebhookEventType = WebhookEvent["type"];
 
-/** Every event a webhook request carries. Narrow it on `type`. */
+/**
+ * Every event a webhook request carries. Narrow it on `type`. An event of a type this version does not know yet is
+ * returned as received rather than refused, so keep a `default` branch.
+ */
 export type WebhookEvent = MatchCompletedEvent | ProfileUpdatedEvent;
 
 /** Fields every webhook event carries. */
@@ -33,8 +39,8 @@ export interface MatchCompletedData {
 	started_at: string;
 	/** RFC 3339. */
 	ended_at: string;
-	/** Rounds won by each team, indexed by a profile's `team`. */
-	score: number[];
+	/** Each team's final score, indexed by team, so a profile's `team` picks its own. */
+	scores: number[];
 	/** The subscribed profiles that played. */
 	profiles: MatchCompletedProfile[];
 }
@@ -42,7 +48,7 @@ export interface MatchCompletedData {
 /** A subscribed profile's part in a completed match. */
 export interface MatchCompletedProfile {
 	profile_id: string;
-	/** 0 or 1, an index into `score`. */
+	/** An index into `scores`. */
 	team: number;
 	/** Key into `profile_match_outcomes` in `GET /v2/config`. */
 	result: string;
@@ -58,7 +64,8 @@ export interface ProfileUpdatedData {
 	username: string;
 	/** Key into `platforms` in `GET /v2/config`. */
 	platform: string;
-	level: number;
+	/** Clearance level, left out while the game has reported none. */
+	level?: number;
 	/** The current rank per ranked playlist. */
 	ranks: ProfileUpdatedRank[];
 	/** RFC 3339. */
