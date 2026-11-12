@@ -1,0 +1,17 @@
+{
+	"name": "@stats-cc/sdk-repo",
+	"private": true,
+	"description": "Repo tooling only. Each SDK is its own package under packages/.",
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"format": "oxfmt",
+		"format:check": "oxfmt --check",
+		"openapi:refresh": "node scripts/refresh-openapi.mjs",
+		"openapi:check": "node scripts/refresh-openapi.mjs --check"
+	},
+	"devDependencies": {
+		"oxfmt": "0.78.0"
+	},
+	"packageManager": "bun@1.4.2"
+}
