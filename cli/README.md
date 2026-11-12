@@ -43,7 +43,7 @@ stats matches recent
 stats leaderboards ranked --stat rp --platform pc --limit 100
 stats leaderboards standard --stat kd --platform console
 
-stats items search "black ice" --tag black-ice
+stats items search "black ice" --tag Y8S3,Y8S4 --tag rarity_legendary
 stats items get 12345
 ```
 

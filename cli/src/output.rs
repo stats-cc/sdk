@@ -3,10 +3,9 @@
 use std::fmt::Write as _;
 use std::time::{Duration, SystemTime};
 
-use statscc::resources::{WebhookEndpoint, WebhookEndpointStatus, WebhookSubscription};
 use statscc::types::{
 	FullProfileEntity, ItemEntity, LeaderboardEntryEntity, LeaderboardValueEntity, MatchDetailsEntity,
-	ProfileMatchEntity, SearchProfileEntity,
+	ProfileMatchEntity, SearchProfileEntity, WebhookEntity, WebhookProfileEntity,
 };
 use statscc::webhooks::{WebhookEvent, WebhookEventData};
 use statscc::{Quota, ResponseMeta};
@@ -245,23 +244,18 @@ pub fn item(item: &ItemEntity) -> String {
 }
 
 /// Webhook endpoints, one row each.
-pub fn webhook_endpoints(endpoints: &[WebhookEndpoint]) -> String {
+pub fn webhook_endpoints(endpoints: &[WebhookEntity]) -> String {
 	if endpoints.is_empty() {
 		return "No webhook endpoints. Add one in the developer dashboard.\n".to_owned();
 	}
 	let rows: Vec<Vec<String>> = endpoints
 		.iter()
 		.map(|endpoint| {
-			let status = match endpoint.status {
-				WebhookEndpointStatus::Enabled => "enabled",
-				WebhookEndpointStatus::Disabled => "disabled",
-				_ => "unknown",
-			};
 			vec![
 				endpoint.id.clone(),
 				endpoint.url.clone(),
 				endpoint.events.join(", "),
-				status.to_owned(),
+				endpoint.status.clone(),
 				endpoint.subscriptions.to_string(),
 			]
 		})
@@ -270,7 +264,7 @@ pub fn webhook_endpoints(endpoints: &[WebhookEndpoint]) -> String {
 }
 
 /// Subscribed profiles, one row each.
-pub fn webhook_subscriptions(subscriptions: &[WebhookSubscription]) -> String {
+pub fn webhook_subscriptions(subscriptions: &[WebhookProfileEntity]) -> String {
 	if subscriptions.is_empty() {
 		return "No profiles subscribed.\n".to_owned();
 	}
@@ -303,7 +297,7 @@ pub fn webhook_event(event: &WebhookEvent) -> String {
 		WebhookEventData::ProfileUpdated(data) => {
 			out.push_str(&fields(&[
 				("profile", format!("{} ({}, {})", data.username, data.platform, data.profile_id)),
-				("level", data.level.to_string()),
+				("level", data.level.map_or_else(|| "unknown".to_owned(), |level| level.to_string())),
 				("updated", data.updated_at.clone()),
 			]));
 			for rank in &data.ranks {
@@ -313,7 +307,6 @@ pub fn webhook_event(event: &WebhookEvent) -> String {
 		WebhookEventData::Unknown { data, .. } => {
 			let _ = writeln!(out, "  {data}");
 		}
-		_ => {}
 	}
 	out
 }
@@ -440,7 +433,7 @@ mod tests {
 
 	#[test]
 	fn formats_webhook_endpoints() {
-		let endpoints: Vec<WebhookEndpoint> = serde_json::from_value(json!([
+		let endpoints: Vec<WebhookEntity> = serde_json::from_value(json!([
 			{ "id": "wh_1", "url": "https://example.com/hook", "events": ["match.completed", "profile.updated"], "status": "enabled", "subscriptions": 12 },
 		]))
 		.unwrap();

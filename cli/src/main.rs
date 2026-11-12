@@ -14,10 +14,9 @@ use anyhow::{Context, Result, bail};
 use clap::Parser;
 use owo_colors::{OwoColorize, Stream};
 use serde::Serialize;
-use statscc::resources::WebhookProfilesBody;
 use statscc::types::{
 	GetProfileMatchesQuery, GetRankedLeaderboardQuery, GetStandardLeaderboardQuery, SearchItemsQuery,
-	SearchProfilesQuery,
+	SearchProfilesQuery, WebhookProfilesBody,
 };
 use statscc::webhooks::Webhook;
 use statscc::{Error, StatsCC};
@@ -55,6 +54,9 @@ fn report(error: &anyhow::Error) {
 		Error::Authentication(_) => Some("run `stats login`, or set STATSCC_API_KEY"),
 		Error::MissingScope(_) => Some("add the scope to your application in the developer dashboard"),
 		Error::QuotaExceeded(_) => Some("the quota resets at the time above; upgrade your plan for more"),
+		Error::NotFound(details) if details.kind == "unknown_webhook" => {
+			Some("run `stats webhooks list` for your application's endpoint ids")
+		}
 		Error::Connection(_) | Error::Timeout(_) => Some("check your connection, or try again"),
 		_ => None,
 	};
@@ -221,8 +223,11 @@ async fn api(client: &StatsCC, command: Command, json: bool) -> Result<()> {
 			print(json, &subscriptions, |subscriptions| output::webhook_subscriptions(subscriptions))
 		}
 		Command::Webhooks(Webhooks::Profiles(WebhookProfiles::Add(args))) => {
-			let added =
-				client.webhooks().profiles().add(&args.webhook_id, WebhookProfilesBody::new(args.profile_ids)).await?;
+			let added = client
+				.webhooks()
+				.profiles()
+				.add(&args.webhook_id, WebhookProfilesBody { profile_ids: args.profile_ids })
+				.await?;
 			print(json, &added, |added| {
 				format!("Subscribed {} profiles, {} already subscribed.\n", added.added, added.already_subscribed)
 			})
@@ -231,7 +236,7 @@ async fn api(client: &StatsCC, command: Command, json: bool) -> Result<()> {
 			let removed = client
 				.webhooks()
 				.profiles()
-				.remove(&args.webhook_id, WebhookProfilesBody::new(args.profile_ids))
+				.remove(&args.webhook_id, WebhookProfilesBody { profile_ids: args.profile_ids })
 				.await?;
 			print(json, &removed, |removed| format!("Unsubscribed {} profiles.\n", removed.removed))
 		}

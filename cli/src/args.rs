@@ -175,7 +175,8 @@ pub struct ItemSearch {
 	/// Text the name contains
 	pub name: Option<String>,
 
-	/// Only items with this tag; repeat for several
+	/// Items with any tag of this comma-separated list, such as `Y8S3,Y8S4`. Repeat to narrow: an item must match
+	/// every list
 	#[arg(long = "tag")]
 	pub tags: Vec<String>,
 
