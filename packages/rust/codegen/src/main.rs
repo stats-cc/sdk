@@ -155,7 +155,7 @@ fn fill_dangling(definitions: &mut BTreeMap<String, Value>) {
 
 /// Rewrites OpenAPI references to the JSON Schema `definitions` typify resolves, drops the string formats typify maps
 /// to `uuid` and `chrono` types, so ids and timestamps stay the `String`s the API sends, and lowers a minimum of 1 to 0
-/// so counts such as `page` are plain `u32`s rather than `NonZeroU32`s. The API still validates the bound.
+/// so counts such as `page` are plain integers rather than `NonZeroU32`s. The API still validates the bound.
 fn normalize(node: &mut Value) {
 	match node {
 		Value::Array(items) => items.iter_mut().for_each(normalize),
