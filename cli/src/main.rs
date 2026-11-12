@@ -69,9 +69,6 @@ fn report(error: &anyhow::Error) {
 		let reset = httpdate::fmt_http_date(quota.reset_at);
 		eprintln!("  quota: {} of {} left, resets {reset}", quota.remaining, quota.limit);
 	}
-	if let Some(request_id) = api.request_id() {
-		eprintln!("  request id: {request_id}");
-	}
 	if let Some(hint) = hint {
 		eprintln!("  hint: {hint}");
 	}

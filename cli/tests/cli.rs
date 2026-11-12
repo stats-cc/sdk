@@ -91,8 +91,8 @@ async fn reports_an_api_error_with_its_request_id() {
 		.failure()
 		.code(1)
 		.stdout("")
-		.stderr(predicate::str::contains("error: 404 unknown_profile: No profile has this id"))
-		.stderr(predicate::str::contains("request id: req_42"));
+		.stderr("error: 404 unknown_profile: No profile has this id (request id req_42)
+");
 }
 
 #[tokio::test]
