@@ -7,6 +7,8 @@ Its types are generated from the API's OpenAPI document, so every parameter and 
 
 ## Install
 
+Not published yet. Once it is:
+
 ```sh
 npm install @stats-cc/sdk
 ```
@@ -88,6 +90,9 @@ then [request options](#per-request-options).
 | `webhooks.profiles.remove(webhookId, { profile_ids })` | `DELETE /v2/webhooks/{webhook_id}/profiles`   | `webhooks`            |
 | `webhooks.verify({ payload, headers, secret })`        | none, verifies a request you received         |                       |
 
+An array parameter, such as `tags`, is sent once per item, so `{ tags: ["Y8S3,Y8S4", "rarity_legendary"] }` asks for
+legendary items from either season.
+
 Config needs no key and never counts. Leaderboards, distributions, bans and items are open without a key, and a request
 that sends one needs the listed scope and counts against the quota. Webhook subscriptions need a secret key.
 
@@ -120,7 +125,7 @@ try {
 	if (error instanceof NotFoundError) {
 		// kind is unknown_profile or hidden_profile
 	} else if (error instanceof QuotaExceededError) {
-		console.log("quota resets at", error.quota?.resetAt);
+		console.log("quota resets in", error.retryAfter, "seconds");
 	} else if (error instanceof RateLimitError) {
 		console.log("retry in", error.retryAfter, "seconds");
 	} else if (error instanceof MissingScopeError) {
@@ -140,10 +145,10 @@ try {
 | `AuthenticationError`      | 401                                                                         |
 | `PermissionDeniedError`    | 403, such as `application_revoked`, `ip_not_allowed`, `profile_not_allowed` |
 | `MissingScopeError`        | 403 `missing_scope`                                                         |
-| `NotFoundError`            | 404                                                                         |
+| `NotFoundError`            | 404, such as `unknown_profile` or `unknown_webhook`                         |
 | `ConflictError`            | 409, such as `profile_update_too_soon` or `subscription_limit_reached`      |
-| `RateLimitError`           | 429 `rate_limited`, once retries run out                                    |
-| `QuotaExceededError`       | 429 `quota_exceeded`                                                        |
+| `RateLimitError`           | 429 `rate_limited`, with `retryAfter`, once retries run out                 |
+| `QuotaExceededError`       | 429 `quota_exceeded`, with `retryAfter` until the window resets             |
 | `InternalServerError`      | 5xx, once retries run out                                                   |
 | `APIError`                 | any other status                                                            |
 | `APIConnectionError`       | no response, such as a DNS failure                                          |
@@ -159,7 +164,7 @@ A `429 rate_limited`, a 5xx, a timeout or a connection failure is retried up to 
 The client waits as long as `Retry-After` asks, or backs off from 0.5 s to 8 s with jitter when it is absent. A
 `Retry-After` longer than `maxRetryDelay` throws at once instead of waiting.
 
-`429 quota_exceeded` is never retried: the quota lasts until its window resets, which `error.quota.resetAt` gives.
+`429 quota_exceeded` is never retried: the quota lasts until its window resets, `error.retryAfter` seconds from now.
 
 ## Rate limits and quota
 
@@ -198,6 +203,10 @@ for await (const page of statscc.items.search({ per_page: 100 }).pages()) {
 const recent = await statscc.profiles.listMatches(profileId, { playlist: "ranked" }).toArray({ maxItems: 100 });
 ```
 
+Items and leaderboards advance `page` until `pagination.total_pages`. Match history passes the last match's id as
+`before` until a page comes back shorter than `limit`, 20 by default. Webhook subscriptions follow `next_cursor` until
+it is null, sending no `cursor` for the first page.
+
 Each page is a request and counts against the quota, so cap long walks with `maxItems`.
 
 ## Webhooks
@@ -226,6 +235,9 @@ export default {
 					break;
 				case "profile.updated":
 					console.log(event.data.username, event.data.ranks);
+					break;
+				default:
+					// an event type this version does not know yet, returned as received
 					break;
 			}
 			return new Response(null, { status: 204 });
@@ -278,8 +290,9 @@ for await (const subscription of statscc.webhooks.profiles.list(endpoint.id)) {
 await statscc.webhooks.profiles.remove(endpoint.id, { profile_ids: [profileId] });
 ```
 
-`add` and `remove` take at most 100 ids a call. Passing the plan's subscription cap throws a `ConflictError` with kind
-`subscription_limit_reached` and adds none.
+`add` and `remove` take 1 to 100 ids a call. Passing the application's subscription cap throws a `ConflictError` with
+kind `subscription_limit_reached` and adds none. An endpoint the application does not own throws a `NotFoundError`
+with kind `unknown_webhook`.
 
 ## Types
 
@@ -295,11 +308,23 @@ type Leaderboard = ResponseOf<"get_ranked_leaderboard">;
 
 `paths`, `components` and `operations` are exported too, for use with tools such as `openapi-fetch`.
 
+A field the document lists values for, such as an encounter's `type`, is typed as that union, so a `switch` over it
+can be exhaustive. A value the API adds later still comes through as the string it sent, so keep a `default` branch
+where one could arrive.
+
 ## Runtimes
 
 The SDK uses only web platform APIs: `fetch`, `URL`, `AbortController`, `TextEncoder` and Web Crypto. It needs Node 20 or
 later, and works unchanged in browsers, Cloudflare Workers, Deno and Bun. In a browser, use a publishable key
 (`scc_pub_`), never a secret one.
+
+## Development
+
+```sh
+bun install
+bun run generate   # regenerate src/generated/siege.ts from openapi/siege.json
+bun run check      # generate:check, lint, test, build, type and package tests
+```
 
 ## License
 
