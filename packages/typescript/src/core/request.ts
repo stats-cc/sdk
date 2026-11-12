@@ -20,7 +20,7 @@ export interface RequestOptions {
 export interface RequestSpec {
 	method: "GET" | "POST" | "PUT" | "DELETE";
 	path: string;
-	/** Query parameters. `undefined` and `null` are left out, and arrays are sent comma separated. */
+	/** Query parameters. `undefined` and `null` are left out, and an array repeats its parameter once per item. */
 	query?: object | undefined;
 	headers?: Record<string, string | null | undefined>;
 	body?: unknown;
@@ -93,7 +93,11 @@ function buildURL(baseURL: string, path: string, query: RequestSpec["query"]): s
 	const url = new URL(baseURL.replace(/\/+$/, "") + path);
 	for (const [key, value] of Object.entries(query ?? {}) as [string, unknown][]) {
 		if (value === undefined || value === null) continue;
-		url.searchParams.set(key, Array.isArray(value) ? value.join(",") : String(value));
+		if (Array.isArray(value)) {
+			for (const item of value as unknown[]) url.searchParams.append(key, String(item));
+		} else {
+			url.searchParams.set(key, String(value));
+		}
 	}
 	return url.toString();
 }

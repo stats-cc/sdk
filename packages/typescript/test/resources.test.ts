@@ -12,7 +12,8 @@ interface Case {
 	call: (client: StatsCC) => PromiseLike<unknown>;
 	method: string;
 	path: string;
-	query?: Record<string, string>;
+	/** Expected query parameters, an array for a parameter sent once per item. */
+	query?: Record<string, string | string[]>;
 	headers?: Record<string, string>;
 	body?: unknown;
 }
@@ -171,15 +172,12 @@ const CASES: Case[] = [
 	},
 	{
 		operation: "search_items",
-		call: (c) => c.items.search({ tags: ["a", "b"], sort: "name", per_page: 10 }),
+		call: (c) => c.items.search({ tags: ["Y8S3,Y8S4", "rarity_legendary"], sort: "name", per_page: 10 }),
 		method: "GET",
 		path: "/v2/items",
-		query: { tags: "a,b", sort: "name", per_page: "10" },
+		query: { tags: ["Y8S3,Y8S4", "rarity_legendary"], sort: "name", per_page: "10" },
 	},
 	{ operation: "get_item", call: (c) => c.items.get("12345"), method: "GET", path: "/v2/items/12345" },
-];
-
-const SPEC_CASES: Case[] = [
 	{ operation: "list_webhooks", call: (c) => c.webhooks.list(), method: "GET", path: "/v2/webhooks" },
 	{
 		operation: "list_webhook_profiles",
@@ -215,7 +213,7 @@ describe("resources", () => {
 		expect(CASES.map((c) => c.operation).toSorted()).toEqual(operations.toSorted());
 	});
 
-	describe.each([...CASES, ...SPEC_CASES])("$operation", (testCase) => {
+	describe.each(CASES)("$operation", (testCase) => {
 		it(`sends ${testCase.method} ${testCase.path}`, async () => {
 			const body = { ok: testCase.operation };
 			const { client, requests } = clientReturning(body);
@@ -227,7 +225,10 @@ describe("resources", () => {
 			const [request] = requests;
 			expect(request?.method).toBe(testCase.method);
 			expect(`${request?.url.origin}${request?.url.pathname}`).toBe(`https://api.stats.cc/siege${testCase.path}`);
-			expect(Object.fromEntries(request?.url.searchParams ?? [])).toEqual(testCase.query ?? {});
+			const expected = Object.entries(testCase.query ?? {}).flatMap(([key, value]) =>
+				(Array.isArray(value) ? value : [value]).map((item) => [key, item]),
+			);
+			expect([...(request?.url.searchParams ?? [])].toSorted()).toEqual(expected.toSorted());
 			expect(request?.headers.get("x-api-key")).toBe("scc_test");
 			expect(request?.body).toEqual(testCase.body);
 			expect(request?.headers.get("content-type")).toBe(testCase.body === undefined ? null : "application/json");

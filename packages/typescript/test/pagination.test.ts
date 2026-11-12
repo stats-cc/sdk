@@ -87,7 +87,7 @@ describe("pagination", () => {
 		]);
 		const profiles = await new StatsCC({ apiKey: "scc_test", fetch }).webhooks.profiles.list("wh_1").toArray();
 		expect(profiles.map((p) => p.profile_id)).toEqual(["p1", "p2"]);
-		expect(requests.map((r) => r.url.searchParams.get("cursor"))).toEqual([null, "c2"]);
+		expect(requests.map((r) => r.url.search)).toEqual(["", "?cursor=c2"]);
 	});
 
 	it("walks pages themselves with pages()", async () => {

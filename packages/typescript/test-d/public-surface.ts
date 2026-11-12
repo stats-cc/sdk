@@ -19,7 +19,7 @@ import {
 	type QuotaState,
 	type RateLimitState,
 	type RequestOptions,
-	type WebhookEndpoint,
+	type WebhookEntity,
 	type WebhookEvent,
 } from "@stats-cc/sdk";
 
@@ -88,8 +88,8 @@ export async function surface(): Promise<void> {
 		void matchId;
 	}
 
-	const endpoints: WebhookEndpoint[] = await client.webhooks.list();
-	const added = await client.webhooks.profiles.add("wh", { profile_ids: [id] });
+	const endpoints: WebhookEntity[] = await client.webhooks.list();
+	const added: number = (await client.webhooks.profiles.add("wh", { profile_ids: [id] })).already_subscribed;
 	const removed: number = (await client.webhooks.profiles.remove("wh", { profile_ids: [id] })).removed;
 	for await (const subscription of client.webhooks.profiles.list("wh")) {
 		const subscribed: string = subscription.profile_id;
@@ -129,7 +129,8 @@ export async function surface(): Promise<void> {
 			void wait;
 		} else if (error instanceof QuotaExceededError) {
 			const reset: Date | undefined = error.quota?.resetAt;
-			void reset;
+			const wait: number | null = error.retryAfter;
+			void [reset, wait];
 		} else if (error instanceof ValidationError) {
 			const path: (string | number)[] | undefined = error.issues[0]?.path;
 			void path;

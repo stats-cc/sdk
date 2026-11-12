@@ -1,62 +1,14 @@
 import type { APIPromise } from "../core/api-promise.js";
 import { PagePromise } from "../core/pagination.js";
 import type { RequestOptions, Transport } from "../core/request.js";
-import type { WebhookEvent, WebhookEventType } from "../webhooks/events.js";
+import type { WebhookProfileEntity } from "../generated/siege.js";
+import type { WebhookEvent } from "../webhooks/events.js";
 import { verifyWebhook, type VerifyWebhookParams } from "../webhooks/verify.js";
 import { APIResource, segment } from "./resource.js";
-
-// The routes below are not in openapi/siege.json yet. These types follow docs/planning/developer-platform/SPEC.md
-// §8.7 in stats-cc-backend, and give way to generated ones once the document carries the routes.
-
-/** A webhook endpoint of the application. */
-export interface WebhookEndpoint {
-	id: string;
-	url: string;
-	/** The event types the endpoint listens for. */
-	events: WebhookEventType[];
-	status: "enabled" | "disabled";
-	/** Profiles subscribed to the endpoint. */
-	subscriptions: number;
-}
-
-/** A profile subscribed to an endpoint. */
-export interface WebhookSubscription {
-	profile_id: string;
-	/** RFC 3339. */
-	created_at: string;
-}
-
-/** A page of an endpoint's subscribed profiles. */
-export interface WebhookSubscriptionPage {
-	profiles: WebhookSubscription[];
-	/** Pass as `cursor` for the next page, null on the last one. */
-	next_cursor: string | null;
-}
+import type { BodyOf, QueryOf, ResponseOf } from "./types.js";
 
 /** Query of `webhooks.profiles.list`. */
-export interface WebhookSubscriptionListParams {
-	cursor?: string | undefined;
-}
-
-/** Body of `webhooks.profiles.add` and `webhooks.profiles.remove`. */
-export interface WebhookProfilesBody {
-	/** At most 100 profile ids. */
-	profile_ids: string[];
-}
-
-/** Result of `webhooks.profiles.add`. */
-export interface WebhookProfilesAdded {
-	added: number;
-	already_subscribed: number;
-}
-
-/** Result of `webhooks.profiles.remove`. */
-export interface WebhookProfilesRemoved {
-	removed: number;
-}
-
-/** What `webhooks.verify` needs. */
-export type WebhookVerifyParams = VerifyWebhookParams;
+export type WebhookProfileListParams = QueryOf<"list_webhook_profiles">;
 
 /**
  * Webhooks: the application's endpoints and their profile subscriptions, which need a secret key with the `webhooks`
@@ -72,7 +24,7 @@ export class Webhooks extends APIResource {
 	}
 
 	/** `GET /v2/webhooks`: the application's endpoints. */
-	list(options?: RequestOptions): APIPromise<WebhookEndpoint[]> {
+	list(options?: RequestOptions): APIPromise<ResponseOf<"list_webhooks">> {
 		return this.request({ method: "GET", path: "/v2/webhooks" }, options);
 	}
 
@@ -80,40 +32,52 @@ export class Webhooks extends APIResource {
 	 * Verifies a webhook request by its Standard Webhooks signature and returns the typed event. Pass the raw body,
 	 * before any JSON parsing. Throws `WebhookVerificationError` when it does not verify.
 	 */
-	verify(params: WebhookVerifyParams): Promise<WebhookEvent> {
+	verify(params: VerifyWebhookParams): Promise<WebhookEvent> {
 		return verifyWebhook(params);
 	}
 }
 
 /** Profile subscriptions of a webhook endpoint. Each call counts once against the quota. */
 export class WebhookProfiles extends APIResource {
-	/** `GET /v2/webhooks/{webhook_id}/profiles`: a page of subscribed profiles. Iterate with `for await` for all. */
+	/**
+	 * `GET /v2/webhooks/{webhook_id}/profiles`: a page of subscribed profiles, ordered by profile id. Iterate with
+	 * `for await` to follow `next_cursor` through every page.
+	 */
 	list(
 		webhookId: string,
-		params: WebhookSubscriptionListParams = {},
+		params: WebhookProfileListParams = {},
 		options?: RequestOptions,
-	): PagePromise<WebhookSubscriptionListParams, WebhookSubscriptionPage, WebhookSubscription> {
+	): PagePromise<WebhookProfileListParams, ResponseOf<"list_webhook_profiles">, WebhookProfileEntity> {
 		return new PagePromise(params, {
 			fetch: (query) =>
-				this.request<WebhookSubscriptionPage>(
-					{ method: "GET", path: `/v2/webhooks/${segment(webhookId)}/profiles`, query: { ...query } },
+				this.request<ResponseOf<"list_webhook_profiles">>(
+					{ method: "GET", path: `/v2/webhooks/${segment(webhookId)}/profiles`, query },
 					options,
 				),
 			items: (page) => page.profiles,
-			next: (page, query) => (page.next_cursor === null ? null : { ...query, cursor: page.next_cursor }),
+			next: (page, query) => (page.next_cursor == null ? null : { ...query, cursor: page.next_cursor }),
 		});
 	}
 
 	/**
-	 * `PUT /v2/webhooks/{webhook_id}/profiles`: subscribes up to 100 profiles. Throws `ConflictError` with kind
-	 * `subscription_limit_reached`, adding none, when the plan's cap would be passed.
+	 * `PUT /v2/webhooks/{webhook_id}/profiles`: subscribes 1 to 100 profiles. Throws `ConflictError` with kind
+	 * `subscription_limit_reached`, adding none, when the application's cap would be passed, and `NotFoundError` with
+	 * kind `unknown_webhook` for an endpoint the application does not own.
 	 */
-	add(webhookId: string, body: WebhookProfilesBody, options?: RequestOptions): APIPromise<WebhookProfilesAdded> {
+	add(
+		webhookId: string,
+		body: BodyOf<"add_webhook_profiles">,
+		options?: RequestOptions,
+	): APIPromise<ResponseOf<"add_webhook_profiles">> {
 		return this.request({ method: "PUT", path: `/v2/webhooks/${segment(webhookId)}/profiles`, body }, options);
 	}
 
-	/** `DELETE /v2/webhooks/{webhook_id}/profiles`: unsubscribes up to 100 profiles. */
-	remove(webhookId: string, body: WebhookProfilesBody, options?: RequestOptions): APIPromise<WebhookProfilesRemoved> {
+	/** `DELETE /v2/webhooks/{webhook_id}/profiles`: unsubscribes 1 to 100 profiles. */
+	remove(
+		webhookId: string,
+		body: BodyOf<"remove_webhook_profiles">,
+		options?: RequestOptions,
+	): APIPromise<ResponseOf<"remove_webhook_profiles">> {
 		return this.request({ method: "DELETE", path: `/v2/webhooks/${segment(webhookId)}/profiles`, body }, options);
 	}
 }

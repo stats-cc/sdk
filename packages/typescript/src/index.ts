@@ -33,18 +33,7 @@ export type { LeaderboardOperation, LeaderboardPagePromise, Leaderboards } from 
 export type { Matches } from "./resources/matches.js";
 export type { ProfileMatchesParams, Profiles } from "./resources/profiles.js";
 export type { BodyOf, OperationId, QueryOf, ResponseOf } from "./resources/types.js";
-export type {
-	WebhookEndpoint,
-	WebhookProfiles,
-	WebhookProfilesAdded,
-	WebhookProfilesBody,
-	WebhookProfilesRemoved,
-	Webhooks,
-	WebhookSubscription,
-	WebhookSubscriptionListParams,
-	WebhookSubscriptionPage,
-	WebhookVerifyParams,
-} from "./resources/webhooks.js";
+export type { WebhookProfileListParams, WebhookProfiles, Webhooks } from "./resources/webhooks.js";
 
 export { verifyWebhook, type VerifyWebhookParams, type WebhookHeaders } from "./webhooks/verify.js";
 export type {

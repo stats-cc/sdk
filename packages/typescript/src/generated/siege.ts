@@ -617,6 +617,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List webhook endpoints
+         * @description Returns the application's webhook endpoints, the oldest first, each with how many profiles it
+         *     receives events for. Endpoints are created and configured in the developer dashboard. Takes a
+         *     secret key
+         */
+        get: operations["list_webhooks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/webhooks/{webhook_id}/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an endpoint's profiles
+         * @description Returns a page of the profiles an endpoint receives events for, ordered by profile id, 100 at a
+         *     time. Takes a secret key
+         */
+        get: operations["list_webhook_profiles"];
+        /**
+         * Subscribe an endpoint to profiles
+         * @description Subscribes the endpoint to up to 100 profiles, so it receives their events from then on. A
+         *     profile it already receives is counted and left as it is. An application has a cap on
+         *     subscribed profiles across its endpoints, and a request that would pass it adds none. A
+         *     subscription never triggers an update of the profile. Takes a secret key
+         */
+        put: operations["add_webhook_profiles"];
+        post?: never;
+        /**
+         * Unsubscribe an endpoint from profiles
+         * @description Stops the endpoint receiving events for up to 100 profiles. A profile it was not subscribed to
+         *     is ignored. Takes a secret key
+         */
+        delete: operations["remove_webhook_profiles"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1252,8 +1307,11 @@ export interface components {
              */
             rank_points_matches: number;
         };
-        /** @description Referenced but not defined by openapi/siege.json */
-        EncounteredProfileType: unknown;
+        /**
+         * @description Whether a profile was met as a teammate or an opponent
+         * @enum {string}
+         */
+        EncounteredProfileType: "team" | "enemy";
         /** @description Why a match ended */
         EndGameReasonEntity: {
             /**
@@ -1300,6 +1358,12 @@ export interface components {
             kind: string;
             /** @description Human-readable explanation, intended for developers rather than end users */
             message: string;
+            /**
+             * Format: uuid
+             * @description The id the request was answered under, the same as its `x-request-id` header. Quote it when asking about a request
+             * @example 0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d
+             */
+            request_id?: string;
         };
         /**
          * @description Ban issued by an external provider, tagged by the provider's key in `external_ban_providers`
@@ -3485,6 +3549,98 @@ export interface components {
              */
             type?: string | null;
         };
+        /** @description One of the application's webhook endpoints */
+        WebhookEntity: {
+            /**
+             * @description The event types the endpoint receives, `match.completed` or `profile.updated`
+             * @example [
+             *       "match.completed"
+             *     ]
+             */
+            events: string[];
+            /**
+             * Format: uuid
+             * @description The endpoint's id, which the profile routes take
+             * @example 0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d
+             */
+            id: string;
+            /**
+             * @description `enabled`, or `disabled` once deliveries failed for five days or the application turned it
+             *     off
+             * @example enabled
+             */
+            status: string;
+            /**
+             * Format: int64
+             * @description How many profiles the endpoint is subscribed to
+             * @example 42
+             */
+            subscriptions: number;
+            /**
+             * @description Where events are delivered
+             * @example https://example.com/webhooks/stats-cc
+             */
+            url: string;
+        };
+        /** @description A profile an endpoint receives events for */
+        WebhookProfileEntity: {
+            /**
+             * Format: date-time
+             * @description When the profile was subscribed
+             * @example 2026-11-12T20:14:03Z
+             */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description The subscribed profile's id
+             * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
+             */
+            profile_id: string;
+        };
+        /** @description What a subscribe request changed */
+        WebhookProfilesAddedEntity: {
+            /**
+             * Format: int64
+             * @description Profiles newly subscribed
+             * @example 3
+             */
+            added: number;
+            /**
+             * Format: int64
+             * @description Profiles the endpoint was already subscribed to
+             * @example 1
+             */
+            already_subscribed: number;
+        };
+        /** @description The profiles to subscribe an endpoint to, or to unsubscribe it from */
+        WebhookProfilesBody: {
+            /**
+             * @description Profile ids, 1 to 100 per request. A repeated id counts once
+             * @example [
+             *       "f67508fb-fd32-414e-8c8c-e1dff7b2eb92"
+             *     ]
+             */
+            profile_ids: string[];
+        };
+        /** @description A page of an endpoint's subscribed profiles, ordered by profile id */
+        WebhookProfilesPageEntity: {
+            /**
+             * Format: uuid
+             * @description Pass as `cursor` to read the next page. Null on the last page
+             * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
+             */
+            next_cursor?: string | null;
+            profiles: components["schemas"]["WebhookProfileEntity"][];
+        };
+        /** @description What an unsubscribe request changed */
+        WebhookProfilesRemovedEntity: {
+            /**
+             * Format: int64
+             * @description Profiles the endpoint was subscribed to and no longer is
+             * @example 2
+             */
+            removed: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -3583,6 +3739,12 @@ export type ValidationErrorEntity = components['schemas']['ValidationErrorEntity
 export type ValidationIssue = components['schemas']['ValidationIssue'];
 export type ValidationKind = components['schemas']['ValidationKind'];
 export type WeaponEntity = components['schemas']['WeaponEntity'];
+export type WebhookEntity = components['schemas']['WebhookEntity'];
+export type WebhookProfileEntity = components['schemas']['WebhookProfileEntity'];
+export type WebhookProfilesAddedEntity = components['schemas']['WebhookProfilesAddedEntity'];
+export type WebhookProfilesBody = components['schemas']['WebhookProfilesBody'];
+export type WebhookProfilesPageEntity = components['schemas']['WebhookProfilesPageEntity'];
+export type WebhookProfilesRemovedEntity = components['schemas']['WebhookProfilesRemovedEntity'];
 export type $defs = Record<string, never>;
 export interface operations {
     get_ban_timeline: {
@@ -3604,6 +3766,14 @@ export interface operations {
             /** @description Ban counts per bucket and reason */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3613,6 +3783,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3635,7 +3813,30 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -3646,6 +3847,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3661,6 +3870,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3679,6 +3896,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3711,6 +3936,8 @@ export interface operations {
             /** @description Game reference data and constants */
             200: {
                 headers: {
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3720,6 +3947,8 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3738,6 +3967,8 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3770,6 +4001,8 @@ export interface operations {
             /** @description Every weapon and gadget, keyed by game id */
             200: {
                 headers: {
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3787,6 +4020,8 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3802,6 +4037,8 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3820,6 +4057,8 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3858,6 +4097,14 @@ export interface operations {
             /** @description Ranked players per rank */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3867,6 +4114,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3889,9 +4144,40 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description The season is not one the config lists (`unknown_season`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3904,7 +4190,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -3915,6 +4201,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3930,6 +4224,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3948,6 +4250,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4019,6 +4329,14 @@ export interface operations {
             /** @description A page of matching items */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4028,6 +4346,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4050,7 +4376,30 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -4061,6 +4410,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4076,6 +4433,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4094,6 +4459,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4126,6 +4499,14 @@ export interface operations {
             /** @description The item */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4135,6 +4516,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4157,9 +4546,40 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description No item once listed on the marketplace has this id (`unknown_item`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4172,7 +4592,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -4183,6 +4603,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4198,6 +4626,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4216,6 +4652,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4258,6 +4702,14 @@ export interface operations {
             /** @description Leaderboard rankings */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4267,6 +4719,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4289,9 +4749,40 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description No leaderboard ranks levels on this platform (`unknown_leaderboard`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4304,7 +4795,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -4315,6 +4806,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4330,6 +4829,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4348,6 +4855,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4408,6 +4923,14 @@ export interface operations {
             /** @description Leaderboard rankings */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4417,6 +4940,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4439,9 +4970,40 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description No leaderboard ranks this mode, stat, platform and season (`unknown_leaderboard`), or the mode (`unknown_mode`) or season (`unknown_season`) is not one the config lists */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4454,7 +5016,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -4465,6 +5027,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4480,6 +5050,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4498,6 +5076,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4563,6 +5149,14 @@ export interface operations {
             /** @description Leaderboard rankings */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4572,6 +5166,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4594,9 +5196,40 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description No leaderboard ranks this playlist, stat, platform, region and season (`unknown_leaderboard`), or the playlist (`unknown_playlist`), region (`unknown_region`) or season (`unknown_season`) is not one the config lists */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4609,7 +5242,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -4620,6 +5253,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4635,6 +5276,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4653,6 +5302,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4706,6 +5363,14 @@ export interface operations {
             /** @description Leaderboard rankings */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4715,6 +5380,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4737,9 +5410,40 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description No leaderboard ranks this stat, platform and season (`unknown_leaderboard`), or the season is not one the config lists (`unknown_season`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4752,7 +5456,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -4763,6 +5467,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4778,6 +5490,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4796,6 +5516,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4849,6 +5577,14 @@ export interface operations {
             /** @description Leaderboard rankings */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4858,6 +5594,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4880,9 +5624,40 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description No leaderboard ranks this stat, platform and season (`unknown_leaderboard`), or the season is not one the config lists (`unknown_season`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4895,7 +5670,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -4906,6 +5681,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4921,6 +5704,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4939,6 +5730,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4971,6 +5770,14 @@ export interface operations {
             /** @description Match details */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4980,6 +5787,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5005,6 +5820,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5017,16 +5840,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -5035,6 +5867,14 @@ export interface operations {
             /** @description No match has this id (`unknown_match`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5047,7 +5887,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -5058,6 +5898,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5073,6 +5921,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5091,6 +5947,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5121,6 +5985,14 @@ export interface operations {
             /** @description Minimal views of the requested matches */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5133,6 +6005,14 @@ export interface operations {
              */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5142,6 +6022,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5154,16 +6042,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -5172,13 +6069,21 @@ export interface operations {
             /** @description The body is larger than the operation accepts (`payload_too_large`) */
             413: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -5189,6 +6094,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5204,6 +6117,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5222,6 +6143,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5248,6 +6177,14 @@ export interface operations {
             /** @description Recent ranked and quick match matches */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5257,6 +6194,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5269,22 +6214,31 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -5295,6 +6249,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5310,6 +6272,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5328,6 +6298,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5371,6 +6349,14 @@ export interface operations {
             /** @description Full profile by platform and username */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5380,6 +6366,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5405,6 +6399,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5417,16 +6419,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -5435,6 +6446,14 @@ export interface operations {
             /** @description The platform is not one the config lists (`unknown_platform`), no profile on it has this username (`unknown_profile`), or the profile is hidden at its owner's request (`hidden_profile`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5447,7 +6466,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -5458,6 +6477,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5473,6 +6500,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5491,6 +6526,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5529,6 +6572,14 @@ export interface operations {
             /** @description Full profile by profile id */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5538,6 +6589,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5563,6 +6622,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5575,16 +6642,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -5593,6 +6669,14 @@ export interface operations {
             /** @description No profile has this id (`unknown_profile`), or it is hidden at its owner's request (`hidden_profile`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5605,7 +6689,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -5616,6 +6700,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5631,6 +6723,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5649,6 +6749,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5688,6 +6796,14 @@ export interface operations {
             /** @description Profile datacenter records */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5697,6 +6813,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5722,6 +6846,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5734,16 +6866,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -5752,6 +6893,14 @@ export interface operations {
             /** @description No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the season is not one the config lists (`unknown_season`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5764,7 +6913,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -5775,6 +6924,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5790,6 +6947,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5808,6 +6973,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5864,6 +7037,14 @@ export interface operations {
             /** @description Profiles encountered by this profile */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5873,6 +7054,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5898,6 +7087,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5910,16 +7107,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -5928,6 +7134,14 @@ export interface operations {
             /** @description No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the season (`unknown_season`) or playlist (`unknown_playlist`) is not one the config lists */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5940,7 +7154,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -5951,6 +7165,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5966,6 +7188,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5984,6 +7214,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6029,6 +7267,14 @@ export interface operations {
             /** @description Profile map statistics */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6038,6 +7284,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6063,6 +7317,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6075,16 +7337,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -6093,6 +7364,14 @@ export interface operations {
             /** @description No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the season (`unknown_season`) or playlist (`unknown_playlist`, also for one that holds no mode) is not one the config lists */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6105,7 +7384,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -6116,6 +7395,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6131,6 +7418,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6149,6 +7444,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6219,6 +7522,14 @@ export interface operations {
             /** @description Profile match history */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6228,6 +7539,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6253,6 +7572,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6265,16 +7592,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -6283,6 +7619,14 @@ export interface operations {
             /** @description No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), no match has the `before` or `after` id (`unknown_match`), or the season (`unknown_season`), playlist (`unknown_playlist`, also for one that holds no mode), map (`unknown_map`) or datacenter (`unknown_datacenter`) is not one the config lists */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6295,7 +7639,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -6306,6 +7650,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6321,6 +7673,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6339,6 +7699,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6389,6 +7757,14 @@ export interface operations {
             /** @description Profile operator statistics */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6398,6 +7774,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6423,6 +7807,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6435,16 +7827,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -6453,6 +7854,14 @@ export interface operations {
             /** @description No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the season (`unknown_season`), playlist (`unknown_playlist`, also for one that holds no mode) or map (`unknown_map`) is not one the config lists */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6465,7 +7874,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -6476,6 +7885,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6491,6 +7908,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6509,6 +7934,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6541,6 +7974,14 @@ export interface operations {
             /** @description Current season ranked sessions */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6550,6 +7991,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6575,6 +8024,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6587,16 +8044,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -6605,6 +8071,14 @@ export interface operations {
             /** @description No profile has this id (`unknown_profile`), or it is hidden at its owner's request (`hidden_profile`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6617,7 +8091,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -6628,6 +8102,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6643,6 +8125,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6661,6 +8151,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6712,6 +8210,14 @@ export interface operations {
             /** @description Profile summary over a time window */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6721,6 +8227,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`), and `issues` names each rejected parameter. A window that ends before it starts answers `invalid_date_range`, which carries no `issues` */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6736,6 +8250,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6748,16 +8270,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -6766,6 +8297,14 @@ export interface operations {
             /** @description No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the playlist is not one the config lists or holds no mode (`unknown_playlist`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6778,7 +8317,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -6789,6 +8328,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6804,6 +8351,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6822,6 +8377,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6854,6 +8417,14 @@ export interface operations {
             /** @description The fetch and the update were queued */
             204: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -6861,6 +8432,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6886,6 +8465,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6898,16 +8485,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -6916,6 +8512,14 @@ export interface operations {
             /** @description No profile has this id (`unknown_profile`), or it is hidden at its owner's request (`hidden_profile`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6931,6 +8535,14 @@ export interface operations {
             /** @description The profile was updated, or an update was queued, inside its cooldown. Retry once the interval has passed */
             409: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6943,7 +8555,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -6954,6 +8566,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6969,6 +8589,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6987,6 +8615,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7017,6 +8653,14 @@ export interface operations {
             /** @description Full profiles for the requested ids */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7029,6 +8673,14 @@ export interface operations {
              */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7038,6 +8690,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7050,16 +8710,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -7068,13 +8737,21 @@ export interface operations {
             /** @description The body is larger than the operation accepts (`payload_too_large`) */
             413: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -7085,6 +8762,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7100,6 +8785,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7118,6 +8811,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7171,6 +8872,14 @@ export interface operations {
             /** @description Matching profiles */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7180,6 +8889,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7205,6 +8922,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7217,16 +8942,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -7235,6 +8969,14 @@ export interface operations {
             /** @description The platform is not one the config lists (`unknown_platform`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7247,7 +8989,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -7258,6 +9000,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7273,6 +9023,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7291,6 +9049,14 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7329,6 +9095,14 @@ export interface operations {
             /** @description Full profile by vanity name */
             200: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7338,6 +9112,14 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7363,6 +9145,14 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7375,16 +9165,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The API key lacks a scope this route lists (`missing_scope`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "kind": "missing_scope",
-                     *       "message": "API key lacks the scope this route needs"
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -7393,6 +9192,14 @@ export interface operations {
             /** @description No profile is served at this name (`unknown_profile`), or it is hidden at its owner's request (`hidden_profile`) */
             404: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7405,7 +9212,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -7416,6 +9223,14 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7431,6 +9246,14 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7449,6 +9272,862 @@ export interface operations {
              */
             503: {
                 headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "timeout",
+                     *       "message": "Request timed out"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+        };
+    };
+    list_webhooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The application's webhook endpoints */
+            200: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookEntity"][];
+                };
+            };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            429: {
+                headers: {
+                    /** @description Requests the quota allows in a full bucket */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the quota */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the quota is full again */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "rate_limited",
+                     *       "message": "Too many requests"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description An unexpected error on the server (`internal`) */
+            500: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "internal",
+                     *       "message": "Internal server error"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /**
+             * @description The request ran past the server's deadline (`timeout`), or the server shed it while too
+             *     many requests were in flight (`overloaded`). Retry after a short wait
+             */
+            503: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "timeout",
+                     *       "message": "Request timed out"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+        };
+    };
+    list_webhook_profiles: {
+        parameters: {
+            query?: {
+                /**
+                 * @description The `next_cursor` of the page before. Unset reads the first page
+                 * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The endpoint's id, as `GET /v2/webhooks` lists it
+                 * @example 0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d
+                 */
+                webhook_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the endpoint's profiles */
+            200: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookProfilesPageEntity"];
+                };
+            };
+            /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
+            400: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "issues": [
+                     *         {
+                     *           "kind": "too_large",
+                     *           "message": "Value must be less than or equal to 100",
+                     *           "path": [
+                     *             "query",
+                     *             "limit"
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "kind": "validation_failure",
+                     *       "message": "Validation failure"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ValidationErrorEntity"];
+                };
+            };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The application has no endpoint with this id (`unknown_webhook`) */
+            404: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unknown_webhook",
+                     *       "message": "Webhook endpoint not found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            429: {
+                headers: {
+                    /** @description Requests the quota allows in a full bucket */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the quota */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the quota is full again */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "rate_limited",
+                     *       "message": "Too many requests"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description An unexpected error on the server (`internal`) */
+            500: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "internal",
+                     *       "message": "Internal server error"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /**
+             * @description The request ran past the server's deadline (`timeout`), or the server shed it while too
+             *     many requests were in flight (`overloaded`). Retry after a short wait
+             */
+            503: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "timeout",
+                     *       "message": "Request timed out"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+        };
+    };
+    add_webhook_profiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The endpoint's id, as `GET /v2/webhooks` lists it
+                 * @example 0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d
+                 */
+                webhook_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookProfilesBody"];
+            };
+        };
+        responses: {
+            /** @description How many profiles were added */
+            200: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookProfilesAddedEntity"];
+                };
+            };
+            /**
+             * @description The body or a parameter failed validation (`validation_failure`), and `issues` names each
+             *     rejected field. A body that is not JSON answers `malformed_body`, which carries no `issues`
+             */
+            400: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEntity"];
+                };
+            };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "profile_not_allowed",
+                     *       "message": "The application may not read this profile",
+                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The application has no endpoint with this id (`unknown_webhook`) */
+            404: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unknown_webhook",
+                     *       "message": "Webhook endpoint not found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description Adding the profiles would pass the application's cap on subscribed profiles (`subscription_limit_reached`). Nothing was added */
+            409: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "subscription_limit_reached",
+                     *       "message": "The application's webhook profile limit would be passed"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The body is larger than the operation accepts (`payload_too_large`) */
+            413: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            429: {
+                headers: {
+                    /** @description Requests the quota allows in a full bucket */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the quota */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the quota is full again */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "rate_limited",
+                     *       "message": "Too many requests"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description An unexpected error on the server (`internal`) */
+            500: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "internal",
+                     *       "message": "Internal server error"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /**
+             * @description The request ran past the server's deadline (`timeout`), or the server shed it while too
+             *     many requests were in flight (`overloaded`). Retry after a short wait
+             */
+            503: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "timeout",
+                     *       "message": "Request timed out"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+        };
+    };
+    remove_webhook_profiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The endpoint's id, as `GET /v2/webhooks` lists it
+                 * @example 0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d
+                 */
+                webhook_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookProfilesBody"];
+            };
+        };
+        responses: {
+            /** @description How many profiles were removed */
+            200: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookProfilesRemovedEntity"];
+                };
+            };
+            /**
+             * @description The body or a parameter failed validation (`validation_failure`), and `issues` names each
+             *     rejected field. A body that is not JSON answers `malformed_body`, which carries no `issues`
+             */
+            400: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEntity"];
+                };
+            };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The application has no endpoint with this id (`unknown_webhook`) */
+            404: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unknown_webhook",
+                     *       "message": "Webhook endpoint not found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The body is larger than the operation accepts (`payload_too_large`) */
+            413: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            429: {
+                headers: {
+                    /** @description Requests the quota allows in a full bucket */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the quota */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the quota is full again */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "rate_limited",
+                     *       "message": "Too many requests"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description An unexpected error on the server (`internal`) */
+            500: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "internal",
+                     *       "message": "Internal server error"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /**
+             * @description The request ran past the server's deadline (`timeout`), or the server shed it while too
+             *     many requests were in flight (`overloaded`). Retry after a short wait
+             */
+            503: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
+                    "x-request-id"?: string;
                     [name: string]: unknown;
                 };
                 content: {
