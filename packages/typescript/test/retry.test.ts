@@ -168,6 +168,7 @@ describe("retry rules", () => {
 		expect(isRetryableStatus(429, "quota_exceeded")).toBe(false);
 		expect(isRetryableStatus(500, null)).toBe(true);
 		expect(isRetryableStatus(503, "overloaded")).toBe(true);
+		expect(isRetryableStatus(503, "timeout")).toBe(true);
 		expect(isRetryableStatus(404, "unknown_profile")).toBe(false);
 		expect(isRetryableStatus(409, "profile_update_too_soon")).toBe(false);
 	});

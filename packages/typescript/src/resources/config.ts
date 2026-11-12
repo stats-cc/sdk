@@ -16,7 +16,10 @@ export class Config extends APIResource {
 		return this.request({ method: "GET", path: "/v2/config", headers: { "x-locale": params.locale } }, options);
 	}
 
-	/** `GET /v2/config/objects`: the config's object lists, such as operators, weapons and gadgets. */
+	/**
+	 * `GET /v2/config/objects`: every weapon and gadget, keyed by game id. Needs no key and is rate limited; a key that
+	 * may not be used, such as a revoked application's, answers 403.
+	 */
 	objects(params: ConfigParams = {}, options?: RequestOptions): APIPromise<ResponseOf<"get_config_objects">> {
 		return this.request(
 			{ method: "GET", path: "/v2/config/objects", headers: { "x-locale": params.locale } },

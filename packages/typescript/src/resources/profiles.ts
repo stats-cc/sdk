@@ -22,7 +22,10 @@ export class Profiles extends APIResource {
 		return this.request({ method: "GET", path: `/v2/profiles/${segment(profileId)}`, query: params }, options);
 	}
 
-	/** `GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform. */
+	/**
+	 * `GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform, a slug
+	 * from `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`.
+	 */
 	getByUsername(
 		platform: string,
 		username: string,

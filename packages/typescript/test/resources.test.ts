@@ -36,9 +36,9 @@ const CASES: Case[] = [
 	},
 	{
 		operation: "get_profile_by_username",
-		call: (c) => c.profiles.getByUsername("ubi", "Some Name/1"),
+		call: (c) => c.profiles.getByUsername("pc", "Some Name/1"),
 		method: "GET",
-		path: "/v2/profiles/ubi/Some%20Name%2F1",
+		path: "/v2/profiles/pc/Some%20Name%2F1",
 	},
 	{
 		operation: "get_profile_by_vanity",
@@ -48,10 +48,10 @@ const CASES: Case[] = [
 	},
 	{
 		operation: "search_profiles",
-		call: (c) => c.profiles.search({ username: "beaulo", platform: "ubi", limit: 5 }),
+		call: (c) => c.profiles.search({ username: "beaulo", platform: "pc", limit: 5 }),
 		method: "GET",
 		path: "/v2/profiles/search",
-		query: { username: "beaulo", platform: "ubi", limit: "5" },
+		query: { username: "beaulo", platform: "pc", limit: "5" },
 	},
 	{
 		operation: "batch_profiles",

@@ -51,7 +51,7 @@ export async function surface(): Promise<void> {
 	const id: string = profile.id;
 	const username: string = profile.username;
 
-	const pending: APIPromise<FullProfileEntity> = client.profiles.getByUsername("ubi", "Beaulo");
+	const pending: APIPromise<FullProfileEntity> = client.profiles.getByUsername("pc", "Beaulo");
 	const promise: Promise<FullProfileEntity> = pending;
 	const { data, response } = await pending.withResponse();
 	const fromResponse: FullProfileEntity = data;

@@ -20,7 +20,7 @@ import { StatsCC } from "@stats-cc/sdk";
 
 const statscc = new StatsCC({ apiKey: process.env.STATSCC_API_KEY });
 
-const profile = await statscc.profiles.getByUsername("ubi", "Beaulo");
+const profile = await statscc.profiles.getByUsername("pc", "Beaulo");
 console.log(profile.username, profile.level);
 
 const matches = await statscc.profiles.listMatches(profile.id, { playlist: "ranked", limit: 5 });
@@ -93,7 +93,8 @@ then [request options](#per-request-options).
 An array parameter, such as `tags`, is sent once per item, so `{ tags: ["Y8S3,Y8S4", "rarity_legendary"] }` asks for
 legendary items from either season.
 
-Config needs no key and never counts. Leaderboards, distributions, bans and items are open without a key, and a request
+Config needs no key and never counts. `config.objects` is rate limited, and a key it may not take, such as a revoked
+application's or one used outside its allowed addresses, throws a `PermissionDeniedError`. Leaderboards, distributions, bans and items are open without a key, and a request
 that sends one needs the listed scope and counts against the quota. Webhook subscriptions need a secret key.
 
 ## Per-request options
@@ -149,7 +150,7 @@ try {
 | `ConflictError`            | 409, such as `profile_update_too_soon` or `subscription_limit_reached`      |
 | `RateLimitError`           | 429 `rate_limited`, with `retryAfter`, once retries run out                 |
 | `QuotaExceededError`       | 429 `quota_exceeded`, with `retryAfter` until the window resets             |
-| `InternalServerError`      | 5xx, once retries run out                                                   |
+| `InternalServerError`      | 5xx, such as `503 timeout`, once retries run out                            |
 | `APIError`                 | any other status                                                            |
 | `APIConnectionError`       | no response, such as a DNS failure                                          |
 | `APITimeoutError`          | the call ran past its `timeout`                                             |
@@ -165,6 +166,10 @@ The client waits as long as `Retry-After` asks, or backs off from 0.5 s to 8 s w
 `Retry-After` longer than `maxRetryDelay` throws at once instead of waiting.
 
 `429 quota_exceeded` is never retried: the quota lasts until its window resets, `error.retryAfter` seconds from now.
+
+The API answers `503 timeout` to a request it could not finish in 10 seconds, well inside the client's `timeout`, and
+the client retries it like any 5xx. A request answered with a 5xx or a 429 is not charged against the quota, so a
+retry costs only when it succeeds.
 
 ## Rate limits and quota
 
@@ -264,7 +269,8 @@ app.post("/webhooks/statscc", express.raw({ type: "application/json" }), async (
 
 `statscc.webhooks.verify(...)` does the same from a client. Requests older or newer than 5 minutes are refused; set
 `tolerance` in seconds to change that. Answer with a 2xx quickly and do slow work afterwards: a request that fails or
-times out after 10 s is retried, with the same `event.id`, so use it to skip duplicates.
+times out after 10 s is retried, with the same `event.id`, so use it to skip duplicates. It is `evt_` and a UUID, and
+the `webhook-id` header carries the same value.
 
 **Rolling a secret.** For 24 hours after a roll, each request carries one signature per valid secret, so a receiver
 holding either secret keeps verifying. To switch over without a gap, pass both:
