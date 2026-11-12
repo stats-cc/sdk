@@ -20,24 +20,24 @@ build it from a checkout.
 import { StatsCC } from "@stats-cc/sdk";
 
 const statscc = new StatsCC();
-const profile = await statscc.profiles.getByUsername("ubi", "Beaulo");
+const profile = await statscc.profiles.getByUsername("pc", "Beaulo");
 ```
 
 ```python
 from statscc import StatsCC
 
 client = StatsCC()
-profile = client.profiles.get_by_username("ubi", "Beaulo")
+profile = client.profiles.get_by_username("pc", "Beaulo")
 ```
 
 ```rust
 let statscc = statscc::StatsCC::new()?;
-let profile = statscc.profiles().get_by_username("ubi", "Beaulo").await?;
+let profile = statscc.profiles().get_by_username("pc", "Beaulo").await?;
 ```
 
 ```sh
 stats login
-stats profiles get Beaulo --platform ubi
+stats profiles get Beaulo --platform pc
 ```
 
 Get an API key from the [developer dashboard](https://developers.stats.cc). Every SDK and the CLI read it from

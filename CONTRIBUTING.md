@@ -93,7 +93,9 @@ Plus `APIConnectionError`, `APITimeoutError` (a subclass of it), a user-abort er
 **Retries.** Retry `429 rate_limited`, any 5xx, timeouts and connection failures, up to `maxRetries`. Wait
 `Retry-After` (seconds or an HTTP date) when sent, otherwise back off 0.5 s, 1 s, 2 s and so on up to 8 s, jittered down
 by up to a quarter. A `Retry-After` past `maxRetryDelay` throws without waiting. Never retry `quota_exceeded`, though
-it carries `Retry-After` too: the seconds until its window resets, read as `retryAfter`.
+it carries `Retry-After` too: the seconds until its window resets, read as `retryAfter`. The API answers `503 timeout` to a
+request it could not finish in 10 s, inside the client's `timeout`, and that is retried as any 5xx. A 5xx or a 429 is
+not charged against the quota, so the READMEs say a retry costs only when it succeeds.
 
 **Response state.** The client keeps the latest response's `status`, `requestId`, `rateLimit` (`limit`, `remaining`,
 `reset` in seconds, from `RateLimit-*`) and `quota` (`limit`, `remaining`, `resetAt`, from `x-quota-*`), each null when
@@ -114,6 +116,8 @@ API sent rather than refusing the response.
 **Webhooks.** `verify` takes the raw body, the headers and one or more secrets, and returns the typed event:
 
 - read `webhook-id`, `webhook-timestamp` and `webhook-signature`, case-insensitively, and refuse a request missing one
+- `webhook-id` is the event's `id`, `evt_` and a UUID, repeated on every retry of the same event, so a receiver skips
+  duplicates by it
 - refuse a timestamp more than `tolerance` seconds (default 300) from now in either direction
 - the HMAC-SHA256 key is the base64 after `whsec_`, the signed content is `{id}.{timestamp}.{body}` over the raw bytes
 - the header holds space-separated `v1,<base64>` signatures, one per valid secret during a roll; accept a request when
