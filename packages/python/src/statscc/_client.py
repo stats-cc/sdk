@@ -1,0 +1,299 @@
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from types import TracebackType
+from typing import Self
+
+import httpx
+
+from ._response import ResponseMeta
+from ._transport import AsyncTransport, ResponseState, Settings, SyncTransport
+from ._types import NOT_GIVEN, NotGiven, Timeout
+from .resources.bans import AsyncBans, Bans
+from .resources.config import AsyncConfig, Config
+from .resources.distributions import AsyncDistributions, Distributions
+from .resources.items import AsyncItems, Items
+from .resources.leaderboards import AsyncLeaderboards, Leaderboards
+from .resources.matches import AsyncMatches, Matches
+from .resources.profiles import AsyncProfiles, Profiles
+from .resources.webhooks import AsyncWebhooks, Webhooks
+
+__all__ = [
+    "DEFAULT_BASE_URL",
+    "DEFAULT_MAX_RETRIES",
+    "DEFAULT_MAX_RETRY_DELAY",
+    "DEFAULT_TIMEOUT",
+    "AsyncStatsCC",
+    "StatsCC",
+]
+
+DEFAULT_BASE_URL = "https://api.stats.cc/siege"
+"""The production Siege API."""
+DEFAULT_TIMEOUT = 30.0
+"""Seconds each attempt may take."""
+DEFAULT_MAX_RETRIES = 2
+"""Retries of a 429 or 5xx response, a timeout or a connection failure."""
+DEFAULT_MAX_RETRY_DELAY = 60.0
+"""Longest `Retry-After` in seconds the client waits out. A longer one raises at once."""
+
+
+def _settings(
+    api_key: str | NotGiven | None,
+    base_url: str | None,
+    timeout: Timeout,
+    max_retries: int,
+    max_retry_delay: float,
+    headers: Mapping[str, str] | None,
+) -> Settings:
+    return Settings(
+        api_key=_env("STATSCC_API_KEY") if isinstance(api_key, NotGiven) else api_key,
+        base_url=base_url or _env("STATSCC_BASE_URL") or DEFAULT_BASE_URL,
+        timeout=timeout,
+        max_retries=max_retries,
+        max_retry_delay=max_retry_delay,
+        headers=dict(headers or {}),
+    )
+
+
+def _env(name: str) -> str | None:
+    value = os.environ.get(name, "").strip()
+    return value or None
+
+
+class StatsCC:
+    """The stats.cc Siege API client.
+
+    ```python
+    from statscc import StatsCC
+
+    client = StatsCC(api_key="scc_...")
+    profile = client.profiles.get_by_username("ubi", "Beaulo")
+    ```
+    """
+
+    config: Config
+    profiles: Profiles
+    matches: Matches
+    leaderboards: Leaderboards
+    distributions: Distributions
+    bans: Bans
+    items: Items
+    webhooks: Webhooks
+
+    def __init__(
+        self,
+        *,
+        api_key: str | NotGiven | None = NOT_GIVEN,
+        base_url: str | None = None,
+        timeout: Timeout = DEFAULT_TIMEOUT,
+        max_retries: int = DEFAULT_MAX_RETRIES,
+        max_retry_delay: float = DEFAULT_MAX_RETRY_DELAY,
+        headers: Mapping[str, str] | None = None,
+        http_client: httpx.Client | None = None,
+    ) -> None:
+        """Create a client.
+
+        Args:
+            api_key: The application's API key, secret or publishable. Defaults to `STATSCC_API_KEY`. Pass `None` to
+                send no key: config, leaderboards, distributions, bans, items and webhook verification need none.
+            base_url: Defaults to `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`.
+            timeout: Seconds each attempt may take before it is abandoned and retried, or an `httpx.Timeout`.
+            max_retries: Retries of a 429 or 5xx response, a timeout or a connection failure.
+            max_retry_delay: Longest `Retry-After` in seconds the client waits out. A longer one raises at once.
+            headers: Headers sent with every request.
+            http_client: An `httpx.Client` to send requests with, for proxies, transports or connection limits.
+                The client closes it only when it created it.
+        """
+        self._owns_http = http_client is None
+        self._http = http_client if http_client is not None else httpx.Client()
+        self._state = ResponseState()
+        self._init(_settings(api_key, base_url, timeout, max_retries, max_retry_delay, headers))
+
+    def _init(self, settings: Settings) -> None:
+        self._settings = settings
+        self._transport = SyncTransport(self._http, settings, self._state)
+        self.config = Config(self._transport)
+        self.profiles = Profiles(self._transport)
+        self.matches = Matches(self._transport)
+        self.leaderboards = Leaderboards(self._transport)
+        self.distributions = Distributions(self._transport)
+        self.bans = Bans(self._transport)
+        self.items = Items(self._transport)
+        self.webhooks = Webhooks(self._transport)
+
+    @property
+    def api_key(self) -> str | None:
+        """The API key the client sends, if any."""
+        return self._settings.api_key
+
+    @property
+    def base_url(self) -> str:
+        """The API address requests go to."""
+        return self._settings.base_url
+
+    @property
+    def last_response(self) -> ResponseMeta | None:
+        """The status, request id, rate-limit and quota state of the latest response, retries included.
+
+        Shared with every copy `with_options` made. With requests in flight on several threads, prefer
+        `with_response` on the resource.
+        """
+        return self._state.last
+
+    def with_options(
+        self,
+        *,
+        api_key: str | NotGiven | None = NOT_GIVEN,
+        base_url: str | None = None,
+        timeout: Timeout | None = None,
+        max_retries: int | None = None,
+        max_retry_delay: float | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Self:
+        """Return a copy of the client with some options changed, sharing its connection pool. `headers` are merged."""
+        current = self._settings
+        copy = object.__new__(type(self))
+        copy._owns_http = False
+        copy._http = self._http
+        copy._state = self._state
+        copy._init(
+            Settings(
+                api_key=current.api_key if isinstance(api_key, NotGiven) else api_key,
+                base_url=base_url or current.base_url,
+                timeout=current.timeout if timeout is None else timeout,
+                max_retries=current.max_retries if max_retries is None else max_retries,
+                max_retry_delay=current.max_retry_delay if max_retry_delay is None else max_retry_delay,
+                headers={**current.headers, **(headers or {})},
+            )
+        )
+        return copy
+
+    def close(self) -> None:
+        """Close the connection pool, when the client created it."""
+        if self._owns_http:
+            self._http.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        self.close()
+
+
+class AsyncStatsCC:
+    """The stats.cc Siege API client for asyncio, with the same resources and methods as `StatsCC`.
+
+    ```python
+    from statscc import AsyncStatsCC
+
+    async with AsyncStatsCC(api_key="scc_...") as client:
+        profile = await client.profiles.get_by_username("ubi", "Beaulo")
+    ```
+    """
+
+    config: AsyncConfig
+    profiles: AsyncProfiles
+    matches: AsyncMatches
+    leaderboards: AsyncLeaderboards
+    distributions: AsyncDistributions
+    bans: AsyncBans
+    items: AsyncItems
+    webhooks: AsyncWebhooks
+
+    def __init__(
+        self,
+        *,
+        api_key: str | NotGiven | None = NOT_GIVEN,
+        base_url: str | None = None,
+        timeout: Timeout = DEFAULT_TIMEOUT,
+        max_retries: int = DEFAULT_MAX_RETRIES,
+        max_retry_delay: float = DEFAULT_MAX_RETRY_DELAY,
+        headers: Mapping[str, str] | None = None,
+        http_client: httpx.AsyncClient | None = None,
+    ) -> None:
+        """Create a client. The options are those of `StatsCC`, with an `httpx.AsyncClient` as `http_client`."""
+        self._owns_http = http_client is None
+        self._http = http_client if http_client is not None else httpx.AsyncClient()
+        self._state = ResponseState()
+        self._init(_settings(api_key, base_url, timeout, max_retries, max_retry_delay, headers))
+
+    def _init(self, settings: Settings) -> None:
+        self._settings = settings
+        self._transport = AsyncTransport(self._http, settings, self._state)
+        self.config = AsyncConfig(self._transport)
+        self.profiles = AsyncProfiles(self._transport)
+        self.matches = AsyncMatches(self._transport)
+        self.leaderboards = AsyncLeaderboards(self._transport)
+        self.distributions = AsyncDistributions(self._transport)
+        self.bans = AsyncBans(self._transport)
+        self.items = AsyncItems(self._transport)
+        self.webhooks = AsyncWebhooks(self._transport)
+
+    @property
+    def api_key(self) -> str | None:
+        """The API key the client sends, if any."""
+        return self._settings.api_key
+
+    @property
+    def base_url(self) -> str:
+        """The API address requests go to."""
+        return self._settings.base_url
+
+    @property
+    def last_response(self) -> ResponseMeta | None:
+        """The status, request id, rate-limit and quota state of the latest response, retries included.
+
+        Shared with every copy `with_options` made. With requests in flight at once, prefer `with_response` on the
+        resource.
+        """
+        return self._state.last
+
+    def with_options(
+        self,
+        *,
+        api_key: str | NotGiven | None = NOT_GIVEN,
+        base_url: str | None = None,
+        timeout: Timeout | None = None,
+        max_retries: int | None = None,
+        max_retry_delay: float | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Self:
+        """Return a copy of the client with some options changed, sharing its connection pool. `headers` are merged."""
+        current = self._settings
+        copy = object.__new__(type(self))
+        copy._owns_http = False
+        copy._http = self._http
+        copy._state = self._state
+        copy._init(
+            Settings(
+                api_key=current.api_key if isinstance(api_key, NotGiven) else api_key,
+                base_url=base_url or current.base_url,
+                timeout=current.timeout if timeout is None else timeout,
+                max_retries=current.max_retries if max_retries is None else max_retries,
+                max_retry_delay=current.max_retry_delay if max_retry_delay is None else max_retry_delay,
+                headers={**current.headers, **(headers or {})},
+            )
+        )
+        return copy
+
+    async def close(self) -> None:
+        """Close the connection pool, when the client created it."""
+        if self._owns_http:
+            await self._http.aclose()
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        await self.close()

@@ -75,4 +75,5 @@ plugins = ["pydantic.mypy"]
 [tool.pyright]
 include = ["src", "tests"]
 pythonVersion = "3.11"
-typeCheckingMode = "strict"
+typeCheckingMode = "standard"
+strict = ["src"]

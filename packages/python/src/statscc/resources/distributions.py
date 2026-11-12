@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+from functools import cached_property
+
+from typing_extensions import Unpack
+
+from .._models import parse
+from .._resource import AsyncAPIResource, SyncAPIResource, async_with_response, with_response
+from .._types import RequestOptions
+from ..types.params import GetRankDistributionParams
+from ..types.siege import RankDistributionEntity
+
+__all__ = ["AsyncDistributions", "AsyncDistributionsWithResponse", "Distributions", "DistributionsWithResponse"]
+
+
+class Distributions(SyncAPIResource):
+    """Rank distributions. Open without a key; a request with a key needs the `leaderboards` scope."""
+
+    def get_ranks(
+        self, *, options: RequestOptions | None = None, **params: Unpack[GetRankDistributionParams]
+    ) -> RankDistributionEntity:
+        """`GET /v2/distributions/ranks`: how many ranked players hold each rank in a season."""
+        raw = self._request("GET", "/v2/distributions/ranks", query=params, options=options)
+        return parse(RankDistributionEntity, raw.data)
+
+    @cached_property
+    def with_response(self) -> DistributionsWithResponse:
+        """The same methods, returning the body together with the response's metadata."""
+        return DistributionsWithResponse(self)
+
+
+class AsyncDistributions(AsyncAPIResource):
+    """Rank distributions. Open without a key; a request with a key needs the `leaderboards` scope."""
+
+    async def get_ranks(
+        self, *, options: RequestOptions | None = None, **params: Unpack[GetRankDistributionParams]
+    ) -> RankDistributionEntity:
+        """`GET /v2/distributions/ranks`: how many ranked players hold each rank in a season."""
+        raw = await self._request("GET", "/v2/distributions/ranks", query=params, options=options)
+        return parse(RankDistributionEntity, raw.data)
+
+    @cached_property
+    def with_response(self) -> AsyncDistributionsWithResponse:
+        """The same methods, returning the body together with the response's metadata."""
+        return AsyncDistributionsWithResponse(self)
+
+
+class DistributionsWithResponse:
+    """`Distributions` methods that return an `APIResponse`."""
+
+    def __init__(self, distributions: Distributions) -> None:
+        self.get_ranks = with_response(distributions.get_ranks)
+
+
+class AsyncDistributionsWithResponse:
+    """`AsyncDistributions` methods that return an `APIResponse`."""
+
+    def __init__(self, distributions: AsyncDistributions) -> None:
+        self.get_ranks = async_with_response(distributions.get_ranks)
