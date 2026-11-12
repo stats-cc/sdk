@@ -35,7 +35,7 @@ export interface WebhookSubscriptionPage {
 
 /** Query of `webhooks.profiles.list`. */
 export interface WebhookSubscriptionListParams {
-	cursor?: string;
+	cursor?: string | undefined;
 }
 
 /** Body of `webhooks.profiles.add` and `webhooks.profiles.remove`. */

@@ -18,22 +18,22 @@ export interface ClientOptions {
 	 * The application's API key, secret or publishable. Defaults to the `STATSCC_API_KEY` environment variable where
 	 * one exists. Config, leaderboards, distributions, bans, items and webhook verification work without one.
 	 */
-	apiKey?: string | null;
+	apiKey?: string | null | undefined;
 	/** Defaults to `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`. */
-	baseURL?: string;
+	baseURL?: string | undefined;
 	/** The fetch to send requests with. Defaults to the global `fetch`. */
-	fetch?: typeof fetch;
+	fetch?: typeof fetch | undefined;
 	/** Milliseconds before a request, its retries included, is abandoned. Defaults to 30 000. */
-	timeout?: number;
+	timeout?: number | undefined;
 	/** Retries of a 429 or 5xx response, a timeout or a connection failure. Defaults to 2. */
-	maxRetries?: number;
+	maxRetries?: number | undefined;
 	/**
 	 * Longest `Retry-After` in milliseconds the client waits out before retrying. A longer one throws at once.
 	 * Defaults to 60 000.
 	 */
-	maxRetryDelay?: number;
+	maxRetryDelay?: number | undefined;
 	/** Headers sent with every request. */
-	headers?: Record<string, string>;
+	headers?: Record<string, string> | undefined;
 }
 
 /**

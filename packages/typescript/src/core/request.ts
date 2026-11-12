@@ -7,13 +7,13 @@ import { VERSION } from "../version.js";
 /** Options any single request takes, overriding the client's. */
 export interface RequestOptions {
 	/** Milliseconds before the request, each retry included, is abandoned. */
-	timeout?: number;
+	timeout?: number | undefined;
 	/** Aborts the request, its retries included. */
-	signal?: AbortSignal;
+	signal?: AbortSignal | undefined;
 	/** Extra headers for this request. */
-	headers?: Record<string, string>;
+	headers?: Record<string, string> | undefined;
 	/** Retries of a 429 or 5xx response, a timeout or a connection failure. */
-	maxRetries?: number;
+	maxRetries?: number | undefined;
 }
 
 /** One API call, as a resource describes it. */

@@ -6,7 +6,7 @@ import type { ResponseOf } from "./types.js";
 /** Options of the config routes. */
 export interface ConfigParams {
 	/** Language for the `display` strings, as a Ubisoft locale code such as `fr`. Falls back to English. */
-	locale?: string;
+	locale?: string | undefined;
 }
 
 /** Game concepts every other response refers to by slug: seasons, ranks, operators, maps, modes, platforms. */

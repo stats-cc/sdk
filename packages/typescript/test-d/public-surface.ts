@@ -40,6 +40,8 @@ const options: ClientOptions = {
 const client = new StatsCC(options);
 export const fromEnvironment = new StatsCC();
 export const keyless = new StatsCC({ apiKey: null });
+declare const maybeKey: string | undefined;
+export const fromMaybe = new StatsCC({ apiKey: maybeKey, timeout: undefined });
 
 const perRequest: RequestOptions = { timeout: 5_000, signal: new AbortController().signal, headers: {}, maxRetries: 0 };
 

@@ -11,7 +11,7 @@ export interface Paginator<TParams, TPage, TItem> {
 /** Options for collecting items across pages. */
 export interface ToArrayOptions {
 	/** Stop once this many items are collected. Defaults to every item. */
-	maxItems?: number;
+	maxItems?: number | undefined;
 }
 
 /**

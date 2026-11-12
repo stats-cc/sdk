@@ -19,9 +19,9 @@ export interface VerifyWebhookParams {
 	 */
 	secret: string | readonly string[];
 	/** Seconds the `webhook-timestamp` may differ from now in either direction. Defaults to 300. */
-	tolerance?: number;
+	tolerance?: number | undefined;
 	/** The current time in milliseconds, for tests. Defaults to `Date.now()`. */
-	now?: number;
+	now?: number | undefined;
 }
 
 /**
