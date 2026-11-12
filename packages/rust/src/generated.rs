@@ -2453,11 +2453,7 @@ pub struct ValidationIssue {
     ///Where the rejected value sits, starting with `path`, `query` or `body`
     pub path: ::std::vec::Vec<PathSegment>,
 }
-/**The `kind` of a validation issue, serialized as its snake_case token
-
-A custom validator emits one with [`into_garde_error`](ValidationKind::into_garde_error), and
-[`from_token`](ValidationKind::from_token) maps it back. No exhaustive match covers
-`from_token`, so a new kind needs its arm added there by hand*/
+///Why a parameter or body field failed validation
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum ValidationKind {
     InvalidType,
