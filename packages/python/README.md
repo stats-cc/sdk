@@ -4,13 +4,15 @@ The Python SDK for the [stats.cc](https://stats.cc) Rainbow Six Siege API: a syn
 same surface, typed models generated from the API's OpenAPI document, typed errors, automatic retries, pagination and
 webhook verification.
 
-Nothing is published yet. Until it is, install from a checkout with `pip install ./packages/python`.
+## Install
+
+Not published yet. Once it is:
 
 ```sh
 pip install statscc
 ```
 
-Python 3.11 or newer. The client runs on [httpx](https://www.python-httpx.org) and returns
+Until then, install from a checkout with `pip install ./packages/python`. Python 3.11 or newer. The client runs on [httpx](https://www.python-httpx.org) and returns
 [pydantic](https://docs.pydantic.dev) models.
 
 ## Quickstart
@@ -105,6 +107,9 @@ timeline = client.bans.get_timeline(interval="day")
 client.profiles.request_update("f67508fb-fd32-414e-8c8c-e1dff7b2eb92")
 ```
 
+A list parameter, such as `tags`, is sent once per item, so `tags=["Y8S3,Y8S4", "rarity_legendary"]` asks for legendary
+items from either season.
+
 Responses are pydantic models from `statscc.types`, such as `FullProfileEntity` and `MatchDetailsEntity`. Slugs in
 them resolve against `client.config.get()`. A field the API adds before the SDK knows it lands in the model's
 `model_extra`, and a value outside the document, such as a new enum member, is kept as sent rather than refused.
@@ -128,20 +133,21 @@ still to come.
 Every error the SDK raises is a `StatsCCError`. A response outside 2xx raises an `APIError` carrying `status`, `kind`,
 `message`, `request_id`, `headers`, `body`, `rate_limit` and `quota`, as the most specific subclass:
 
-| Class                   | Status and kind                         |
-| ----------------------- | --------------------------------------- |
-| `BadRequestError`       | 400                                     |
-| `ValidationError`       | 400 `validation_failure`, with `issues` |
-| `AuthenticationError`   | 401                                     |
-| `PermissionDeniedError` | 403                                     |
-| `MissingScopeError`     | 403 `missing_scope`                     |
-| `NotFoundError`         | 404                                     |
-| `ConflictError`         | 409                                     |
-| `RateLimitError`        | 429 `rate_limited`, with `retry_after`  |
-| `QuotaExceededError`    | 429 `quota_exceeded`                    |
-| `InternalServerError`   | 5xx                                     |
+| Class                   | Status and kind                           |
+| ----------------------- | ----------------------------------------- |
+| `BadRequestError`       | 400                                       |
+| `ValidationError`       | 400 `validation_failure`, with `issues`   |
+| `AuthenticationError`   | 401                                       |
+| `PermissionDeniedError` | 403                                       |
+| `MissingScopeError`     | 403 `missing_scope`                       |
+| `NotFoundError`         | 404, such as `unknown_webhook`            |
+| `ConflictError`         | 409, such as `subscription_limit_reached` |
+| `RateLimitError`        | 429 `rate_limited`, with `retry_after`    |
+| `QuotaExceededError`    | 429 `quota_exceeded`, with `retry_after`  |
+| `InternalServerError`   | 5xx                                       |
 
-A request that gets no response raises `APIConnectionError`, or `APITimeoutError`, its subclass, when it timed out.
+Any other status, such as `413 payload_too_large`, raises a plain `APIError`. A request that gets no response raises
+`APIConnectionError`, or `APITimeoutError`, its subclass, when it timed out.
 
 ```python
 import statscc
@@ -151,7 +157,7 @@ try:
 except statscc.NotFoundError as error:
     print("no such profile", error.kind)
 except statscc.QuotaExceededError as error:
-    print("quota spent until", error.quota.reset_at if error.quota else "the window resets")
+    print("quota spent, resets in", error.retry_after, "seconds")
 except statscc.MissingScopeError:
     print("the key needs the profiles scope")
 except statscc.APIError as error:
@@ -165,14 +171,14 @@ Quote `request_id` in a support request.
 The client retries a `429 rate_limited`, any 5xx, a timeout and a connection failure, up to `max_retries` times. It
 waits the `Retry-After` the API sent, as seconds or an HTTP date, and otherwise backs off 0.5 s, 1 s, 2 s and so on up
 to 8 s, jittered down by up to a quarter. A `Retry-After` longer than `max_retry_delay` raises at once. A
-`429 quota_exceeded` is never retried, since it lasts until the quota resets.
+`429 quota_exceeded` is never retried, since it lasts until the quota resets, `error.retry_after` seconds from now.
 
 ```python
 client = StatsCC(max_retries=5, max_retry_delay=120.0)
 client.matches.get(match_id, options={"max_retries": 0})
 ```
 
-## Rate limit and quota
+## Rate limits and quota
 
 `client.last_response` holds the latest response's `status`, `request_id`, `rate_limit` (`limit`, `remaining`,
 `reset` in seconds) and `quota` (`limit`, `remaining`, `reset_at`), each `None` when the response did not carry it:
@@ -219,12 +225,15 @@ async for item in client.items.search(name="black ice"):
 ```
 
 Items and leaderboards advance `page` until `pagination.total_pages`. Match history passes the last match's id as
-`before` and stops at a page shorter than `limit` (20 by default). Webhook subscriptions follow `next_cursor`.
+`before` and stops at a page shorter than `limit` (20 by default). Webhook subscriptions follow `next_cursor` until it
+is `None`, sending no `cursor` for the first page.
 
 ## Webhooks
 
+### Verifying requests
+
 `verify` checks a webhook request's Standard Webhooks signature and returns the typed event, `MatchCompletedEvent` or
-`ProfileUpdatedEvent`. Pass the raw body as received, before any JSON parsing, the request headers, and the endpoint's
+`ProfileUpdatedEvent`, or `UnknownWebhookEvent` for a type this version does not know yet. Pass the raw body as received, before any JSON parsing, the request headers, and the endpoint's
 signing secret. It needs no API key and makes no request.
 
 ```python
@@ -247,7 +256,9 @@ async def receive(request: Request) -> None:
         for player in event.data.profiles:
             print(player.profile_id, player.result, player.kills, player.deaths)
     elif isinstance(event, statscc.ProfileUpdatedEvent):
-        print(event.data.username, event.data.level)
+        print(event.data.username, event.data.level)  # level is None while the game has reported none
+    else:
+        print("an event this version does not know", event.type)
 ```
 
 The same function stands alone as `statscc.verify_webhook`, and takes any headers object with `items()`, such as
@@ -259,9 +270,14 @@ signature matches. While rolling a secret, pass both, and a request verifies whe
 event = statscc.verify_webhook(body, headers, ["whsec_new...", "whsec_old..."], tolerance=600)
 ```
 
-`verify_signature` runs the same checks without parsing the body, and returns the body as bytes.
+`verify_signature` runs the same checks without parsing the body, and returns the body as bytes. Answer with a 2xx
+quickly and do slow work afterwards: a request that fails or takes longer than 10 s is retried with the same `event.id`,
+so use it to skip duplicates.
 
-Subscribe profiles to an endpoint with a secret key that has the `webhooks` scope:
+### Subscribing profiles
+
+An endpoint receives events for the profiles subscribed to it. Subscribe players as your bot meets them, with a secret
+key holding the `webhooks` scope:
 
 ```python
 for endpoint in client.webhooks.list():
@@ -276,13 +292,15 @@ for subscription in client.webhooks.profiles.list(endpoint_id):
 client.webhooks.profiles.remove(endpoint_id, profile_ids=[profile_id])
 ```
 
-`profiles.add` raises `ConflictError` with kind `subscription_limit_reached`, adding none, when the plan's cap would be
-passed.
+`add` and `remove` take 1 to 100 ids a call. `add` raises `ConflictError` with kind `subscription_limit_reached`,
+adding none, when the application's cap would be passed. An endpoint the application does not own raises
+`NotFoundError` with kind `unknown_webhook`.
 
 ## Types
 
-`statscc.types` holds a model per schema of the OpenAPI document, a `TypedDict` per operation's parameters, and the
-webhook types. The package ships `py.typed`, and passes mypy and pyright in strict mode.
+`statscc.types` holds a model per schema of the OpenAPI document, under its OpenAPI name such as `WebhookEntity`, a
+`TypedDict` per operation's parameters, and the webhook event types. A field the document lists values for is typed as
+that `Literal`, so a `match` over it can be exhaustive, and a value the API adds later is kept as the string it sent. The package ships `py.typed`, and passes mypy and pyright in strict mode.
 
 ## Development
 
@@ -294,9 +312,9 @@ uv run mypy && uv run pyright
 uv run pytest
 ```
 
-`siege.py` and `params.py` are generated and never edited by hand: CI fails when they are stale. The webhook
-subscription routes and event bodies are not in the document yet, so `statscc/types/webhooks.py` writes them by hand
-from the developer platform spec until it carries them.
+`siege.py` and `params.py` are generated and never edited by hand: CI fails when they are stale. The document
+describes the API's routes, not the requests stats.cc sends, so `statscc/types/webhooks.py` writes the webhook event
+bodies by hand from the developer platform spec.
 
 ## License
 
