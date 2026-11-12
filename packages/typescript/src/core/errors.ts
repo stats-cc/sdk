@@ -35,6 +35,7 @@ export type ErrorKind =
 	| "unknown_region"
 	| "unknown_route"
 	| "unknown_season"
+	| "unknown_webhook"
 	| "validation_failure"
 	| (string & {});
 
@@ -150,12 +151,12 @@ export class MissingScopeError extends PermissionDeniedError {
 	override readonly name: string = "MissingScopeError";
 }
 
-/** 404: the profile, match, item, webhook or slug does not exist. `kind` says which. */
+/** 404: the profile, match, item, slug or webhook endpoint does not exist, such as `unknown_webhook`. `kind` says which. */
 export class NotFoundError extends APIError {
 	override readonly name: string = "NotFoundError";
 }
 
-/** 409: the request conflicts with current state, such as `profile_update_too_soon`. */
+/** 409: the request conflicts with current state: `profile_update_too_soon` or `subscription_limit_reached`. */
 export class ConflictError extends APIError {
 	override readonly name: string = "ConflictError";
 }
@@ -172,9 +173,19 @@ export class RateLimitError extends APIError {
 	}
 }
 
-/** 429 `quota_exceeded`: the daily or monthly quota is spent. Never retried, since it lasts until `quota.resetAt`. */
+/**
+ * 429 `quota_exceeded`: the daily or monthly quota is spent. Never retried, since it lasts until the window resets,
+ * `retryAfter` seconds from now.
+ */
 export class QuotaExceededError extends APIError {
 	override readonly name: string = "QuotaExceededError";
+	/** Seconds until the quota window resets, from `Retry-After`. */
+	readonly retryAfter: number | null;
+
+	constructor(message: string, kind: ErrorKind, init: APIErrorInit) {
+		super(message, kind, init);
+		this.retryAfter = parseRetryAfterSeconds(init.headers);
+	}
 }
 
 /** 5xx: the API failed or shed the request. Thrown once retries run out. */

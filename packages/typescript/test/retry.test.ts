@@ -54,7 +54,7 @@ describe("retries", () => {
 	});
 
 	it("never retries quota_exceeded", async () => {
-		const { client: c, requests } = client([apiError(429, "quota_exceeded", { "retry-after": "0" }), json({})]);
+		const { client: c, requests } = client([apiError(429, "quota_exceeded", { "retry-after": "1" }), json({})]);
 		await expect(c.config.get()).rejects.toBeInstanceOf(QuotaExceededError);
 		expect(requests).toHaveLength(1);
 	});

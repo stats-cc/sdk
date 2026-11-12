@@ -51,6 +51,17 @@ describe("errors", () => {
 		expect(quota).not.toBeInstanceOf(RateLimitError);
 	});
 
+	it("reads Retry-After on quota exceeded", async () => {
+		const quota = await failWith(apiError(429, "quota_exceeded", { "retry-after": "3600" }));
+		expect((quota as QuotaExceededError).retryAfter).toBe(3600);
+	});
+
+	it("maps an unknown webhook endpoint to NotFoundError", async () => {
+		const error = await failWith(apiError(404, "unknown_webhook"));
+		expect(error).toBeInstanceOf(NotFoundError);
+		expect((error as NotFoundError).kind).toBe("unknown_webhook");
+	});
+
 	it("carries validation issues", async () => {
 		const issues = [
 			{ kind: "too_large", message: "Value must be less than or equal to 100", path: ["query", "limit"] },
