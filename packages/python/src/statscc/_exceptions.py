@@ -113,11 +113,11 @@ class MissingScopeError(PermissionDeniedError):
 
 
 class NotFoundError(APIError):
-    """404: the profile, match, item, webhook or slug does not exist. `kind` says which."""
+    """404: the profile, match, item, slug or webhook endpoint does not exist, such as `unknown_webhook`."""
 
 
 class ConflictError(APIError):
-    """409: the request conflicts with current state, such as `profile_update_too_soon`."""
+    """409: the request conflicts with current state: `profile_update_too_soon` or `subscription_limit_reached`."""
 
 
 class RateLimitError(APIError):
@@ -132,7 +132,14 @@ class RateLimitError(APIError):
 
 
 class QuotaExceededError(APIError):
-    """429 `quota_exceeded`: the daily or monthly quota is spent. Never retried, as it lasts until `quota.reset_at`."""
+    """429 `quota_exceeded`: the daily or monthly quota is spent. Never retried, as it lasts until the window resets."""
+
+    retry_after: float | None
+    """Seconds until the quota window resets, from `Retry-After`."""
+
+    def __init__(self, message: str, **kwargs: Any) -> None:
+        super().__init__(message, **kwargs)
+        self.retry_after = parse_retry_after(self.headers)
 
 
 class InternalServerError(APIError):

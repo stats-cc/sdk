@@ -47,7 +47,7 @@ def test_honors_a_per_request_max_retries() -> None:
 
 
 def test_never_retries_quota_exceeded() -> None:
-    api = MockAPI([api_error(429, "quota_exceeded", {"retry-after": "0"}), json_response({})])
+    api = MockAPI([api_error(429, "quota_exceeded", {"retry-after": "1"}), json_response({})])
     with pytest.raises(QuotaExceededError):
         api.client().config.get()
     assert len(api.requests) == 1
@@ -143,7 +143,7 @@ async def test_async_retries_and_waits_retry_after() -> None:
 
 
 async def test_async_never_retries_quota_exceeded() -> None:
-    api = MockAPI([api_error(429, "quota_exceeded", {"retry-after": "0"}), json_response({})])
+    api = MockAPI([api_error(429, "quota_exceeded", {"retry-after": "1"}), json_response({})])
     with pytest.raises(QuotaExceededError):
         await api.async_client().config.get()
     assert len(api.requests) == 1

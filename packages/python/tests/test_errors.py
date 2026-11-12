@@ -30,6 +30,7 @@ from .helpers import MockAPI, api_error
         (403, "ip_not_allowed", PermissionDeniedError),
         (403, "missing_scope", MissingScopeError),
         (404, "unknown_profile", NotFoundError),
+        (404, "unknown_webhook", NotFoundError),
         (409, "profile_update_too_soon", ConflictError),
         (413, "payload_too_large", APIError),
         (429, "rate_limited", RateLimitError),
@@ -107,4 +108,5 @@ def test_quota_exceeded_error_carries_the_quota() -> None:
         MockAPI([api_error(429, "quota_exceeded", headers)]).client().config.get()
     assert caught.value.quota is not None
     assert caught.value.quota.remaining == 0
+    assert caught.value.retry_after == 60
     assert "QuotaExceededError(status=429, kind='quota_exceeded'" in repr(caught.value)
