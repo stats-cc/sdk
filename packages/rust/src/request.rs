@@ -417,7 +417,7 @@ mod tests {
 	#[test]
 	fn encodes_path_segments() {
 		let base = url::Url::parse("https://api.stats.cc/siege").unwrap();
-		let spec = Spec::get(["v2", "profiles", "ubi", "Some Name/1"]);
-		assert_eq!(build_url(&base, &spec).as_str(), "https://api.stats.cc/siege/v2/profiles/ubi/Some%20Name%2F1");
+		let spec = Spec::get(["v2", "profiles", "pc", "Some Name/1"]);
+		assert_eq!(build_url(&base, &spec).as_str(), "https://api.stats.cc/siege/v2/profiles/pc/Some%20Name%2F1");
 	}
 }

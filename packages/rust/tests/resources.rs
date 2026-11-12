@@ -73,8 +73,8 @@ fn document_cases() -> Vec<Case> {
 		case(
 			"get_profile_by_username",
 			"GET",
-			"/v2/profiles/ubi/Some%20Name%2F1",
-			call!(|c| c.profiles().get_by_username("ubi", "Some Name/1")),
+			"/v2/profiles/pc/Some%20Name%2F1",
+			call!(|c| c.profiles().get_by_username("pc", "Some Name/1")),
 		),
 		case(
 			"get_profile_by_vanity",
@@ -88,13 +88,13 @@ fn document_cases() -> Vec<Case> {
 			"/v2/profiles/search",
 			call!(|c| c.profiles().search(SearchProfilesQuery {
 				username: "beaulo".into(),
-				platform: "ubi".into(),
+				platform: "pc".into(),
 				include_aliases: None,
 				force: None,
 				limit: Some(5),
 			})),
 		)
-		.query(&[("username", "beaulo"), ("platform", "ubi"), ("limit", "5")]),
+		.query(&[("username", "beaulo"), ("platform", "pc"), ("limit", "5")]),
 		case(
 			"batch_profiles",
 			"POST",

@@ -28,7 +28,8 @@ impl<'a> Config<'a> {
 		Request::new(self.client, Ok(Spec::get(["v2", "config"])))
 	}
 
-	/// `GET /v2/config/objects`: the config's object lists, such as operators, weapons and gadgets.
+	/// `GET /v2/config/objects`: every weapon and gadget, keyed by game id. Needs no key and is rate limited; a key it
+	/// may not take, such as a revoked application's, returns [`Error::PermissionDenied`](crate::Error::PermissionDenied).
 	pub fn objects(&self) -> Request<ConfigObjectsEntity, ConfigParams> {
 		Request::new(self.client, Ok(Spec::get(["v2", "config", "objects"])))
 	}

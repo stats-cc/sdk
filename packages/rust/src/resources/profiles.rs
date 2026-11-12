@@ -41,11 +41,12 @@ impl<'a> Profiles<'a> {
 		self.get_path(profile_id, &[])
 	}
 
-	/// `GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform.
+	/// `GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform, a slug
+	/// from `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`.
 	///
 	/// ```no_run
 	/// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
-	/// let profile = statscc.profiles().get_by_username("ubi", "Beaulo").await?;
+	/// let profile = statscc.profiles().get_by_username("pc", "Beaulo").await?;
 	/// # Ok(())
 	/// # }
 	/// ```
@@ -70,7 +71,7 @@ impl<'a> Profiles<'a> {
 	///
 	/// let query = SearchProfilesQuery {
 	///     username: "beaulo".into(),
-	///     platform: "ubi".into(),
+	///     platform: "pc".into(),
 	///     include_aliases: None,
 	///     force: None,
 	///     limit: Some(5),

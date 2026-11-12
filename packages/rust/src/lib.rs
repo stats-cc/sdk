@@ -10,7 +10,7 @@
 //! // Reads STATSCC_API_KEY and STATSCC_BASE_URL from the environment.
 //! let statscc = StatsCC::new()?;
 //!
-//! let profile = statscc.profiles().get_by_username("ubi", "Beaulo").await?;
+//! let profile = statscc.profiles().get_by_username("pc", "Beaulo").await?;
 //! println!("{} is level {}", profile.username, profile.level);
 //! # Ok(())
 //! # }

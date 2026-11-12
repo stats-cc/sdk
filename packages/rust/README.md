@@ -26,7 +26,7 @@ async fn main() -> statscc::Result<()> {
 	// Reads STATSCC_API_KEY from the environment
 	let statscc = StatsCC::new()?;
 
-	let profile = statscc.profiles().get_by_username("ubi", "Beaulo").await?;
+	let profile = statscc.profiles().get_by_username("pc", "Beaulo").await?;
 	println!("{} is level {}", profile.username, profile.level);
 
 	let query = GetProfileMatchesQuery { playlist: Some("ranked".into()), limit: Some(5), ..Default::default() };
@@ -104,7 +104,8 @@ next argument, and an optional one goes through `.params(...)`. Query structs ar
 A `Vec` query field, such as `SearchItemsQuery::tags`, is sent once per item, so
 `tags: vec!["Y8S3,Y8S4".into(), "rarity_legendary".into()]` asks for legendary items from either season.
 
-Config needs no key and never counts. Leaderboards, distributions, bans and items are open without a key, and a request
+Config needs no key and never counts. `config().objects()` is rate limited, and a key it may not take, such as a
+revoked application's or one used outside its allowed addresses, returns `Error::PermissionDenied`. Leaderboards, distributions, bans and items are open without a key, and a request
 that sends one needs the listed scope and counts against the quota. Webhook subscriptions need a secret key.
 
 ## Per-request options
@@ -160,7 +161,7 @@ match statscc.profiles().get(id).await {
 | `Conflict`            | 409, such as `profile_update_too_soon` or `subscription_limit_reached`      |
 | `RateLimit`           | 429 `rate_limited`, with `retry_after`, once retries run out                |
 | `QuotaExceeded`       | 429 `quota_exceeded`, with `retry_after` until the window resets            |
-| `InternalServer`      | 5xx, once retries run out                                                   |
+| `InternalServer`      | 5xx, such as `503 timeout`, once retries run out                            |
 | `Api`                 | any other status                                                            |
 | `Connection`          | no response, such as a DNS failure                                          |
 | `Timeout`             | an attempt ran past its `timeout`, once retries run out                     |
@@ -178,6 +179,10 @@ client waits as long as `Retry-After` asks, or backs off from 0.5 s to 8 s with 
 `Retry-After` longer than `max_retry_delay` returns the error at once instead of waiting.
 
 `429 quota_exceeded` is never retried: the quota lasts until its window resets, `error.retry_after` from now.
+
+The API answers `503 timeout` to a request it could not finish in 10 seconds, well inside the client's `timeout`, and
+the client retries it like any 5xx. A request answered with a 5xx or a 429 is not charged against the quota, so a
+retry costs only when it succeeds.
 
 ## Rate limits and quota
 
@@ -268,7 +273,8 @@ async fn handle(headers: HeaderMap, body: Bytes) -> StatusCode {
 `http::HeaderMap` (axum, actix-web, hyper, reqwest), a `HashMap`, a `BTreeMap` or a
 slice of pairs, read case-insensitively. Requests older or newer than 5 minutes are refused; `.tolerance(Duration)`
 changes that. Answer with a 2xx quickly and do slow work afterwards: a request that fails or takes longer than 10 s is
-retried, with the same `event.id`, so use it to skip duplicates.
+retried, with the same `event.id`, so use it to skip duplicates. It is `evt_` and a UUID, and the `webhook-id` header
+carries the same value.
 
 **Rolling a secret.** For 24 hours after a roll, each request carries one signature per valid secret, so a receiver
 holding either secret keeps verifying. To switch over without a gap, pass both:
