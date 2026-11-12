@@ -80,7 +80,7 @@ pub struct ProfileGet {
 	/// Profile id, or a username with --platform, or a vanity name with --vanity
 	pub profile: String,
 
-	/// Look the profile up by username on this platform, such as `ubi`, `psn` or `xbl`
+	/// Look the profile up by username on this platform, `pc`, `xbox` or `playstation`
 	#[arg(long, conflicts_with = "vanity")]
 	pub platform: Option<String>,
 
@@ -94,8 +94,8 @@ pub struct ProfileSearch {
 	/// Username or past alias
 	pub username: String,
 
-	/// Platform to search, such as `ubi`, `psn` or `xbl`
-	#[arg(long, default_value = "ubi")]
+	/// Platform to search, `pc`, `xbox` or `playstation`
+	#[arg(long, default_value = "pc")]
 	pub platform: String,
 
 	/// Results to return
@@ -262,15 +262,15 @@ mod tests {
 
 	#[test]
 	fn parses_a_profile_lookup_by_username() {
-		let cli = parse(&["profiles", "get", "Beaulo", "--platform", "ubi", "--json"]).unwrap();
+		let cli = parse(&["profiles", "get", "Beaulo", "--platform", "pc", "--json"]).unwrap();
 		assert!(cli.global.json);
 		let Command::Profiles(Profiles::Get(get)) = cli.command else { panic!() };
-		assert_eq!((get.profile.as_str(), get.platform.as_deref(), get.vanity), ("Beaulo", Some("ubi"), false));
+		assert_eq!((get.profile.as_str(), get.platform.as_deref(), get.vanity), ("Beaulo", Some("pc"), false));
 	}
 
 	#[test]
 	fn refuses_platform_and_vanity_together() {
-		assert!(parse(&["profiles", "get", "x", "--platform", "ubi", "--vanity"]).is_err());
+		assert!(parse(&["profiles", "get", "x", "--platform", "pc", "--vanity"]).is_err());
 	}
 
 	#[test]

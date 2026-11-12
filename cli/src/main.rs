@@ -57,6 +57,9 @@ fn report(error: &anyhow::Error) {
 		Error::NotFound(details) if details.kind == "unknown_webhook" => {
 			Some("run `stats webhooks list` for your application's endpoint ids")
 		}
+		Error::InternalServer(details) if details.kind == "timeout" => {
+			Some("the API gave up after 10 s and did not charge the request; try again")
+		}
 		Error::Connection(_) | Error::Timeout(_) => Some("check your connection, or try again"),
 		_ => None,
 	};

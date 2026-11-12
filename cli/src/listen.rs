@@ -100,7 +100,7 @@ mod tests {
 	use super::*;
 
 	const SECRET: &str = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
-	const BODY: &str = r#"{"id":"evt_1","type":"profile.updated","created_at":"2026-11-12T20:14:03Z","data":{"profile_id":"p1","username":"Beaulo","platform":"ubi","level":312,"ranks":[],"updated_at":"2026-11-12T20:14:00Z"}}"#;
+	const BODY: &str = r#"{"id":"evt_1","type":"profile.updated","created_at":"2026-11-12T20:14:03Z","data":{"profile_id":"p1","username":"Beaulo","platform":"pc","level":312,"ranks":[],"updated_at":"2026-11-12T20:14:00Z"}}"#;
 
 	fn signature(timestamp: u64, body: &str) -> String {
 		let key = STANDARD.decode(SECRET.trim_start_matches("whsec_")).unwrap();
@@ -168,7 +168,7 @@ mod tests {
 		assert_eq!(response.status(), 204);
 		let printed = out.text();
 		assert!(printed.contains("profile.updated  evt_1"), "{printed}");
-		assert!(printed.contains("Beaulo (ubi, p1)"), "{printed}");
+		assert!(printed.contains("Beaulo (pc, p1)"), "{printed}");
 		assert_eq!(err.text(), "");
 	}
 

@@ -13,7 +13,7 @@ const WEBHOOK: &str = "0193a1f2-0000-7000-8000-000000000001";
 
 fn profile() -> Value {
 	json!({
-		"id": PROFILE, "user_id": PROFILE, "username": "Beaulo", "platform": "ubi", "level": 312, "hs": 61.5,
+		"id": PROFILE, "user_id": PROFILE, "username": "Beaulo", "platform": "pc", "level": 312, "hs": 61.5,
 		"bans": [], "external_bans": [], "entitlements": [], "fetched_at": "2026-11-12T20:00:00Z",
 		"legend_season_records": {}, "platform_profiles": [], "season_datacenter_records": {}, "season_mode_records": {},
 		"ranked_season_records": {
@@ -44,16 +44,16 @@ async fn run(mut command: Command) -> assert_cmd::assert::Assert {
 async fn gets_a_profile_by_username_with_the_key_from_the_environment() {
 	let server = MockServer::start().await;
 	Mock::given(method("GET"))
-		.and(path("/v2/profiles/ubi/Beaulo"))
+		.and(path("/v2/profiles/pc/Beaulo"))
 		.and(header("x-api-key", "scc_test"))
 		.respond_with(ResponseTemplate::new(200).set_body_json(profile()))
 		.mount(&server)
 		.await;
 
 	let mut command = stats(&server);
-	command.args(["profiles", "get", "Beaulo", "--platform", "ubi"]);
+	command.args(["profiles", "get", "Beaulo", "--platform", "pc"]);
 	run(command).await.success().stdout(format!(
-		"Beaulo (ubi)\n  id         {PROFILE}\n  level      312\n  headshots  61.5%\n\n\
+		"Beaulo (pc)\n  id         {PROFILE}\n  level      312\n  headshots  61.5%\n\n\
 			 Ranked, y10s4\n  rank  champion (5120 RP)\n  peak  champion (5300 RP)\n"
 	));
 }

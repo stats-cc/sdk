@@ -31,9 +31,9 @@ Config, leaderboards and items work without a key.
 
 ```sh
 stats profiles get f67508fb-fd32-414e-8c8c-e1dff7b2eb92
-stats profiles get Beaulo --platform ubi
+stats profiles get Beaulo --platform pc
 stats profiles get beaulo --vanity
-stats profiles search beaulo --platform ubi --limit 5
+stats profiles search beaulo --platform pc --limit 5
 stats profiles matches f67508fb-fd32-414e-8c8c-e1dff7b2eb92 --playlist ranked --limit 50
 stats profiles update f67508fb-fd32-414e-8c8c-e1dff7b2eb92
 
@@ -48,8 +48,8 @@ stats items get 12345
 ```
 
 ```
-$ stats profiles get Beaulo --platform ubi
-Beaulo (ubi)
+$ stats profiles get Beaulo --platform pc
+Beaulo (pc)
   id         f67508fb-fd32-414e-8c8c-e1dff7b2eb92
   level      312
   headshots  61.5%
@@ -62,7 +62,7 @@ Ranked, y10s4
 Every command prints a summary for people. Add `--json` for the API's JSON, to pipe into `jq` or a script:
 
 ```sh
-stats profiles get Beaulo --platform ubi --json | jq .level
+stats profiles get Beaulo --platform pc --json | jq .level
 ```
 
 Lists page through the API for you up to `--limit`, and each page counts against your quota. When a response carries
