@@ -75,7 +75,10 @@ class Profiles(SyncAPIResource):
         options: RequestOptions | None = None,
         **params: Unpack[GetProfileByUsernameParams],
     ) -> FullProfileEntity:
-        """`GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform."""
+        """`GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform.
+
+        `platform` is a slug from `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`.
+        """
         path = f"/v2/profiles/{segment(platform)}/{segment(username)}"
         raw = self._request("GET", path, query=params, options=options)
         return parse(FullProfileEntity, raw.data)
@@ -192,7 +195,10 @@ class AsyncProfiles(AsyncAPIResource):
         options: RequestOptions | None = None,
         **params: Unpack[GetProfileByUsernameParams],
     ) -> FullProfileEntity:
-        """`GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform."""
+        """`GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform.
+
+        `platform` is a slug from `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`.
+        """
         path = f"/v2/profiles/{segment(platform)}/{segment(username)}"
         raw = await self._request("GET", path, query=params, options=options)
         return parse(FullProfileEntity, raw.data)

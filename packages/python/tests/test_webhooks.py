@@ -58,7 +58,7 @@ PROFILE_EVENT = {
     "data": {
         "profile_id": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
         "username": "Beaulo",
-        "platform": "ubi",
+        "platform": "pc",
         "level": 312,
         "ranks": [{"playlist": "ranked", "rank": "champion", "rank_points": 5200}],
         "updated_at": "2026-11-12T20:14:00Z",

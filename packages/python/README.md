@@ -22,7 +22,7 @@ from statscc import StatsCC
 
 client = StatsCC()  # reads STATSCC_API_KEY
 
-profile = client.profiles.get_by_username("ubi", "Beaulo")
+profile = client.profiles.get_by_username("pc", "Beaulo")
 print(profile.username, profile.level)
 
 for match in client.profiles.list_matches(profile.id, season="system-override"):
@@ -39,7 +39,7 @@ from statscc import AsyncStatsCC
 
 async def main() -> None:
     async with AsyncStatsCC() as client:
-        profile = await client.profiles.get_by_username("ubi", "Beaulo")
+        profile = await client.profiles.get_by_username("pc", "Beaulo")
         async for match in client.profiles.list_matches(profile.id):
             print(match.id)
 
@@ -101,11 +101,14 @@ keyword arguments with the API's own `snake_case` names, typed from the OpenAPI 
 
 ```python
 profiles = client.profiles.batch(profile_ids=["f67508fb-fd32-414e-8c8c-e1dff7b2eb92"])
-results = client.profiles.search(username="beaulo", platform="ubi", limit=5)
+results = client.profiles.search(username="beaulo", platform="pc", limit=5)
 config = client.config.get(locale="fr")
 timeline = client.bans.get_timeline(interval="day")
 client.profiles.request_update("f67508fb-fd32-414e-8c8c-e1dff7b2eb92")
 ```
+
+Config, leaderboards, distributions, bans and items answer without a key. `config.objects` is rate limited, and a key
+it may not take, such as a revoked application's, raises `PermissionDeniedError`.
 
 A list parameter, such as `tags`, is sent once per item, so `tags=["Y8S3,Y8S4", "rarity_legendary"]` asks for legendary
 items from either season.
@@ -144,7 +147,7 @@ Every error the SDK raises is a `StatsCCError`. A response outside 2xx raises an
 | `ConflictError`         | 409, such as `subscription_limit_reached` |
 | `RateLimitError`        | 429 `rate_limited`, with `retry_after`    |
 | `QuotaExceededError`    | 429 `quota_exceeded`, with `retry_after`  |
-| `InternalServerError`   | 5xx                                       |
+| `InternalServerError`   | 5xx, such as `503 timeout`                |
 
 Any other status, such as `413 payload_too_large`, raises a plain `APIError`. A request that gets no response raises
 `APIConnectionError`, or `APITimeoutError`, its subclass, when it timed out.
@@ -172,6 +175,10 @@ The client retries a `429 rate_limited`, any 5xx, a timeout and a connection fai
 waits the `Retry-After` the API sent, as seconds or an HTTP date, and otherwise backs off 0.5 s, 1 s, 2 s and so on up
 to 8 s, jittered down by up to a quarter. A `Retry-After` longer than `max_retry_delay` raises at once. A
 `429 quota_exceeded` is never retried, since it lasts until the quota resets, `error.retry_after` seconds from now.
+
+The API answers `503 timeout` to a request it could not finish in 10 seconds, well inside the client's `timeout`, and
+the client retries it like any 5xx. A request answered with a 5xx or a 429 is not charged against the quota, so a
+retry costs only when it succeeds.
 
 ```python
 client = StatsCC(max_retries=5, max_retry_delay=120.0)
@@ -272,7 +279,7 @@ event = statscc.verify_webhook(body, headers, ["whsec_new...", "whsec_old..."], 
 
 `verify_signature` runs the same checks without parsing the body, and returns the body as bytes. Answer with a 2xx
 quickly and do slow work afterwards: a request that fails or takes longer than 10 s is retried with the same `event.id`,
-so use it to skip duplicates.
+so use it to skip duplicates. It is `evt_` and a UUID, and the `webhook-id` header carries the same value.
 
 ### Subscribing profiles
 

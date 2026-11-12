@@ -68,7 +68,7 @@ class StatsCC:
     from statscc import StatsCC
 
     client = StatsCC(api_key="scc_...")
-    profile = client.profiles.get_by_username("ubi", "Beaulo")
+    profile = client.profiles.get_by_username("pc", "Beaulo")
     ```
     """
 
@@ -193,7 +193,7 @@ class AsyncStatsCC:
     from statscc import AsyncStatsCC
 
     async with AsyncStatsCC(api_key="scc_...") as client:
-        profile = await client.profiles.get_by_username("ubi", "Beaulo")
+        profile = await client.profiles.get_by_username("pc", "Beaulo")
     ```
     """
 

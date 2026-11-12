@@ -170,6 +170,7 @@ def test_classifies_statuses() -> None:
     assert not is_retryable_status(429, "quota_exceeded")
     assert is_retryable_status(500, None)
     assert is_retryable_status(503, "overloaded")
+    assert is_retryable_status(503, "timeout")
     assert not is_retryable_status(404, "unknown_profile")
     assert not is_retryable_status(409, "profile_update_too_soon")
 

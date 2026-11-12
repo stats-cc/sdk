@@ -86,7 +86,7 @@ def test_validation_error_carries_its_issues() -> None:
     issues = [{"path": ["query", "limit"], "kind": "too_large", "message": "Value must be at most 100"}]
     with pytest.raises(ValidationError) as caught:
         MockAPI([api_error(400, "validation_failure", issues=issues)]).client().profiles.search(
-            username="x", platform="ubi", limit=500
+            username="x", platform="pc", limit=500
         )
     [issue] = caught.value.issues
     assert issue.path == ["query", "limit"]

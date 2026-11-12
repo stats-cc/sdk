@@ -75,9 +75,9 @@ CASES = [
     ),
     Case(
         "get_profile_by_username",
-        lambda c: c.profiles.get_by_username("ubi", "Some Name/1"),
+        lambda c: c.profiles.get_by_username("pc", "Some Name/1"),
         "GET",
-        "/v2/profiles/ubi/Some%20Name%2F1",
+        "/v2/profiles/pc/Some%20Name%2F1",
         returns=FullProfileEntity,
     ),
     Case(
@@ -89,10 +89,10 @@ CASES = [
     ),
     Case(
         "search_profiles",
-        lambda c: c.profiles.search(username="beaulo", platform="ubi", limit=5),
+        lambda c: c.profiles.search(username="beaulo", platform="pc", limit=5),
         "GET",
         "/v2/profiles/search",
-        query=[("username", "beaulo"), ("platform", "ubi"), ("limit", "5")],
+        query=[("username", "beaulo"), ("platform", "pc"), ("limit", "5")],
         answer=[],
         returns=list,
     ),
