@@ -10,10 +10,16 @@ export type WebhookEventType = WebhookEvent["type"];
  */
 export type WebhookEvent = MatchCompletedEvent | ProfileUpdatedEvent;
 
+/**
+ * A webhook event's id: `evt_` and a 26-character ULID, such as `evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`. Every retry of an
+ * event repeats it, in the body's `id` and the `webhook-id` header alike.
+ */
+export type WebhookEventId = string;
+
 /** Fields every webhook event carries. */
 export interface WebhookEventBase<TType extends string, TData> {
-	/** Event id, `evt_` plus a UUID. The same value as the `webhook-id` header, so a retry repeats it. */
-	id: string;
+	/** The same value as the `webhook-id` header, so a retry repeats it. */
+	id: WebhookEventId;
 	type: TType;
 	/** When the event happened, RFC 3339. */
 	created_at: string;

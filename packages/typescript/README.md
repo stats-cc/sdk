@@ -157,7 +157,8 @@ try {
 | `APIUserAbortError`        | the caller's `signal` aborted                                               |
 | `WebhookVerificationError` | a webhook request failed verification                                       |
 
-Quote `requestId` when you contact support.
+Quote `requestId` when you contact support. It is `req_` and a ULID, such as `req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, the
+same value the response's `x-request-id` header carries.
 
 ## Retries
 
@@ -269,8 +270,8 @@ app.post("/webhooks/statscc", express.raw({ type: "application/json" }), async (
 
 `statscc.webhooks.verify(...)` does the same from a client. Requests older or newer than 5 minutes are refused; set
 `tolerance` in seconds to change that. Answer with a 2xx quickly and do slow work afterwards: a request that fails or
-times out after 10 s is retried, with the same `event.id`, so use it to skip duplicates. It is `evt_` and a UUID, and
-the `webhook-id` header carries the same value.
+times out after 10 s is retried, with the same `event.id`, so use it to skip duplicates. It is `evt_` and a ULID, such
+as `evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, and the `webhook-id` header carries the same value.
 
 **Rolling a secret.** For 24 hours after a roll, each request carries one signature per valid secret, so a receiver
 holding either secret keeps verifying. To switch over without a gap, pass both:
@@ -300,6 +301,9 @@ await statscc.webhooks.profiles.remove(endpoint.id, { profile_ids: [profileId] }
 kind `subscription_limit_reached` and adds none. An endpoint the application does not own throws a `NotFoundError`
 with kind `unknown_webhook`.
 
+An endpoint's id is `wh_` and a ULID, such as `wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, typed `WebhookId`. Anything else throws
+a `ValidationError` whose issue has kind `invalid_id`.
+
 ## Types
 
 Every schema of the API is exported as a type under its OpenAPI name, along with helpers that read an operation's
@@ -313,6 +317,9 @@ type Leaderboard = ResponseOf<"get_ranked_leaderboard">;
 ```
 
 `paths`, `components` and `operations` are exported too, for use with tools such as `openapi-fetch`.
+
+Ids are strings. The ones the developer platform hands out are a prefix and a 26-character ULID, and each has a named
+alias: `RequestId` (`req_`), `WebhookId` (`wh_`) and `WebhookEventId` (`evt_`). Profile and match ids are UUIDs.
 
 A field the document lists values for, such as an encounter's `type`, is typed as that union, so a `switch` over it
 can be exhaustive. A value the API adds later still comes through as the string it sent, so keep a `default` branch

@@ -18,9 +18,12 @@ import {
 	type PagePromise,
 	type Quota,
 	type RateLimit,
+	type RequestId,
 	type RequestOptions,
 	type WebhookEntity,
 	type WebhookEvent,
+	type WebhookEventId,
+	type WebhookId,
 } from "@stats-cc/sdk";
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
@@ -55,7 +58,7 @@ export async function surface(): Promise<void> {
 	const promise: Promise<FullProfileEntity> = pending;
 	const { data, response } = await pending.withResponse();
 	const fromResponse: FullProfileEntity = data;
-	const requestId: string | null = response.requestId;
+	const requestId: RequestId | null = response.requestId;
 	const rateLimit: RateLimit | null = response.rateLimit;
 	const quota: Quota | null = client.lastResponse?.quota ?? null;
 	const resetAt: Date | undefined = quota?.resetAt;
@@ -89,9 +92,10 @@ export async function surface(): Promise<void> {
 	}
 
 	const endpoints: WebhookEntity[] = await client.webhooks.list();
-	const added: number = (await client.webhooks.profiles.add("wh", { profile_ids: [id] })).already_subscribed;
-	const removed: number = (await client.webhooks.profiles.remove("wh", { profile_ids: [id] })).removed;
-	for await (const subscription of client.webhooks.profiles.list("wh")) {
+	const webhookId: WebhookId = endpoints[0]?.id ?? "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
+	const added: number = (await client.webhooks.profiles.add(webhookId, { profile_ids: [id] })).already_subscribed;
+	const removed: number = (await client.webhooks.profiles.remove(webhookId, { profile_ids: [id] })).removed;
+	for await (const subscription of client.webhooks.profiles.list(webhookId)) {
 		const subscribed: string = subscription.profile_id;
 		void subscribed;
 	}
@@ -102,6 +106,8 @@ export async function surface(): Promise<void> {
 		secret: ["whsec_old", "whsec_new"],
 		tolerance: 300,
 	});
+	const eventId: WebhookEventId = event.id;
+	void eventId;
 	switch (event.type) {
 		case "match.completed": {
 			const kills: number | undefined = event.data.profiles[0]?.kills;
@@ -139,7 +145,7 @@ export async function surface(): Promise<void> {
 			void status;
 		} else if (error instanceof APIError) {
 			const kind: string = error.kind;
-			const errorRequestId: string | null = error.requestId;
+			const errorRequestId: RequestId | null = error.requestId;
 			void [kind, errorRequestId];
 		}
 	}

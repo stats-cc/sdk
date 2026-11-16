@@ -65,7 +65,7 @@ describe("StatsCC", () => {
 				{},
 				{
 					headers: {
-						"x-request-id": "0193a1f2-aaaa",
+						"x-request-id": "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
 						"ratelimit-limit": "50",
 						"ratelimit-remaining": "49",
 						"ratelimit-reset": "1",
@@ -81,7 +81,7 @@ describe("StatsCC", () => {
 		await client.profiles.get(PROFILE);
 		expect(client.lastResponse).toMatchObject({
 			status: 200,
-			requestId: "0193a1f2-aaaa",
+			requestId: "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
 			rateLimit: { limit: 50, remaining: 49, reset: 1 },
 			quota: { limit: 50000, remaining: 41234, resetAt: new Date("2026-01-01T00:00:00Z") },
 		});
@@ -97,11 +97,13 @@ describe("StatsCC", () => {
 	});
 
 	it("gives body and response metadata from withResponse", async () => {
-		const { fetch } = mockFetch(() => json({ id: PROFILE }, { headers: { "x-request-id": "req_1" } }));
+		const { fetch } = mockFetch(() =>
+			json({ id: PROFILE }, { headers: { "x-request-id": "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y" } }),
+		);
 		const client = new StatsCC({ fetch });
 		const { data, response } = await client.profiles.get(PROFILE).withResponse();
 		expect(data).toEqual({ id: PROFILE });
-		expect(response.requestId).toBe("req_1");
+		expect(response.requestId).toBe("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y");
 		expect(response.headers.get("content-type")).toBe("application/json");
 	});
 

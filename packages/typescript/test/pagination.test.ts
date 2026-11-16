@@ -102,9 +102,12 @@ describe("pagination", () => {
 
 	it("gives the first page's response metadata", async () => {
 		const { fetch } = mockFetch([
-			json({ items: [], pagination: pagination(1, 0) }, { headers: { "x-request-id": "req_page" } }),
+			json(
+				{ items: [], pagination: pagination(1, 0) },
+				{ headers: { "x-request-id": "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y" } },
+			),
 		]);
 		const { response } = await new StatsCC({ fetch }).items.search().withResponse();
-		expect(response.requestId).toBe("req_page");
+		expect(response.requestId).toBe("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y");
 	});
 });

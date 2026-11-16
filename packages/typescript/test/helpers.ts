@@ -42,6 +42,9 @@ export function json(body: unknown, init: { status?: number; headers?: Record<st
 	});
 }
 
+/** The `request_id` every {@link apiError} body carries. */
+export const REQUEST_ID = "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
+
 /** An error response in the API's shape. */
 export function apiError(
 	status: number,
@@ -49,7 +52,7 @@ export function apiError(
 	headers: Record<string, string> = {},
 	extra: Record<string, unknown> = {},
 ): Response {
-	return json({ kind, message: `${kind} message`, request_id: "req_body", ...extra }, { status, headers });
+	return json({ kind, message: `${kind} message`, request_id: REQUEST_ID, ...extra }, { status, headers });
 }
 
 /** A client on a mocked fetch that answers every request with `body`. */

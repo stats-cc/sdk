@@ -1,7 +1,7 @@
 import type { APIPromise } from "../core/api-promise.js";
 import { PagePromise } from "../core/pagination.js";
 import type { RequestOptions, Transport } from "../core/request.js";
-import type { WebhookProfileEntity } from "../generated/siege.js";
+import type { WebhookId, WebhookProfileEntity } from "../generated/siege.js";
 import type { WebhookEvent } from "../webhooks/events.js";
 import { verifyWebhook, type VerifyWebhookParams } from "../webhooks/verify.js";
 import { APIResource, segment } from "./resource.js";
@@ -37,14 +37,17 @@ export class Webhooks extends APIResource {
 	}
 }
 
-/** Profile subscriptions of a webhook endpoint. Each call counts once against the quota. */
+/**
+ * Profile subscriptions of a webhook endpoint, named by the `wh_` id `webhooks.list` gives it. Each call counts once
+ * against the quota. An id of another form throws `ValidationError` with an `invalid_id` issue.
+ */
 export class WebhookProfiles extends APIResource {
 	/**
 	 * `GET /v2/webhooks/{webhook_id}/profiles`: a page of subscribed profiles, ordered by profile id. Iterate with
 	 * `for await` to follow `next_cursor` through every page.
 	 */
 	list(
-		webhookId: string,
+		webhookId: WebhookId,
 		params: WebhookProfileListParams = {},
 		options?: RequestOptions,
 	): PagePromise<WebhookProfileListParams, ResponseOf<"list_webhook_profiles">, WebhookProfileEntity> {
@@ -65,7 +68,7 @@ export class WebhookProfiles extends APIResource {
 	 * kind `unknown_webhook` for an endpoint the application does not own.
 	 */
 	add(
-		webhookId: string,
+		webhookId: WebhookId,
 		body: BodyOf<"add_webhook_profiles">,
 		options?: RequestOptions,
 	): APIPromise<ResponseOf<"add_webhook_profiles">> {
@@ -74,7 +77,7 @@ export class WebhookProfiles extends APIResource {
 
 	/** `DELETE /v2/webhooks/{webhook_id}/profiles`: unsubscribes 1 to 100 profiles. */
 	remove(
-		webhookId: string,
+		webhookId: WebhookId,
 		body: BodyOf<"remove_webhook_profiles">,
 		options?: RequestOptions,
 	): APIPromise<ResponseOf<"remove_webhook_profiles">> {

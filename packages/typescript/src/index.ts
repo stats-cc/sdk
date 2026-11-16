@@ -45,6 +45,7 @@ export type {
 	ProfileUpdatedRank,
 	WebhookEvent,
 	WebhookEventBase,
+	WebhookEventId,
 	WebhookEventType,
 } from "./webhooks/events.js";
 

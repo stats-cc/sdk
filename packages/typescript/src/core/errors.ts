@@ -1,4 +1,4 @@
-import type { ValidationIssue } from "../generated/siege.js";
+import type { RequestId, ValidationIssue } from "../generated/siege.js";
 import type { Quota, RateLimit } from "./response.js";
 
 /**
@@ -61,7 +61,7 @@ export class APIError extends StatsCCError {
 	/** Stable machine-readable code to branch on, such as `unknown_profile`. */
 	readonly kind: ErrorKind;
 	/** The request id the API assigned, for support requests. */
-	readonly requestId: string | null;
+	readonly requestId: RequestId | null;
 	/** Response headers. */
 	readonly headers: Headers;
 	/** Parsed response body, or the raw text when it was not JSON. */
@@ -123,7 +123,10 @@ export class BadRequestError extends APIError {
 	override readonly name: string = "BadRequestError";
 }
 
-/** 400 `validation_failure`: one or more parameters were rejected, each listed in `issues`. */
+/**
+ * 400 `validation_failure`: one or more parameters were rejected, each listed in `issues` with its own `kind`, such as
+ * `invalid_id` for a webhook id that is not `wh_` and a ULID.
+ */
 export class ValidationError extends BadRequestError {
 	override readonly name: string = "ValidationError";
 	/** Every rejected parameter, with the path that names it and why. */

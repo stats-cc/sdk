@@ -15,7 +15,7 @@ import {
 	StatsCCError,
 	ValidationError,
 } from "../src/index.js";
-import { apiError, json, mockFetch } from "./helpers.js";
+import { apiError, json, mockFetch, REQUEST_ID } from "./helpers.js";
 
 async function failWith(response: Response): Promise<unknown> {
 	const { fetch } = mockFetch(() => response);
@@ -42,7 +42,7 @@ describe("errors", () => {
 		expect(error).toBeInstanceOf(type);
 		expect(error).toBeInstanceOf(APIError);
 		expect(error).toBeInstanceOf(StatsCCError);
-		expect(error).toMatchObject({ status, kind, message: `${kind} message`, requestId: "req_body" });
+		expect(error).toMatchObject({ status, kind, message: `${kind} message`, requestId: REQUEST_ID });
 		expect((error as Error).name).toBe(type.name);
 	});
 
@@ -70,14 +70,40 @@ describe("errors", () => {
 		expect((error as ValidationError).issues).toEqual(issues);
 	});
 
+	it("carries the invalid_id issue of a webhook id in another form", async () => {
+		const { fetch, requests } = mockFetch(() =>
+			apiError(
+				400,
+				"validation_failure",
+				{},
+				{
+					issues: [
+						{
+							path: ["path", "webhook_id"],
+							kind: "invalid_id",
+							message: "Value must be wh_ followed by a 26-character ULID",
+						},
+					],
+				},
+			),
+		);
+		const client = new StatsCC({ apiKey: "scc_test", fetch, maxRetries: 0 });
+		const error = await client.webhooks.profiles
+			.list("0193a1f2-0000-7000-8000-000000000001")
+			.catch((e: unknown) => e);
+		expect(requests).toHaveLength(1);
+		expect(error).toBeInstanceOf(ValidationError);
+		expect((error as ValidationError).issues.map((issue) => issue.kind)).toEqual(["invalid_id"]);
+	});
+
 	it("falls back to the x-request-id header when the body has none", async () => {
 		const error = await failWith(
 			json(
 				{ kind: "unknown_profile", message: "Profile not found" },
-				{ status: 404, headers: { "x-request-id": "req_header" } },
+				{ status: 404, headers: { "x-request-id": "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y" } },
 			),
 		);
-		expect((error as APIError).requestId).toBe("req_header");
+		expect((error as APIError).requestId).toBe("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y");
 	});
 
 	it("carries rate-limit, quota and retry-after state", async () => {

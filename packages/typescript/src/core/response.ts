@@ -1,3 +1,5 @@
+import type { RequestId } from "../generated/siege.js";
+
 /** The application's rate bucket, from the `RateLimit-*` headers. */
 export interface RateLimit {
 	/** Requests a full bucket holds. */
@@ -25,7 +27,7 @@ export interface ResponseMeta {
 	/** Response headers. */
 	headers: Headers;
 	/** The `x-request-id` the API assigned, for support requests. */
-	requestId: string | null;
+	requestId: RequestId | null;
 	/** Rate-limit state, sent to requests made with an API key. */
 	rateLimit: RateLimit | null;
 	/** Quota state, sent to requests made with an API key. */
