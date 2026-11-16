@@ -7,6 +7,7 @@ import httpx
 from ._models import as_object, parse_list
 from ._response import Quota, RateLimit
 from ._retry import parse_retry_after
+from .types.ids import RequestId
 from .types.siege import ValidationIssue
 
 __all__ = [
@@ -41,7 +42,7 @@ class APIError(StatsCCError):
     """Stable machine-readable code to branch on, such as `unknown_profile`."""
     message: str
     """Human-readable explanation, for developers."""
-    request_id: str | None
+    request_id: RequestId | None
     """The request id the API assigned, for support requests."""
     headers: httpx.Headers
     """Response headers."""

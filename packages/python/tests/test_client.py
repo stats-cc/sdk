@@ -13,7 +13,7 @@ from .helpers import MockAPI, json_response
 PROFILE = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92"
 
 STATE_HEADERS = {
-    "x-request-id": "0193a1f2-aaaa",
+    "x-request-id": "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
     "ratelimit-limit": "50",
     "ratelimit-remaining": "49",
     "ratelimit-reset": "1",
@@ -81,7 +81,7 @@ def test_exposes_request_id_rate_limit_and_quota_of_the_last_response() -> None:
     meta = client.last_response
     assert meta is not None
     assert meta.status == 200
-    assert meta.request_id == "0193a1f2-aaaa"
+    assert meta.request_id == "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"
     assert meta.rate_limit == RateLimit(limit=50, remaining=49, reset=1)
     assert meta.quota == Quota(limit=50000, remaining=41234, reset_at=datetime(2026, 1, 1, tzinfo=UTC))
 
@@ -95,20 +95,20 @@ def test_reports_no_rate_limit_or_quota_when_the_headers_are_absent() -> None:
 
 
 def test_with_response_gives_the_body_and_its_response() -> None:
-    api = MockAPI(lambda _: json_response({"id": PROFILE}, headers={"x-request-id": "req_1"}))
+    api = MockAPI(lambda _: json_response({"id": PROFILE}, headers={"x-request-id": "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"}))
     result = api.client().profiles.with_response.get(PROFILE, increment_views=False)
     assert result.data.id == PROFILE
-    assert result.response.request_id == "req_1"
+    assert result.response.request_id == "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"
     assert result.response.headers["content-type"] == "application/json"
     assert api.last.url.params["increment_views"] == "false"
 
 
 def test_with_response_on_a_204() -> None:
-    client = MockAPI(lambda _: httpx.Response(204, headers={"x-request-id": "req_2"})).client()
+    client = MockAPI(lambda _: httpx.Response(204, headers={"x-request-id": "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"})).client()
     result = client.profiles.with_response.request_update(PROFILE)
     assert result.data is None
     assert result.response.status == 204
-    assert result.response.request_id == "req_2"
+    assert result.response.request_id == "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"
 
 
 async def test_async_with_response_and_last_response() -> None:

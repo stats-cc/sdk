@@ -18,7 +18,7 @@ from statscc import (
     ValidationError,
 )
 
-from .helpers import MockAPI, api_error
+from .helpers import REQUEST_ID, MockAPI, api_error
 
 
 @pytest.mark.parametrize(
@@ -49,7 +49,7 @@ def test_maps_status_and_kind_to_an_error_class(status: int, kind: str, error_cl
     assert error.status == status
     assert error.kind == kind
     assert error.message == f"{kind} message"
-    assert error.request_id == "req_body"
+    assert error.request_id == REQUEST_ID
 
 
 def test_subclasses_branch_as_their_parents() -> None:
@@ -60,11 +60,15 @@ def test_subclasses_branch_as_their_parents() -> None:
 
 
 def test_takes_the_request_id_from_the_header_when_the_body_has_none() -> None:
-    answer = httpx.Response(404, json={"kind": "unknown_match", "message": "No match"}, headers={"x-request-id": "hdr"})
+    answer = httpx.Response(
+        404,
+        json={"kind": "unknown_match", "message": "No match"},
+        headers={"x-request-id": "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"},
+    )
     with pytest.raises(NotFoundError) as caught:
         MockAPI([answer]).client().matches.get("x")
-    assert caught.value.request_id == "hdr"
-    assert str(caught.value) == "404 unknown_match: No match (request id hdr)"
+    assert caught.value.request_id == "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"
+    assert str(caught.value) == "404 unknown_match: No match (request id req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y)"
 
 
 def test_falls_back_when_the_body_is_not_the_api_shape() -> None:
@@ -91,6 +95,23 @@ def test_validation_error_carries_its_issues() -> None:
     [issue] = caught.value.issues
     assert issue.path == ["query", "limit"]
     assert issue.kind == "too_large"
+
+
+def test_validation_error_carries_the_invalid_id_issue_of_a_webhook_id_in_another_form() -> None:
+    issues = [
+        {
+            "path": ["path", "webhook_id"],
+            "kind": "invalid_id",
+            "message": "Value must be wh_ followed by a 26-character ULID",
+        }
+    ]
+    api = MockAPI([api_error(400, "validation_failure", issues=issues)])
+    with pytest.raises(ValidationError) as caught:
+        api.client().webhooks.profiles.list("0193a1f2-0000-7000-8000-000000000001")
+    assert len(api.requests) == 1
+    [issue] = caught.value.issues
+    assert issue.path == ["path", "webhook_id"]
+    assert issue.kind == "invalid_id"
 
 
 def test_rate_limit_error_carries_retry_after_and_state() -> None:

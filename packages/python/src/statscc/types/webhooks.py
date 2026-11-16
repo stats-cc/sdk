@@ -12,6 +12,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from .ids import WebhookEventId
+
 __all__ = [
     "MatchCompletedData",
     "MatchCompletedEvent",
@@ -91,8 +93,8 @@ class ProfileUpdatedData(_Model):
 class MatchCompletedEvent(_Model):
     """A match with at least one subscribed profile in it was processed."""
 
-    id: str
-    """Event id, `evt_` plus a UUID. The same value as the `webhook-id` header, so a retry repeats it."""
+    id: WebhookEventId
+    """The same value as the `webhook-id` header, so a retry repeats it."""
     type: Literal["match.completed"]
     created_at: datetime
     data: MatchCompletedData
@@ -101,8 +103,8 @@ class MatchCompletedEvent(_Model):
 class ProfileUpdatedEvent(_Model):
     """A subscribed profile's stats were updated."""
 
-    id: str
-    """Event id, `evt_` plus a UUID. The same value as the `webhook-id` header, so a retry repeats it."""
+    id: WebhookEventId
+    """The same value as the `webhook-id` header, so a retry repeats it."""
     type: Literal["profile.updated"]
     created_at: datetime
     data: ProfileUpdatedData
@@ -111,8 +113,8 @@ class ProfileUpdatedEvent(_Model):
 class UnknownWebhookEvent(_Model):
     """An event of a type this version does not know yet, returned as received rather than refused."""
 
-    id: str
-    """Event id, `evt_` plus a UUID. The same value as the `webhook-id` header, so a retry repeats it."""
+    id: WebhookEventId
+    """The same value as the `webhook-id` header, so a retry repeats it."""
     type: str
     created_at: datetime
     data: dict[str, Any]

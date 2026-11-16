@@ -46,9 +46,13 @@ def json_response(body: object, status: int = 200, headers: dict[str, str] | Non
     return httpx.Response(status, json=body, headers=headers)
 
 
+REQUEST_ID = "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"
+"""The `request_id` every `api_error` body carries."""
+
+
 def api_error(status: int, kind: str, headers: dict[str, str] | None = None, **extra: object) -> httpx.Response:
     return json_response(
-        {"kind": kind, "message": f"{kind} message", "request_id": "req_body", **extra}, status, headers
+        {"kind": kind, "message": f"{kind} message", "request_id": REQUEST_ID, **extra}, status, headers
     )
 
 

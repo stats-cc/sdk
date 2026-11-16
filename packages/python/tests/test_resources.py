@@ -29,7 +29,7 @@ from .helpers import MockAPI, body_of, json_response
 PROFILE = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92"
 MATCH = "7d1faf77-1b21-4ad3-b6df-3368e087a9f4"
 ITEM = "0193a1f2-0000-7000-8000-00000000000a"
-WEBHOOK = "0193a1f2-0000-7000-8000-000000000001"
+WEBHOOK = "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"
 DOCUMENT = Path(__file__).resolve().parents[3] / "openapi" / "siege.json"
 
 PAGINATION = {"page": 1, "per_page": 100, "total_items": 1, "total_pages": 1}

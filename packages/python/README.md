@@ -167,7 +167,8 @@ except statscc.APIError as error:
     print(error.status, error.kind, error.message, error.request_id)
 ```
 
-Quote `request_id` in a support request.
+Quote `request_id` in a support request. It is `req_` and a ULID, such as `req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, the same
+value the response's `x-request-id` header carries.
 
 ## Retries
 
@@ -279,7 +280,8 @@ event = statscc.verify_webhook(body, headers, ["whsec_new...", "whsec_old..."], 
 
 `verify_signature` runs the same checks without parsing the body, and returns the body as bytes. Answer with a 2xx
 quickly and do slow work afterwards: a request that fails or takes longer than 10 s is retried with the same `event.id`,
-so use it to skip duplicates. It is `evt_` and a UUID, and the `webhook-id` header carries the same value.
+so use it to skip duplicates. It is `evt_` and a ULID, such as `evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, and the `webhook-id` header
+carries the same value.
 
 ### Subscribing profiles
 
@@ -303,11 +305,18 @@ client.webhooks.profiles.remove(endpoint_id, profile_ids=[profile_id])
 adding none, when the application's cap would be passed. An endpoint the application does not own raises
 `NotFoundError` with kind `unknown_webhook`.
 
+An endpoint's id is `wh_` and a ULID, such as `wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, typed `WebhookId`. Anything else raises a
+`ValidationError` whose issue has kind `invalid_id`.
+
 ## Types
 
 `statscc.types` holds a model per schema of the OpenAPI document, under its OpenAPI name such as `WebhookEntity`, a
 `TypedDict` per operation's parameters, and the webhook event types. A field the document lists values for is typed as
 that `Literal`, so a `match` over it can be exhaustive, and a value the API adds later is kept as the string it sent. The package ships `py.typed`, and passes mypy and pyright in strict mode.
+
+Ids are strings. The ones the developer platform hands out are a prefix and a 26-character ULID, and each has a named
+alias in `statscc.types`: `RequestId` (`req_`), `WebhookId` (`wh_`) and `WebhookEventId` (`evt_`). Profile and match
+ids are UUIDs.
 
 ## Development
 

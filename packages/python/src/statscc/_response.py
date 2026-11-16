@@ -7,6 +7,8 @@ from typing import Generic, TypeVar
 
 import httpx
 
+from .types.ids import RequestId
+
 T = TypeVar("T")
 
 
@@ -42,7 +44,7 @@ class ResponseMeta:
     """HTTP status."""
     headers: httpx.Headers
     """Response headers."""
-    request_id: str | None
+    request_id: RequestId | None
     """The `x-request-id` the API assigned, for support requests."""
     rate_limit: RateLimit | None
     """Rate-limit state, sent to requests made with an API key."""

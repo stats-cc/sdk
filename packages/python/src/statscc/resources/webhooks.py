@@ -12,6 +12,7 @@ from .._response import ResponseMeta
 from .._transport import AsyncTransport, SyncTransport, segment
 from .._types import RequestOptions
 from .._webhooks import DEFAULT_TOLERANCE, Payload, WebhookHeaders, verify_signature, verify_webhook
+from ..types.ids import WebhookId
 from ..types.siege import (
     WebhookEntity,
     WebhookProfileEntity,
@@ -122,7 +123,7 @@ class WebhookProfiles(SyncAPIResource):
     """Profile subscriptions of a webhook endpoint. Each call counts once against the quota."""
 
     def list(
-        self, webhook_id: str, *, cursor: str | None = None, options: RequestOptions | None = None
+        self, webhook_id: WebhookId, *, cursor: str | None = None, options: RequestOptions | None = None
     ) -> WebhookProfileListPage:
         """`GET /v2/webhooks/{webhook_id}/profiles`: a page of subscribed profiles. Iterate it to walk them all."""
         path = f"/v2/webhooks/{segment(webhook_id)}/profiles"
@@ -136,7 +137,7 @@ class WebhookProfiles(SyncAPIResource):
         return SyncPage(data, response, query, fetch, _RULES)
 
     def add(
-        self, webhook_id: str, *, profile_ids: Sequence[str], options: RequestOptions | None = None
+        self, webhook_id: WebhookId, *, profile_ids: Sequence[str], options: RequestOptions | None = None
     ) -> WebhookProfilesAddedEntity:
         """`PUT /v2/webhooks/{webhook_id}/profiles`: subscribe 1 to 100 profiles.
 
@@ -148,7 +149,7 @@ class WebhookProfiles(SyncAPIResource):
         return parse(WebhookProfilesAddedEntity, raw.data)
 
     def remove(
-        self, webhook_id: str, *, profile_ids: Sequence[str], options: RequestOptions | None = None
+        self, webhook_id: WebhookId, *, profile_ids: Sequence[str], options: RequestOptions | None = None
     ) -> WebhookProfilesRemovedEntity:
         """`DELETE /v2/webhooks/{webhook_id}/profiles`: unsubscribe 1 to 100 profiles."""
         path = f"/v2/webhooks/{segment(webhook_id)}/profiles"
@@ -165,7 +166,7 @@ class AsyncWebhookProfiles(AsyncAPIResource):
     """Profile subscriptions of a webhook endpoint. Each call counts once against the quota."""
 
     def list(
-        self, webhook_id: str, *, cursor: str | None = None, options: RequestOptions | None = None
+        self, webhook_id: WebhookId, *, cursor: str | None = None, options: RequestOptions | None = None
     ) -> AsyncPaginator[WebhookProfilesPageEntity, WebhookProfileEntity]:
         """`GET /v2/webhooks/{webhook_id}/profiles`: `await` for a page of subscribed profiles, or `async for` all."""
         path = f"/v2/webhooks/{segment(webhook_id)}/profiles"
@@ -177,7 +178,7 @@ class AsyncWebhookProfiles(AsyncAPIResource):
         return AsyncPaginator({"cursor": cursor}, fetch, _RULES)
 
     async def add(
-        self, webhook_id: str, *, profile_ids: Sequence[str], options: RequestOptions | None = None
+        self, webhook_id: WebhookId, *, profile_ids: Sequence[str], options: RequestOptions | None = None
     ) -> WebhookProfilesAddedEntity:
         """`PUT /v2/webhooks/{webhook_id}/profiles`: subscribe 1 to 100 profiles.
 
@@ -189,7 +190,7 @@ class AsyncWebhookProfiles(AsyncAPIResource):
         return parse(WebhookProfilesAddedEntity, raw.data)
 
     async def remove(
-        self, webhook_id: str, *, profile_ids: Sequence[str], options: RequestOptions | None = None
+        self, webhook_id: WebhookId, *, profile_ids: Sequence[str], options: RequestOptions | None = None
     ) -> WebhookProfilesRemovedEntity:
         """`DELETE /v2/webhooks/{webhook_id}/profiles`: unsubscribe 1 to 100 profiles."""
         path = f"/v2/webhooks/{segment(webhook_id)}/profiles"
