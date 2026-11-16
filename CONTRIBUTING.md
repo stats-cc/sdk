@@ -94,6 +94,16 @@ Plus `APIConnectionError`, `APITimeoutError` (a subclass of it), a user-abort er
 `Error` enum whose variants drop the suffix: `Error::NotFound`, `Error::RateLimit`, `Error::Connection`,
 `Error::Timeout`.
 
+**Ids.** An id the developer platform hands out is a prefix and a 26-character uppercase Crockford ULID, such as
+`wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`. Three reach an SDK: `req_` for a request (`x-request-id` and an error body's
+`request_id`), `wh_` for a webhook endpoint and `evt_` for a webhook event. Profile and match ids are UUIDs. An SDK
+never parses or checks an id: it sends what it was given, and the API answers `400 validation_failure` with an
+`invalid_id` issue for a malformed one, reading the ULID in either case. Each id has a named type: `RequestId` and
+`WebhookId`, which the document names as schemas, and `WebhookEventId`, written by hand because only a webhook request
+carries it. All three are string aliases in TypeScript and Python. In Rust the first two are the newtypes over `String`
+the generator gives a schema the document names, the webhook methods taking a `WebhookId`, and `WebhookEventId` is a
+`String` alias. None is parsed as a `Uuid`.
+
 **Retries.** Retry `429 rate_limited`, any 5xx, timeouts and connection failures, up to `maxRetries`. Wait
 `Retry-After` (seconds or an HTTP date) when sent, otherwise back off 0.5 s, 1 s, 2 s and so on up to 8 s, jittered down
 by up to a quarter. A `Retry-After` past `maxRetryDelay` throws without waiting. Never retry `quota_exceeded`, though
@@ -120,7 +130,7 @@ API sent rather than refusing the response.
 **Webhooks.** `verify` takes the raw body, the headers and one or more secrets, and returns the typed event:
 
 - read `webhook-id`, `webhook-timestamp` and `webhook-signature`, case-insensitively, and refuse a request missing one
-- `webhook-id` is the event's `id`, `evt_` and a UUID, repeated on every retry of the same event, so a receiver skips
+- `webhook-id` is the event's `id`, `evt_` and a ULID, repeated on every retry of the same event, so a receiver skips
   duplicates by it
 - refuse a timestamp more than `tolerance` seconds (default 300) from now in either direction
 - the HMAC-SHA256 key is the base64 after `whsec_`, the signed content is `{id}.{timestamp}.{body}` over the raw bytes
