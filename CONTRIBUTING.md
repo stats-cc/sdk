@@ -2,9 +2,11 @@
 
 ## The OpenAPI document
 
-`openapi/siege.json` is a byte-for-byte copy of the document the Siege API serves at
-`https://api.stats.cc/siege/openapi.json`. Every package generates its types from it and never copies a type by hand.
-Refresh it with:
+`openapi/siege.json` is the document the Siege API serves at `https://api.stats.cc/siege/openapi.json`, pinned in a
+form a diff can be read in. The API serves one compact line with keys in the order its structs declare them, so the
+refresh script writes the same document with object keys sorted at every depth, array order kept, a two-space indent
+and one trailing newline. Nothing else is changed, and a refresh touches only the lines the API changed. Every package
+generates its types from it and never copies a type by hand. Refresh it with:
 
 ```sh
 node scripts/refresh-openapi.mjs                 # from production
@@ -12,7 +14,9 @@ node scripts/refresh-openapi.mjs <url>           # from another deployment, such
 node scripts/refresh-openapi.mjs --check         # exit 1 when the pinned copy differs from production
 ```
 
-Then regenerate each package's types and commit the document and the generated files together. Each package's CI
+`--check` compares the served document in that same form, so key order and whitespace never count as a difference.
+Never edit or reformat the pinned copy by hand: `oxfmt` skips `openapi/`, and the script is the only thing that writes
+it. Then regenerate each package's types and commit the document and the generated files together. Each package's CI
 fails when its generated types are stale.
 
 The document describes the API's routes, not the requests stats.cc sends to a webhook endpoint, so the webhook event

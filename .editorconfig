@@ -13,6 +13,5 @@ indent_style = space
 indent_size = 2
 
 [openapi/*.json]
-indent_style = unset
-indent_size = unset
-insert_final_newline = unset
+indent_style = space
+indent_size = 2
