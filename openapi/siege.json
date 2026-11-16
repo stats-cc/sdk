@@ -1231,12 +1231,8 @@
             "type": "string"
           },
           "request_id": {
-            "description": "The id the request was answered under, the same as its `x-request-id` header. Quote it when asking about a request",
-            "examples": [
-              "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
-            ],
-            "format": "uuid",
-            "type": "string"
+            "$ref": "#/components/schemas/RequestId",
+            "description": "The id the request was answered under, the same as its `x-request-id` header. Quote it when asking about a request"
           }
         },
         "required": [
@@ -4358,6 +4354,14 @@
         ],
         "type": "object"
       },
+      "RequestId": {
+        "description": "The id of a request made to the API, `req_` and a 26-character ULID. The ULID is written in uppercase and read in either case",
+        "examples": [
+          "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"
+        ],
+        "pattern": "^req_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+        "type": "string"
+      },
       "RoundEndReasonEntity": {
         "description": "Why a round ended, such as the bomb defusing or a team wipe",
         "properties": {
@@ -4648,6 +4652,7 @@
           "invalid_url",
           "invalid_alphanumeric",
           "invalid_uuid",
+          "invalid_id",
           "invalid_variant",
           "invalid_slug",
           "invalid_value"
@@ -4737,10 +4742,8 @@
             "type": "array"
           },
           "id": {
-            "description": "The endpoint's id, which the profile routes take",
-            "example": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d",
-            "format": "uuid",
-            "type": "string"
+            "$ref": "#/components/schemas/WebhookId",
+            "description": "The endpoint's id, which the profile routes take"
           },
           "status": {
             "description": "`enabled`, or `disabled` once deliveries failed for five days or the application turned it\noff",
@@ -4768,6 +4771,14 @@
           "subscriptions"
         ],
         "type": "object"
+      },
+      "WebhookId": {
+        "description": "A webhook endpoint's id, `wh_` and a 26-character ULID. The ULID is written in uppercase and read in either case",
+        "examples": [
+          "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"
+        ],
+        "pattern": "^wh_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+        "type": "string"
       },
       "WebhookProfileEntity": {
         "description": "A profile an endpoint receives events for",
@@ -4891,7 +4902,7 @@
       "name": ""
     },
     "title": "stats.cc Siege API",
-    "version": "0.0.0"
+    "version": "3.29.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -4941,10 +4952,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -4992,10 +5002,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5033,10 +5042,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5106,10 +5114,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5147,10 +5154,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5188,10 +5194,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5242,10 +5247,9 @@
             "description": "Game reference data and constants",
             "headers": {
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5265,10 +5269,9 @@
             "description": "An unexpected error on the server (`internal`)",
             "headers": {
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5288,10 +5291,9 @@
             "description": "The request ran past the server's deadline (`timeout`), or the server shed it while too\nmany requests were in flight (`overloaded`). Retry after a short wait",
             "headers": {
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5334,10 +5336,9 @@
             "description": "Every weapon and gadget, keyed by game id",
             "headers": {
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5357,10 +5358,9 @@
             "description": "The request sent a key that may not be used. Its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`). The route answers without a key",
             "headers": {
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5412,10 +5412,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5435,10 +5434,9 @@
             "description": "An unexpected error on the server (`internal`)",
             "headers": {
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5458,10 +5456,9 @@
             "description": "The request ran past the server's deadline (`timeout`), or the server shed it while too\nmany requests were in flight (`overloaded`). Retry after a short wait",
             "headers": {
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5529,10 +5526,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5570,10 +5566,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5611,10 +5606,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5652,10 +5646,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5725,10 +5718,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5766,10 +5758,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5807,10 +5798,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -5955,10 +5945,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6006,10 +5995,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6047,10 +6035,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6120,10 +6107,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6161,10 +6147,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6202,10 +6187,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6272,10 +6256,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6323,10 +6306,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6364,10 +6346,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6405,10 +6386,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6478,10 +6458,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6519,10 +6498,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6560,10 +6538,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6654,10 +6631,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6705,10 +6681,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6746,10 +6721,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6787,10 +6761,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6860,10 +6833,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6901,10 +6873,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -6942,10 +6913,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7072,10 +7042,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7123,10 +7092,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7164,10 +7132,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7205,10 +7172,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7278,10 +7244,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7319,10 +7284,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7360,10 +7324,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7500,10 +7463,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7551,10 +7513,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7592,10 +7553,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7633,10 +7593,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7706,10 +7665,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7747,10 +7705,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7788,10 +7745,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7908,10 +7864,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -7959,10 +7914,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8000,10 +7954,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8041,10 +7994,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8114,10 +8066,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8155,10 +8106,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8196,10 +8146,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8316,10 +8265,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8367,10 +8315,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8408,10 +8355,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8449,10 +8395,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8522,10 +8467,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8563,10 +8507,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8604,10 +8547,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8680,10 +8622,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8717,10 +8658,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8758,10 +8698,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8800,10 +8739,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8837,10 +8775,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8910,10 +8847,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8951,10 +8887,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -8992,10 +8927,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9051,10 +8985,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9092,10 +9025,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9134,10 +9066,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9207,10 +9138,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9248,10 +9178,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9289,10 +9218,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9358,10 +9286,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9409,10 +9336,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9450,10 +9376,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9492,10 +9417,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9533,10 +9457,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9606,10 +9529,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9647,10 +9569,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9688,10 +9609,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9757,10 +9677,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9794,10 +9713,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9835,10 +9753,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9877,10 +9794,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9914,10 +9830,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -9987,10 +9902,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10028,10 +9942,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10069,10 +9982,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10183,10 +10095,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10234,10 +10145,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10275,10 +10185,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10317,10 +10226,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10358,10 +10266,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10431,10 +10338,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10472,10 +10378,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10513,10 +10418,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10591,10 +10495,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10632,10 +10535,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10673,10 +10575,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10715,10 +10616,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10756,10 +10656,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10829,10 +10728,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10870,10 +10768,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10911,10 +10808,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -10999,10 +10895,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11040,10 +10935,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11081,10 +10975,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11123,10 +11016,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11164,10 +11056,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11237,10 +11128,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11278,10 +11168,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11319,10 +11208,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11398,10 +11286,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11449,10 +11336,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11490,10 +11376,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11532,10 +11417,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11573,10 +11457,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11646,10 +11529,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11687,10 +11569,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11728,10 +11609,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11810,10 +11690,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11861,10 +11740,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11902,10 +11780,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11944,10 +11821,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -11985,10 +11861,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12058,10 +11933,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12099,10 +11973,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12140,10 +12013,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12255,10 +12127,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12306,10 +12177,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12347,10 +12217,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12389,10 +12258,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12430,10 +12298,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12503,10 +12370,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12544,10 +12410,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12585,10 +12450,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12678,10 +12542,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12729,10 +12592,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12770,10 +12632,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12812,10 +12673,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12853,10 +12713,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12926,10 +12785,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -12967,10 +12825,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13008,10 +12865,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13155,10 +13011,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13206,10 +13061,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13247,10 +13101,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13289,10 +13142,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13330,10 +13182,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13403,10 +13254,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13444,10 +13294,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13485,10 +13334,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13588,10 +13436,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13639,10 +13486,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13680,10 +13526,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13722,10 +13567,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13763,10 +13607,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13836,10 +13679,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13877,10 +13719,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13918,10 +13759,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -13990,10 +13830,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14041,10 +13880,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14082,10 +13920,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14124,10 +13961,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14165,10 +14001,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14238,10 +14073,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14279,10 +14113,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14320,10 +14153,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14421,10 +14253,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14462,10 +14293,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14503,10 +14333,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14545,10 +14374,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14586,10 +14414,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14659,10 +14486,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14700,10 +14526,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14741,10 +14566,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14803,10 +14627,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14854,10 +14677,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14895,10 +14717,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14937,10 +14758,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -14978,10 +14798,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15019,10 +14838,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15092,10 +14910,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15133,10 +14950,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15174,10 +14990,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15234,10 +15049,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15275,10 +15089,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15316,10 +15129,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15389,10 +15201,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15430,10 +15241,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15471,10 +15281,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15500,13 +15309,12 @@
         "parameters": [
           {
             "description": "The endpoint's id, as `GET /v2/webhooks` lists it",
-            "example": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d",
+            "example": "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
             "in": "path",
             "name": "webhook_id",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "type": "string"
+              "$ref": "#/components/schemas/WebhookId"
             }
           }
         ],
@@ -15550,10 +15358,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15587,10 +15394,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15628,10 +15434,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15669,10 +15474,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15710,10 +15514,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15747,10 +15550,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15820,10 +15622,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15861,10 +15662,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15902,10 +15702,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15929,13 +15728,12 @@
         "parameters": [
           {
             "description": "The endpoint's id, as `GET /v2/webhooks` lists it",
-            "example": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d",
+            "example": "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
             "in": "path",
             "name": "webhook_id",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "type": "string"
+              "$ref": "#/components/schemas/WebhookId"
             }
           },
           {
@@ -15980,10 +15778,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -15994,8 +15791,8 @@
                 "example": {
                   "issues": [
                     {
-                      "kind": "invalid_uuid",
-                      "message": "Value must be a valid UUID",
+                      "kind": "invalid_id",
+                      "message": "Value must be wh_ followed by a 26-character ULID",
                       "path": [
                         "path",
                         "webhook_id"
@@ -16031,10 +15828,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16072,10 +15868,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16113,10 +15908,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16154,10 +15948,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16227,10 +16020,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16268,10 +16060,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16309,10 +16100,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16336,13 +16126,12 @@
         "parameters": [
           {
             "description": "The endpoint's id, as `GET /v2/webhooks` lists it",
-            "example": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d",
+            "example": "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
             "in": "path",
             "name": "webhook_id",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "type": "string"
+              "$ref": "#/components/schemas/WebhookId"
             }
           }
         ],
@@ -16386,10 +16175,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16423,10 +16211,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16464,10 +16251,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16506,10 +16292,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16547,10 +16332,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16588,10 +16372,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16625,10 +16408,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16698,10 +16480,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16739,10 +16520,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }
@@ -16780,10 +16560,9 @@
                 }
               },
               "x-request-id": {
-                "description": "The id the request was answered under, a UUID v7. Quote it when asking about a request",
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
-                  "format": "uuid",
-                  "type": "string"
+                  "$ref": "#/components/schemas/RequestId"
                 }
               }
             }

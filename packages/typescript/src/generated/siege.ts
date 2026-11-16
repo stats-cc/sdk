@@ -1358,12 +1358,8 @@ export interface components {
             kind: string;
             /** @description Human-readable explanation, intended for developers rather than end users */
             message: string;
-            /**
-             * Format: uuid
-             * @description The id the request was answered under, the same as its `x-request-id` header. Quote it when asking about a request
-             * @example 0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d
-             */
-            request_id?: string;
+            /** @description The id the request was answered under, the same as its `x-request-id` header. Quote it when asking about a request */
+            request_id?: components["schemas"]["RequestId"];
         };
         /**
          * @description Ban issued by an external provider, tagged by the provider's key in `external_ban_providers`
@@ -3336,6 +3332,11 @@ export interface components {
              */
             slug: string;
         };
+        /**
+         * @description The id of a request made to the API, `req_` and a 26-character ULID. The ULID is written in uppercase and read in either case
+         * @example req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z
+         */
+        RequestId: string;
         /** @description Why a round ended, such as the bomb defusing or a team wipe */
         RoundEndReasonEntity: {
             /**
@@ -3502,7 +3503,7 @@ export interface components {
          * @description Why a parameter or body field failed validation
          * @enum {string}
          */
-        ValidationKind: "invalid_type" | "required" | "unknown_field" | "too_short" | "too_long" | "too_small" | "too_large" | "invalid_length" | "invalid_email" | "invalid_url" | "invalid_alphanumeric" | "invalid_uuid" | "invalid_variant" | "invalid_slug" | "invalid_value";
+        ValidationKind: "invalid_type" | "required" | "unknown_field" | "too_short" | "too_long" | "too_small" | "too_large" | "invalid_length" | "invalid_email" | "invalid_url" | "invalid_alphanumeric" | "invalid_uuid" | "invalid_id" | "invalid_variant" | "invalid_slug" | "invalid_value";
         /**
          * @description A weapon, as other payloads refer to it by game id. A string or texture the game does not
          *     ship is left out
@@ -3554,12 +3555,8 @@ export interface components {
              *     ]
              */
             events: string[];
-            /**
-             * Format: uuid
-             * @description The endpoint's id, which the profile routes take
-             * @example 0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d
-             */
-            id: string;
+            /** @description The endpoint's id, which the profile routes take */
+            id: components["schemas"]["WebhookId"];
             /**
              * @description `enabled`, or `disabled` once deliveries failed for five days or the application turned it
              *     off
@@ -3578,6 +3575,11 @@ export interface components {
              */
             url: string;
         };
+        /**
+         * @description A webhook endpoint's id, `wh_` and a 26-character ULID. The ULID is written in uppercase and read in either case
+         * @example wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z
+         */
+        WebhookId: string;
         /** @description A profile an endpoint receives events for */
         WebhookProfileEntity: {
             /**
@@ -3723,6 +3725,7 @@ export type RankedSeasonSessionEntity = components['schemas']['RankedSeasonSessi
 export type RankEntity = components['schemas']['RankEntity'];
 export type RankTierEntity = components['schemas']['RankTierEntity'];
 export type RegionEntity = components['schemas']['RegionEntity'];
+export type RequestId = components['schemas']['RequestId'];
 export type RoundEndReasonEntity = components['schemas']['RoundEndReasonEntity'];
 export type SearchProfileEntity = components['schemas']['SearchProfileEntity'];
 export type SearchResultType = components['schemas']['SearchResultType'];
@@ -3736,6 +3739,7 @@ export type ValidationIssue = components['schemas']['ValidationIssue'];
 export type ValidationKind = components['schemas']['ValidationKind'];
 export type WeaponEntity = components['schemas']['WeaponEntity'];
 export type WebhookEntity = components['schemas']['WebhookEntity'];
+export type WebhookId = components['schemas']['WebhookId'];
 export type WebhookProfileEntity = components['schemas']['WebhookProfileEntity'];
 export type WebhookProfilesAddedEntity = components['schemas']['WebhookProfilesAddedEntity'];
 export type WebhookProfilesBody = components['schemas']['WebhookProfilesBody'];
@@ -3768,8 +3772,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3785,8 +3789,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3818,8 +3822,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3849,8 +3853,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3872,8 +3876,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3898,8 +3902,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3932,8 +3936,8 @@ export interface operations {
             /** @description Game reference data and constants */
             200: {
                 headers: {
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3943,8 +3947,8 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3963,8 +3967,8 @@ export interface operations {
              */
             503: {
                 headers: {
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3997,8 +4001,8 @@ export interface operations {
             /** @description Every weapon and gadget, keyed by game id */
             200: {
                 headers: {
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4008,8 +4012,8 @@ export interface operations {
             /** @description The request sent a key that may not be used. Its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`). The route answers without a key */
             403: {
                 headers: {
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4033,8 +4037,8 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4050,8 +4054,8 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4070,8 +4074,8 @@ export interface operations {
              */
             503: {
                 headers: {
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4116,8 +4120,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4133,8 +4137,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4156,8 +4160,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4179,8 +4183,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4210,8 +4214,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4233,8 +4237,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4259,8 +4263,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4338,8 +4342,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4355,8 +4359,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4388,8 +4392,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4419,8 +4423,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4442,8 +4446,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4468,8 +4472,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4508,8 +4512,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4525,8 +4529,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4558,8 +4562,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4581,8 +4585,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4612,8 +4616,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4635,8 +4639,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4661,8 +4665,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4711,8 +4715,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4728,8 +4732,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4761,8 +4765,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4784,8 +4788,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4815,8 +4819,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4838,8 +4842,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4864,8 +4868,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4932,8 +4936,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4949,8 +4953,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4982,8 +4986,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5005,8 +5009,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5036,8 +5040,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5059,8 +5063,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5085,8 +5089,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5158,8 +5162,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5175,8 +5179,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5208,8 +5212,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5231,8 +5235,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5262,8 +5266,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5285,8 +5289,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5311,8 +5315,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5372,8 +5376,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5389,8 +5393,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5422,8 +5426,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5445,8 +5449,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5476,8 +5480,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5499,8 +5503,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5525,8 +5529,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5586,8 +5590,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5603,8 +5607,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5636,8 +5640,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5659,8 +5663,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5690,8 +5694,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5713,8 +5717,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5739,8 +5743,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5779,8 +5783,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5796,8 +5800,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5829,8 +5833,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5852,8 +5856,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5876,8 +5880,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5907,8 +5911,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5930,8 +5934,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5956,8 +5960,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5994,8 +5998,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6014,8 +6018,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6031,8 +6035,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6054,8 +6058,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6078,8 +6082,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6103,8 +6107,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6126,8 +6130,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6152,8 +6156,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6186,8 +6190,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6203,8 +6207,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6226,8 +6230,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6258,8 +6262,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6281,8 +6285,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6307,8 +6311,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6358,8 +6362,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6375,8 +6379,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6398,8 +6402,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6421,8 +6425,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6445,8 +6449,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6476,8 +6480,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6499,8 +6503,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6525,8 +6529,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6571,8 +6575,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6588,8 +6592,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6621,8 +6625,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6644,8 +6648,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6668,8 +6672,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6699,8 +6703,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6722,8 +6726,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6748,8 +6752,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6795,8 +6799,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6812,8 +6816,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6845,8 +6849,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6868,8 +6872,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6892,8 +6896,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6923,8 +6927,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6946,8 +6950,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6972,8 +6976,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7036,8 +7040,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7053,8 +7057,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7086,8 +7090,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7109,8 +7113,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7133,8 +7137,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7164,8 +7168,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7187,8 +7191,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7213,8 +7217,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7266,8 +7270,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7283,8 +7287,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7316,8 +7320,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7339,8 +7343,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7363,8 +7367,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7394,8 +7398,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7417,8 +7421,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7443,8 +7447,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7521,8 +7525,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7538,8 +7542,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7571,8 +7575,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7594,8 +7598,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7618,8 +7622,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7649,8 +7653,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7672,8 +7676,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7698,8 +7702,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7756,8 +7760,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7773,8 +7777,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7806,8 +7810,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7829,8 +7833,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7853,8 +7857,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7884,8 +7888,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7907,8 +7911,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7933,8 +7937,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7973,8 +7977,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7990,8 +7994,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8023,8 +8027,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8046,8 +8050,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8070,8 +8074,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8101,8 +8105,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8124,8 +8128,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8150,8 +8154,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8209,8 +8213,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8226,8 +8230,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8249,8 +8253,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8272,8 +8276,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8296,8 +8300,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8327,8 +8331,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8350,8 +8354,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8376,8 +8380,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8416,8 +8420,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -8431,8 +8435,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8464,8 +8468,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8487,8 +8491,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8511,8 +8515,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8534,8 +8538,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8565,8 +8569,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8588,8 +8592,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8614,8 +8618,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8652,8 +8656,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8672,8 +8676,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8689,8 +8693,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8712,8 +8716,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8736,8 +8740,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8761,8 +8765,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8784,8 +8788,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8810,8 +8814,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8871,8 +8875,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8888,8 +8892,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8921,8 +8925,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8944,8 +8948,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8968,8 +8972,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8999,8 +9003,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9022,8 +9026,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9048,8 +9052,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9094,8 +9098,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9111,8 +9115,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9134,8 +9138,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9157,8 +9161,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9181,8 +9185,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9212,8 +9216,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9235,8 +9239,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9261,8 +9265,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9295,8 +9299,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9312,8 +9316,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9335,8 +9339,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9366,8 +9370,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9389,8 +9393,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9415,8 +9419,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9444,9 +9448,9 @@ export interface operations {
             path: {
                 /**
                  * @description The endpoint's id, as `GET /v2/webhooks` lists it
-                 * @example 0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d
+                 * @example wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z
                  */
-                webhook_id: string;
+                webhook_id: components["schemas"]["WebhookId"];
             };
             cookie?: never;
         };
@@ -9461,8 +9465,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9478,8 +9482,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9487,8 +9491,8 @@ export interface operations {
                      * @example {
                      *       "issues": [
                      *         {
-                     *           "kind": "invalid_uuid",
-                     *           "message": "Value must be a valid UUID",
+                     *           "kind": "invalid_id",
+                     *           "message": "Value must be wh_ followed by a 26-character ULID",
                      *           "path": [
                      *             "path",
                      *             "webhook_id"
@@ -9511,8 +9515,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9534,8 +9538,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9557,8 +9561,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9588,8 +9592,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9611,8 +9615,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9637,8 +9641,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9660,9 +9664,9 @@ export interface operations {
             path: {
                 /**
                  * @description The endpoint's id, as `GET /v2/webhooks` lists it
-                 * @example 0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d
+                 * @example wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z
                  */
-                webhook_id: string;
+                webhook_id: components["schemas"]["WebhookId"];
             };
             cookie?: never;
         };
@@ -9681,8 +9685,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9701,8 +9705,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9718,8 +9722,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9741,8 +9745,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9765,8 +9769,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9788,8 +9792,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9811,8 +9815,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9836,8 +9840,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9859,8 +9863,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9885,8 +9889,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9908,9 +9912,9 @@ export interface operations {
             path: {
                 /**
                  * @description The endpoint's id, as `GET /v2/webhooks` lists it
-                 * @example 0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d
+                 * @example wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z
                  */
-                webhook_id: string;
+                webhook_id: components["schemas"]["WebhookId"];
             };
             cookie?: never;
         };
@@ -9929,8 +9933,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9949,8 +9953,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9966,8 +9970,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9989,8 +9993,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10012,8 +10016,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10035,8 +10039,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10060,8 +10064,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10083,8 +10087,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10109,8 +10113,8 @@ export interface operations {
                     "x-quota-remaining"?: number;
                     /** @description When that window resets, in Unix seconds */
                     "x-quota-reset"?: number;
-                    /** @description The id the request was answered under, a UUID v7. Quote it when asking about a request */
-                    "x-request-id"?: string;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
