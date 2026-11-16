@@ -326,6 +326,10 @@ fn fill_dangling(definitions: &mut BTreeMap<String, Value>) {
 /// Rewrites OpenAPI references to the JSON Schema `definitions` typify resolves, drops the string formats typify maps
 /// to `uuid` and `chrono` types, so ids and timestamps stay the `String`s the API sends, and lowers a minimum of 1 to 0
 /// so counts such as `page` are plain integers rather than `NonZeroU32`s. The API still validates the bound.
+///
+/// Drops string patterns too. typify would compile each into a regular expression that refuses a value on decoding,
+/// and an id's pattern lists only the uppercase form while the API reads either case. Without it a named id schema,
+/// such as `WebhookId`, is a newtype over `String` and an inline one a plain `String`.
 fn normalize(node: &mut Value) {
 	match node {
 		Value::Array(items) => items.iter_mut().for_each(normalize),
@@ -337,6 +341,9 @@ fn normalize(node: &mut Value) {
 			}
 			if matches!(object.get("format").and_then(Value::as_str), Some("uuid" | "date" | "date-time")) {
 				object.remove("format");
+			}
+			if object.get("type").and_then(Value::as_str) == Some("string") {
+				object.remove("pattern");
 			}
 			if object.get("minimum").and_then(Value::as_u64) == Some(1) {
 				object.insert("minimum".to_string(), json!(0));

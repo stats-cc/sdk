@@ -576,7 +576,7 @@ HTTP status or the message text*/
     pub message: ::std::string::String,
     ///The id the request was answered under, the same as its `x-request-id` header. Quote it when asking about a request
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-    pub request_id: ::std::option::Option<::std::string::String>,
+    pub request_id: ::std::option::Option<RequestId>,
 }
 /**Ban issued by an external provider, tagged by the provider's key in `external_ban_providers`
 in `GET /v2/config`*/
@@ -2064,6 +2064,47 @@ pub struct RegionEntity {
     ///Key this entry is stored under, and the value other responses refer to it by
     pub slug: ::std::string::String,
 }
+///The id of a request made to the API, `req_` and a 26-character ULID. The ULID is written in uppercase and read in either case
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+#[serde(transparent)]
+pub struct RequestId(pub ::std::string::String);
+impl ::std::ops::Deref for RequestId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<RequestId> for ::std::string::String {
+    fn from(value: RequestId) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<::std::string::String> for RequestId {
+    fn from(value: ::std::string::String) -> Self {
+        Self(value)
+    }
+}
+impl ::std::fmt::Display for RequestId {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+impl ::std::str::FromStr for RequestId {
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(Self(value.to_string()))
+    }
+}
 ///Why a round ended, such as the bomb defusing or a team wipe
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct RoundEndReasonEntity {
@@ -2441,7 +2482,7 @@ HTTP status or the message text*/
     pub message: ::std::string::String,
     ///The id the request was answered under, the same as its `x-request-id` header. Quote it when asking about a request
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-    pub request_id: ::std::option::Option<::std::string::String>,
+    pub request_id: ::std::option::Option<RequestId>,
 }
 ///A single validation problem for one field
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -2468,6 +2509,7 @@ pub enum ValidationKind {
     InvalidUrl,
     InvalidAlphanumeric,
     InvalidUuid,
+    InvalidId,
     InvalidVariant,
     InvalidSlug,
     InvalidValue,
@@ -2490,6 +2532,7 @@ impl ValidationKind {
             Self::InvalidUrl => "invalid_url",
             Self::InvalidAlphanumeric => "invalid_alphanumeric",
             Self::InvalidUuid => "invalid_uuid",
+            Self::InvalidId => "invalid_id",
             Self::InvalidVariant => "invalid_variant",
             Self::InvalidSlug => "invalid_slug",
             Self::InvalidValue => "invalid_value",
@@ -2517,6 +2560,7 @@ impl ::std::convert::From<&str> for ValidationKind {
             "invalid_url" => Self::InvalidUrl,
             "invalid_alphanumeric" => Self::InvalidAlphanumeric,
             "invalid_uuid" => Self::InvalidUuid,
+            "invalid_id" => Self::InvalidId,
             "invalid_variant" => Self::InvalidVariant,
             "invalid_slug" => Self::InvalidSlug,
             "invalid_value" => Self::InvalidValue,
@@ -2539,6 +2583,7 @@ impl ::std::convert::From<::std::string::String> for ValidationKind {
             "invalid_url" => Self::InvalidUrl,
             "invalid_alphanumeric" => Self::InvalidAlphanumeric,
             "invalid_uuid" => Self::InvalidUuid,
+            "invalid_id" => Self::InvalidId,
             "invalid_variant" => Self::InvalidVariant,
             "invalid_slug" => Self::InvalidSlug,
             "invalid_value" => Self::InvalidValue,
@@ -2599,7 +2644,7 @@ pub struct WebhookEntity {
     ///The event types the endpoint receives, `match.completed` or `profile.updated`
     pub events: ::std::vec::Vec<::std::string::String>,
     ///The endpoint's id, which the profile routes take
-    pub id: ::std::string::String,
+    pub id: WebhookId,
     /**`enabled`, or `disabled` once deliveries failed for five days or the application turned it
 off*/
     pub status: ::std::string::String,
@@ -2607,6 +2652,47 @@ off*/
     pub subscriptions: i64,
     ///Where events are delivered
     pub url: ::std::string::String,
+}
+///A webhook endpoint's id, `wh_` and a 26-character ULID. The ULID is written in uppercase and read in either case
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+#[serde(transparent)]
+pub struct WebhookId(pub ::std::string::String);
+impl ::std::ops::Deref for WebhookId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<WebhookId> for ::std::string::String {
+    fn from(value: WebhookId) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<::std::string::String> for WebhookId {
+    fn from(value: ::std::string::String) -> Self {
+        Self(value)
+    }
+}
+impl ::std::fmt::Display for WebhookId {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+impl ::std::str::FromStr for WebhookId {
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(Self(value.to_string()))
+    }
 }
 ///A profile an endpoint receives events for
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
