@@ -799,7 +799,7 @@ class ErrorEntity(BaseModel):
     Human-readable explanation, intended for developers rather than end users
     """
     request_id: Annotated[
-        str | None, Field(examples=["0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"])
+        str | None, Field(examples=["req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"])
     ] = None
     """
     The id the request was answered under, the same as its `x-request-id` header. Quote it when asking about a request
@@ -3044,6 +3044,7 @@ class ValidationIssue(BaseModel):
         "invalid_url",
         "invalid_alphanumeric",
         "invalid_uuid",
+        "invalid_id",
         "invalid_variant",
         "invalid_slug",
         "invalid_value",
@@ -3112,7 +3113,7 @@ class WebhookEntity(BaseModel):
     """
     The event types the endpoint receives, `match.completed` or `profile.updated`
     """
-    id: Annotated[str, Field(examples=["0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"])]
+    id: Annotated[str, Field(examples=["wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"])]
     """
     The endpoint's id, which the profile routes take
     """
