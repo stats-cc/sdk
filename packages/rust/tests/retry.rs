@@ -7,6 +7,7 @@ mod common;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use serde_json::json;
+use statscc::types::RequestId;
 use statscc::{Error, StatsCC};
 use wiremock::matchers::any;
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -58,7 +59,7 @@ async fn gives_up_on_rate_limits_once_retries_run_out() {
 	let error = client.matches().get(MATCH).await.unwrap_err();
 	let Error::RateLimit(api) = &error else { panic!("{error:?}") };
 	assert_eq!(api.retry_after, Some(Duration::ZERO));
-	assert_eq!(api.request_id.as_deref(), Some("req_body"));
+	assert_eq!(api.request_id, Some(common::request_id()));
 	assert_eq!(request_count(&server).await, 3);
 }
 
@@ -104,8 +105,11 @@ async fn does_not_retry_client_errors() {
 
 	let error = client.matches().get(MATCH).await.unwrap_err();
 	assert!(matches!(&error, Error::NotFound(api) if api.kind == "unknown_match"), "{error:?}");
-	assert_eq!(error.request_id(), Some("req_body"));
-	assert_eq!(error.to_string(), "404 unknown_match: unknown_match message (request id req_body)");
+	assert_eq!(error.request_id(), Some(&common::request_id()));
+	assert_eq!(
+		error.to_string(),
+		"404 unknown_match: unknown_match message (request id req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z)"
+	);
 	assert_eq!(request_count(&server).await, 1);
 }
 
@@ -159,7 +163,7 @@ async fn keeps_the_latest_response_state() {
 	common::respond_with(
 		&server,
 		common::json_response(200, match_body())
-			.insert_header("x-request-id", "req_1")
+			.insert_header("x-request-id", common::REQUEST_ID)
 			.insert_header("ratelimit-limit", "60")
 			.insert_header("ratelimit-remaining", "59")
 			.insert_header("ratelimit-reset", "1")
@@ -173,10 +177,10 @@ async fn keeps_the_latest_response_state() {
 	let response = client.matches().get(MATCH).with_response().await.unwrap();
 	assert_eq!(response.data.id, MATCH);
 	assert_eq!(response.response.status, 200);
-	assert_eq!(response.response.request_id.as_deref(), Some("req_1"));
+	assert_eq!(response.response.request_id, Some(common::request_id()));
 
 	let last = client.clone().last_response().unwrap();
-	assert_eq!(last.request_id.as_deref(), Some("req_1"));
+	assert_eq!(last.request_id, Some(common::request_id()));
 	let rate_limit = last.rate_limit.unwrap();
 	assert_eq!((rate_limit.limit, rate_limit.remaining, rate_limit.reset), (60, 59, 1));
 	assert_eq!(last.quota.unwrap().remaining, 9_999);
@@ -185,11 +189,15 @@ async fn keeps_the_latest_response_state() {
 #[tokio::test]
 async fn records_failed_responses_as_the_latest_too() {
 	let (server, client) = common::server().await;
-	common::respond_with(&server, common::api_error(404, "unknown_match").insert_header("x-request-id", "req_404"))
-		.await;
+	common::respond_with(
+		&server,
+		common::api_error(404, "unknown_match").insert_header("x-request-id", "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"),
+	)
+	.await;
 	client.matches().get(MATCH).await.unwrap_err();
 	let last = client.last_response().unwrap();
-	assert_eq!((last.status, last.request_id.as_deref()), (404, Some("req_404")));
+	assert_eq!(last.status, 404);
+	assert_eq!(last.request_id, Some(RequestId("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y".to_owned())));
 }
 
 #[tokio::test]

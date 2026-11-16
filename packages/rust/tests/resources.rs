@@ -15,7 +15,7 @@ use wiremock::ResponseTemplate;
 
 const PROFILE: &str = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92";
 const MATCH: &str = "7d1faf77-1b21-4ad3-b6df-3368e087a9f4";
-const WEBHOOK: &str = "0193a1f2-0000-7000-8000-000000000001";
+const WEBHOOK: &str = "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
 
 type Call = fn(StatsCC) -> Pin<Box<dyn Future<Output = statscc::Result<()>> + Send>>;
 
@@ -284,7 +284,7 @@ fn document_cases() -> Vec<Case> {
 			call!(|c| c
 				.webhooks()
 				.profiles()
-				.list(WEBHOOK)
+				.list(&WEBHOOK.into())
 				.params(ListWebhookProfilesQuery { cursor: Some("abc".into()) })),
 		)
 		.query(&[("cursor", "abc")]),
@@ -292,7 +292,10 @@ fn document_cases() -> Vec<Case> {
 			"add_webhook_profiles",
 			"PUT",
 			format!("/v2/webhooks/{WEBHOOK}/profiles"),
-			call!(|c| c.webhooks().profiles().add(WEBHOOK, WebhookProfilesBody { profile_ids: vec![PROFILE.into()] })),
+			call!(|c| c
+				.webhooks()
+				.profiles()
+				.add(&WEBHOOK.into(), WebhookProfilesBody { profile_ids: vec![PROFILE.into()] })),
 		)
 		.body(json!({ "profile_ids": [PROFILE] })),
 		case(
@@ -302,7 +305,7 @@ fn document_cases() -> Vec<Case> {
 			call!(|c| c
 				.webhooks()
 				.profiles()
-				.remove(WEBHOOK, WebhookProfilesBody { profile_ids: vec![PROFILE.into()] })),
+				.remove(&WEBHOOK.into(), WebhookProfilesBody { profile_ids: vec![PROFILE.into()] })),
 		)
 		.body(json!({ "profile_ids": [PROFILE] })),
 	]
@@ -422,12 +425,12 @@ async fn reports_an_undecodable_success_body() {
 	let (server, client) = common::server().await;
 	common::respond_with(
 		&server,
-		ResponseTemplate::new(200).set_body_string("plain").insert_header("x-request-id", "req_1"),
+		ResponseTemplate::new(200).set_body_string("plain").insert_header("x-request-id", common::REQUEST_ID),
 	)
 	.await;
 	let error = client.matches().get(MATCH).await.unwrap_err();
 	assert!(matches!(error, statscc::Error::Decode { status: 200, .. }), "{error:?}");
-	assert_eq!(error.request_id(), Some("req_1"));
+	assert_eq!(error.request_id(), Some(&common::request_id()));
 }
 
 #[test]

@@ -100,12 +100,13 @@ mod tests {
 	use super::*;
 
 	const SECRET: &str = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
-	const BODY: &str = r#"{"id":"evt_1","type":"profile.updated","created_at":"2026-11-12T20:14:03Z","data":{"profile_id":"p1","username":"Beaulo","platform":"pc","level":312,"ranks":[],"updated_at":"2026-11-12T20:14:00Z"}}"#;
+	const ID: &str = "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
+	const BODY: &str = r#"{"id":"evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z","type":"profile.updated","created_at":"2026-11-12T20:14:03Z","data":{"profile_id":"p1","username":"Beaulo","platform":"pc","level":312,"ranks":[],"updated_at":"2026-11-12T20:14:00Z"}}"#;
 
 	fn signature(timestamp: u64, body: &str) -> String {
 		let key = STANDARD.decode(SECRET.trim_start_matches("whsec_")).unwrap();
 		let mut mac = Hmac::<Sha256>::new_from_slice(&key).unwrap();
-		mac.update(format!("evt_1.{timestamp}.{body}").as_bytes());
+		mac.update(format!("{ID}.{timestamp}.{body}").as_bytes());
 		format!("v1,{}", STANDARD.encode(mac.finalize().into_bytes()))
 	}
 
@@ -146,7 +147,7 @@ mod tests {
 	async fn post(url: &str, signature: &str, timestamp: u64, body: &str) -> reqwest::Response {
 		reqwest::Client::new()
 			.post(url)
-			.header("webhook-id", "evt_1")
+			.header("webhook-id", ID)
 			.header("webhook-timestamp", timestamp.to_string())
 			.header("webhook-signature", signature)
 			.header("content-type", "application/json")
@@ -167,7 +168,7 @@ mod tests {
 		let response = post(&url, &signature(timestamp, BODY), timestamp, BODY).await;
 		assert_eq!(response.status(), 204);
 		let printed = out.text();
-		assert!(printed.contains("profile.updated  evt_1"), "{printed}");
+		assert!(printed.contains(&format!("profile.updated  {ID}")), "{printed}");
 		assert!(printed.contains("Beaulo (pc, p1)"), "{printed}");
 		assert_eq!(err.text(), "");
 	}

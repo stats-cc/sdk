@@ -6,8 +6,17 @@ use std::sync::OnceLock;
 
 use serde_json::{Map, Value, json};
 use statscc::StatsCC;
+use statscc::types::RequestId;
 use wiremock::matchers::any;
 use wiremock::{Mock, MockServer, ResponseTemplate};
+
+/// The `request_id` every [`api_error`] body carries.
+pub const REQUEST_ID: &str = "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
+
+/// [`REQUEST_ID`] as the type a response carries it in.
+pub fn request_id() -> RequestId {
+	RequestId(REQUEST_ID.to_owned())
+}
 
 /// The pinned OpenAPI document.
 pub fn document() -> &'static Value {
@@ -123,5 +132,5 @@ pub fn json_response(status: u16, body: Value) -> ResponseTemplate {
 
 /// An error response in the API's shape.
 pub fn api_error(status: u16, kind: &str) -> ResponseTemplate {
-	json_response(status, json!({ "kind": kind, "message": format!("{kind} message"), "request_id": "req_body" }))
+	json_response(status, json!({ "kind": kind, "message": format!("{kind} message"), "request_id": REQUEST_ID }))
 }

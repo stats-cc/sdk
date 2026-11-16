@@ -11,7 +11,7 @@ use wiremock::matchers::{any, path, query_param, query_param_is_missing};
 use wiremock::{Mock, MockServer};
 
 const PROFILE: &str = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92";
-const WEBHOOK: &str = "0193a1f2-0000-7000-8000-000000000001";
+const WEBHOOK: &str = "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
 
 fn ranked() -> GetRankedLeaderboardQuery {
 	GetRankedLeaderboardQuery { stat: "rp".into(), platform: "pc".into(), page: None, per_page: None, season: None }
@@ -217,7 +217,7 @@ async fn follows_the_webhook_subscription_cursor() {
 	let ids: Vec<String> = client
 		.webhooks()
 		.profiles()
-		.list(WEBHOOK)
+		.list(&WEBHOOK.into())
 		.items()
 		.map_ok(|subscription| subscription.profile_id)
 		.try_collect()

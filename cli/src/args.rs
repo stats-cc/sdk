@@ -1,6 +1,7 @@
 use std::net::IpAddr;
 
 use clap::{Args, Parser, Subcommand};
+use statscc::types::WebhookId;
 
 /// The stats.cc command line: look up Rainbow Six Siege profiles, matches and leaderboards, manage webhook
 /// subscriptions, and receive webhooks locally while you build a handler.
@@ -200,8 +201,8 @@ pub enum Webhooks {
 pub enum WebhookProfiles {
 	/// List the profiles subscribed to an endpoint
 	List {
-		/// Webhook endpoint id
-		webhook_id: String,
+		/// Webhook endpoint id, `wh_...`, as `stats webhooks list` prints it
+		webhook_id: WebhookId,
 	},
 	/// Subscribe profiles to an endpoint, at most 100 at a time
 	Add(WebhookProfileIds),
@@ -211,8 +212,8 @@ pub enum WebhookProfiles {
 
 #[derive(Debug, Args)]
 pub struct WebhookProfileIds {
-	/// Webhook endpoint id
-	pub webhook_id: String,
+	/// Webhook endpoint id, `wh_...`, as `stats webhooks list` prints it
+	pub webhook_id: WebhookId,
 
 	/// Profile ids
 	#[arg(required = true, num_args = 1..=100)]
@@ -282,11 +283,11 @@ mod tests {
 
 	#[test]
 	fn parses_webhook_profile_changes() {
-		let cli = parse(&["webhooks", "profiles", "add", "wh_1", "p1", "p2"]).unwrap();
+		let cli = parse(&["webhooks", "profiles", "add", "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z", "p1", "p2"]).unwrap();
 		let Command::Webhooks(Webhooks::Profiles(WebhookProfiles::Add(ids))) = cli.command else { panic!() };
-		assert_eq!(ids.webhook_id, "wh_1");
+		assert_eq!(ids.webhook_id.as_str(), "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z");
 		assert_eq!(ids.profile_ids, ["p1", "p2"]);
-		assert!(parse(&["webhooks", "profiles", "remove", "wh_1"]).is_err());
+		assert!(parse(&["webhooks", "profiles", "remove", "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"]).is_err());
 	}
 
 	#[test]

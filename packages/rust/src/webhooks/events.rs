@@ -4,12 +4,16 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
+/// A webhook event's id: `evt_` and a 26-character ULID, such as `evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`. Every retry of an
+/// event repeats it, in the body's `id` and the `webhook-id` header alike.
+pub type WebhookEventId = String;
+
 /// A webhook event: `match.completed` or `profile.updated`, told apart by [`data`](Self::data).
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct WebhookEvent {
-	/// Event id, `evt_` plus a UUID. The same value as the `webhook-id` header, so a retry repeats it.
-	pub id: String,
+	/// The same value as the `webhook-id` header, so a retry repeats it.
+	pub id: WebhookEventId,
 	/// When the event happened, RFC 3339.
 	pub created_at: String,
 	/// The event's type and body.

@@ -2,6 +2,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use http::HeaderMap;
 
+use crate::types::RequestId;
+
 /// The application's rate bucket, from the `RateLimit-*` headers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -35,7 +37,7 @@ pub struct ResponseMeta {
 	/// Response headers.
 	pub headers: HeaderMap,
 	/// The `x-request-id` the API assigned, for support requests.
-	pub request_id: Option<String>,
+	pub request_id: Option<RequestId>,
 	/// Rate-limit state, sent to requests made with an API key.
 	pub rate_limit: Option<RateLimit>,
 	/// Quota state, sent to requests made with an API key.
@@ -57,7 +59,7 @@ pub struct ApiResponse<T> {
 impl ResponseMeta {
 	/// Reads request id, rate-limit and quota state from response headers.
 	pub(crate) fn from_headers(status: u16, headers: HeaderMap) -> Self {
-		let request_id = header_str(&headers, "x-request-id").map(str::to_owned);
+		let request_id = header_str(&headers, "x-request-id").map(|id| RequestId(id.to_owned()));
 		let rate_limit = read_rate_limit(&headers);
 		let quota = read_quota(&headers);
 		Self { status, headers, request_id, rate_limit, quota }
@@ -101,7 +103,7 @@ mod tests {
 		let meta = ResponseMeta::from_headers(
 			200,
 			headers(&[
-				("x-request-id", "req_1"),
+				("x-request-id", "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"),
 				("ratelimit-limit", "60"),
 				("ratelimit-remaining", "59"),
 				("ratelimit-reset", "1"),
@@ -110,7 +112,7 @@ mod tests {
 				("x-quota-reset", "1800000000"),
 			]),
 		);
-		assert_eq!(meta.request_id.as_deref(), Some("req_1"));
+		assert_eq!(meta.request_id, Some(RequestId("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z".to_owned())));
 		assert_eq!(meta.rate_limit, Some(RateLimit { limit: 60, remaining: 59, reset: 1 }));
 		let quota = meta.quota.unwrap();
 		assert_eq!((quota.limit, quota.remaining), (10_000, 9_000));

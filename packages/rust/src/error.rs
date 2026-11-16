@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::response::{Quota, RateLimit};
 use crate::retry::parse_retry_after;
-use crate::types::ValidationIssue;
+use crate::types::{RequestId, ValidationIssue};
 use crate::webhooks::WebhookVerificationError;
 
 /// `Result` with the SDK's [`Error`].
@@ -82,12 +82,12 @@ pub enum Error {
 	#[error("request timed out after {0:?}")]
 	Timeout(Duration),
 	/// A 2xx response whose body is not the JSON the operation documents.
-	#[error("could not decode the {status} response (request id {request_id:?})")]
+	#[error("could not decode the {status} response (request id {:?})", .request_id.as_deref())]
 	Decode {
 		/// HTTP status.
 		status: u16,
 		/// The `x-request-id` the API assigned.
-		request_id: Option<String>,
+		request_id: Option<RequestId>,
 		/// Why decoding failed.
 		#[source]
 		source: serde_json::Error,
@@ -133,10 +133,10 @@ impl Error {
 	}
 
 	/// The request id the API assigned, for support requests.
-	pub fn request_id(&self) -> Option<&str> {
+	pub fn request_id(&self) -> Option<&RequestId> {
 		match self {
-			Self::Decode { request_id, .. } => request_id.as_deref(),
-			_ => self.api_error().and_then(|error| error.request_id.as_deref()),
+			Self::Decode { request_id, .. } => request_id.as_ref(),
+			_ => self.api_error().and_then(|error| error.request_id.as_ref()),
 		}
 	}
 
@@ -170,7 +170,7 @@ pub struct ApiError {
 	/// Human-readable explanation, for developers rather than end users.
 	pub message: String,
 	/// The request id the API assigned: the body's `request_id`, else the `x-request-id` header.
-	pub request_id: Option<String>,
+	pub request_id: Option<RequestId>,
 	/// Response headers.
 	pub headers: HeaderMap,
 	/// Parsed response body, or the raw text as a JSON string when it was not JSON.
@@ -182,7 +182,9 @@ pub struct ApiError {
 	/// How long the API asked to wait, from `Retry-After`: until the bucket refills for `rate_limited`, and until the
 	/// quota window resets for `quota_exceeded`.
 	pub retry_after: Option<Duration>,
-	/// Every rejected parameter of a `validation_failure`, with the path that names it and why.
+	/// Every rejected parameter of a `validation_failure`, with the path that names it and why, such as
+	/// [`ValidationKind::InvalidId`](crate::types::ValidationKind::InvalidId) for a webhook id that is not `wh_` and
+	/// a ULID.
 	pub issues: Vec<ValidationIssue>,
 }
 
@@ -205,7 +207,8 @@ impl ApiError {
 			_ => format!("Request failed with status {status}"),
 		});
 		let request_id = read("request_id")
-			.or_else(|| headers.get("x-request-id").and_then(|value| value.to_str().ok()).map(str::to_owned));
+			.or_else(|| headers.get("x-request-id").and_then(|value| value.to_str().ok()).map(str::to_owned))
+			.map(RequestId);
 		let issues =
 			body.get("issues").and_then(|issues| serde_json::from_value(issues.clone()).ok()).unwrap_or_default();
 		let retry_after = parse_retry_after(&headers);
@@ -269,11 +272,12 @@ mod tests {
 	#[test]
 	fn prefers_the_body_request_id_over_the_header() {
 		let mut headers = HeaderMap::new();
-		headers.insert("x-request-id", http::HeaderValue::from_static("req_header"));
-		let from_body = ApiError::new(404, headers.clone(), br#"{"request_id":"req_body"}"#, None, None);
-		assert_eq!(from_body.request_id.as_deref(), Some("req_body"));
+		headers.insert("x-request-id", http::HeaderValue::from_static("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"));
+		let from_body =
+			ApiError::new(404, headers.clone(), br#"{"request_id":"req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"}"#, None, None);
+		assert_eq!(from_body.request_id, Some(RequestId("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z".to_owned())));
 		let from_header = ApiError::new(404, headers, b"{}", None, None);
-		assert_eq!(from_header.request_id.as_deref(), Some("req_header"));
+		assert_eq!(from_header.request_id, Some(RequestId("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y".to_owned())));
 	}
 
 	#[test]
@@ -291,5 +295,15 @@ mod tests {
 		let issues = &error.api_error().map(|e| e.issues.clone()).unwrap_or_default();
 		assert_eq!(issues.len(), 1);
 		assert_eq!(issues[0].message, "too big");
+	}
+
+	#[test]
+	fn reads_the_invalid_id_issue_of_a_malformed_webhook_id() {
+		let body = r#"{"kind":"validation_failure","message":"Validation failure","issues":[{"path":["path","webhook_id"],"kind":"invalid_id","message":"Value must be wh_ followed by a 26-character ULID"}]}"#;
+		let error = error(400, body);
+		assert!(matches!(error, Error::Validation(_)));
+		let kinds: Vec<_> =
+			error.api_error().map(|e| e.issues.iter().map(|issue| issue.kind.clone()).collect()).unwrap_or_default();
+		assert_eq!(kinds, [crate::types::ValidationKind::InvalidId]);
 	}
 }

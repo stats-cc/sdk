@@ -5,7 +5,7 @@ use crate::error::Result;
 use crate::pagination::PageRequest;
 use crate::request::{Request, Spec};
 use crate::types::{
-	ListWebhookProfilesQuery, WebhookEntity, WebhookProfilesAddedEntity, WebhookProfilesBody,
+	ListWebhookProfilesQuery, WebhookEntity, WebhookId, WebhookProfilesAddedEntity, WebhookProfilesBody,
 	WebhookProfilesPageEntity, WebhookProfilesRemovedEntity,
 };
 use crate::webhooks::{Webhook, WebhookEvent, WebhookHeaders};
@@ -61,7 +61,9 @@ impl<'a> Webhooks<'a> {
 	}
 }
 
-/// Profile subscriptions of a webhook endpoint. Each call counts once against the quota.
+/// Profile subscriptions of a webhook endpoint, named by the [`WebhookId`] that [`Webhooks::list`] gives it. Each call
+/// counts once against the quota. An id of another form returns [`Error::Validation`](crate::Error::Validation) with
+/// an `invalid_id` issue.
 #[derive(Clone, Copy, Debug)]
 pub struct WebhookProfiles<'a> {
 	client: &'a StatsCC,
@@ -74,13 +76,13 @@ impl WebhookProfiles<'_> {
 	/// ```no_run
 	/// use futures::TryStreamExt;
 	///
-	/// # async fn run(statscc: statscc::StatsCC, webhook_id: &str) -> statscc::Result<()> {
+	/// # async fn run(statscc: statscc::StatsCC, webhook_id: &statscc::types::WebhookId) -> statscc::Result<()> {
 	/// let subscriptions = statscc.webhooks().profiles().list(webhook_id).items().try_collect::<Vec<_>>().await?;
 	/// # Ok(())
 	/// # }
 	/// ```
-	pub fn list(&self, webhook_id: &str) -> PageRequest<WebhookProfilesPageEntity, ListWebhookProfilesQuery> {
-		PageRequest::new(Request::new(self.client, Ok(Spec::get(["v2", "webhooks", webhook_id, "profiles"]))))
+	pub fn list(&self, webhook_id: &WebhookId) -> PageRequest<WebhookProfilesPageEntity, ListWebhookProfilesQuery> {
+		PageRequest::new(Request::new(self.client, Ok(Spec::get(["v2", "webhooks", webhook_id.as_str(), "profiles"]))))
 	}
 
 	/// `PUT /v2/webhooks/{webhook_id}/profiles`: subscribes 1 to 100 profiles. Returns
@@ -89,21 +91,34 @@ impl WebhookProfiles<'_> {
 	/// for an endpoint the application does not own.
 	///
 	/// ```no_run
-	/// use statscc::types::WebhookProfilesBody;
+	/// use statscc::types::{WebhookId, WebhookProfilesBody};
 	///
-	/// # async fn run(statscc: statscc::StatsCC, webhook_id: &str, profile_id: &str) -> statscc::Result<()> {
+	/// # async fn run(statscc: statscc::StatsCC, profile_id: &str) -> statscc::Result<()> {
+	/// let webhook_id = WebhookId::from("wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z");
 	/// let body = WebhookProfilesBody { profile_ids: vec![profile_id.to_owned()] };
-	/// let added = statscc.webhooks().profiles().add(webhook_id, body).await?;
+	/// let added = statscc.webhooks().profiles().add(&webhook_id, body).await?;
 	/// println!("{} added, {} already subscribed", added.added, added.already_subscribed);
 	/// # Ok(())
 	/// # }
 	/// ```
-	pub fn add(&self, webhook_id: &str, body: WebhookProfilesBody) -> Request<WebhookProfilesAddedEntity> {
-		Request::new(self.client, Spec::new(Method::PUT, ["v2", "webhooks", webhook_id, "profiles"]).json(&body))
+	pub fn add(&self, webhook_id: &WebhookId, body: WebhookProfilesBody) -> Request<WebhookProfilesAddedEntity> {
+		Request::new(
+			self.client,
+			Spec::new(Method::PUT, ["v2", "webhooks", webhook_id.as_str(), "profiles"]).json(&body),
+		)
 	}
 
 	/// `DELETE /v2/webhooks/{webhook_id}/profiles`: unsubscribes 1 to 100 profiles.
-	pub fn remove(&self, webhook_id: &str, body: WebhookProfilesBody) -> Request<WebhookProfilesRemovedEntity> {
-		Request::new(self.client, Spec::new(Method::DELETE, ["v2", "webhooks", webhook_id, "profiles"]).json(&body))
+	pub fn remove(&self, webhook_id: &WebhookId, body: WebhookProfilesBody) -> Request<WebhookProfilesRemovedEntity> {
+		Request::new(
+			self.client,
+			Spec::new(Method::DELETE, ["v2", "webhooks", webhook_id.as_str(), "profiles"]).json(&body),
+		)
+	}
+}
+
+impl From<&str> for WebhookId {
+	fn from(value: &str) -> Self {
+		Self(value.to_owned())
 	}
 }

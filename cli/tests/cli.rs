@@ -9,7 +9,7 @@ use wiremock::matchers::{body_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const PROFILE: &str = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92";
-const WEBHOOK: &str = "0193a1f2-0000-7000-8000-000000000001";
+const WEBHOOK: &str = "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
 
 fn profile() -> Value {
 	json!({
@@ -79,7 +79,7 @@ async fn reports_an_api_error_with_its_request_id() {
 	let server = MockServer::start().await;
 	Mock::given(path(format!("/v2/profiles/{PROFILE}")))
 		.respond_with(ResponseTemplate::new(404).set_body_json(json!({
-			"kind": "unknown_profile", "message": "No profile has this id", "request_id": "req_42",
+			"kind": "unknown_profile", "message": "No profile has this id", "request_id": "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
 		})))
 		.mount(&server)
 		.await;
@@ -91,7 +91,7 @@ async fn reports_an_api_error_with_its_request_id() {
 		.failure()
 		.code(1)
 		.stdout("")
-		.stderr("error: 404 unknown_profile: No profile has this id (request id req_42)\n");
+		.stderr("error: 404 unknown_profile: No profile has this id (request id req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z)\n");
 }
 
 #[tokio::test]
@@ -107,6 +107,32 @@ async fn hints_at_login_on_an_authentication_error() {
 	let mut command = stats(&server);
 	command.args(["webhooks", "list"]);
 	run(command).await.failure().stderr(predicate::str::contains("hint: run `stats login`"));
+}
+
+#[tokio::test]
+async fn names_the_issue_and_hints_at_the_id_form_on_an_invalid_webhook_id() {
+	let server = MockServer::start().await;
+	Mock::given(path("/v2/webhooks/0193a1f2-0000-7000-8000-000000000001/profiles"))
+		.respond_with(ResponseTemplate::new(400).set_body_json(json!({
+			"kind": "validation_failure",
+			"message": "Validation failure",
+			"issues": [{
+				"path": ["path", "webhook_id"],
+				"kind": "invalid_id",
+				"message": "Value must be an id starting with wh_",
+			}],
+			"request_id": "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
+		})))
+		.mount(&server)
+		.await;
+
+	let mut command = stats(&server);
+	command.args(["webhooks", "profiles", "list", "0193a1f2-0000-7000-8000-000000000001"]);
+	run(command).await.failure().code(1).stdout("").stderr(
+		"error: 400 validation_failure: Validation failure (request id req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z)\n\
+		 \x20 \"path\".\"webhook_id\": Value must be an id starting with wh_\n\
+		 \x20 hint: an endpoint id is `wh_` and 26 characters; run `stats webhooks list` for your application's\n",
+	);
 }
 
 #[tokio::test]

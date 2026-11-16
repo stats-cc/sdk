@@ -16,7 +16,7 @@ use owo_colors::{OwoColorize, Stream};
 use serde::Serialize;
 use statscc::types::{
 	GetProfileMatchesQuery, GetRankedLeaderboardQuery, GetStandardLeaderboardQuery, SearchItemsQuery,
-	SearchProfilesQuery, WebhookProfilesBody,
+	SearchProfilesQuery, ValidationKind, WebhookProfilesBody,
 };
 use statscc::webhooks::Webhook;
 use statscc::{Error, StatsCC};
@@ -56,6 +56,9 @@ fn report(error: &anyhow::Error) {
 		Error::QuotaExceeded(_) => Some("the quota resets at the time above; upgrade your plan for more"),
 		Error::NotFound(details) if details.kind == "unknown_webhook" => {
 			Some("run `stats webhooks list` for your application's endpoint ids")
+		}
+		Error::Validation(details) if details.issues.iter().any(|issue| issue.kind == ValidationKind::InvalidId) => {
+			Some("an endpoint id is `wh_` and 26 characters; run `stats webhooks list` for your application's")
 		}
 		Error::InternalServer(details) if details.kind == "timeout" => {
 			Some("the API gave up after 10 s and did not charge the request; try again")

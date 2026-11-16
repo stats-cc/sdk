@@ -252,7 +252,7 @@ pub fn webhook_endpoints(endpoints: &[WebhookEntity]) -> String {
 		.iter()
 		.map(|endpoint| {
 			vec![
-				endpoint.id.clone(),
+				endpoint.id.to_string(),
 				endpoint.url.clone(),
 				endpoint.events.join(", "),
 				endpoint.status.clone(),
@@ -372,7 +372,7 @@ mod tests {
 	#[test]
 	fn formats_a_match_completed_event() {
 		let event = event(json!({
-			"id": "evt_1",
+			"id": "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
 			"type": "match.completed",
 			"created_at": "2026-11-12T20:14:03Z",
 			"data": {
@@ -386,7 +386,7 @@ mod tests {
 		}));
 		assert_eq!(
 			webhook_event(&event),
-			"2026-11-12T20:14:03Z  match.completed  evt_1\n\
+			"2026-11-12T20:14:03Z  match.completed  evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z\n\
 			 \x20 match  m1\n\
 			 \x20 mode   ranked-bomb on club-house, y10s4\n\
 			 \x20 score  4-2\n\
@@ -398,7 +398,7 @@ mod tests {
 	#[test]
 	fn formats_a_profile_updated_event() {
 		let event = event(json!({
-			"id": "evt_2",
+			"id": "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
 			"type": "profile.updated",
 			"created_at": "2026-11-12T20:14:03Z",
 			"data": {
@@ -409,7 +409,7 @@ mod tests {
 		}));
 		assert_eq!(
 			webhook_event(&event),
-			"2026-11-12T20:14:03Z  profile.updated  evt_2\n\
+			"2026-11-12T20:14:03Z  profile.updated  evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z\n\
 			 \x20 profile  Beaulo (pc, p1)\n\
 			 \x20 level    312\n\
 			 \x20 updated  2026-11-12T20:14:00Z\n\
@@ -419,8 +419,10 @@ mod tests {
 
 	#[test]
 	fn formats_an_unknown_event_as_its_json() {
-		let event = event(json!({ "id": "evt_3", "type": "x.y", "created_at": "t", "data": { "a": 1 } }));
-		assert_eq!(webhook_event(&event), "t  x.y  evt_3\n  {\"a\":1}\n");
+		let event = event(
+			json!({ "id": "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z", "type": "x.y", "created_at": "t", "data": { "a": 1 } }),
+		);
+		assert_eq!(webhook_event(&event), "t  x.y  evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z\n  {\"a\":1}\n");
 	}
 
 	#[test]
@@ -434,13 +436,13 @@ mod tests {
 	#[test]
 	fn formats_webhook_endpoints() {
 		let endpoints: Vec<WebhookEntity> = serde_json::from_value(json!([
-			{ "id": "wh_1", "url": "https://example.com/hook", "events": ["match.completed", "profile.updated"], "status": "enabled", "subscriptions": 12 },
+			{ "id": "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z", "url": "https://example.com/hook", "events": ["match.completed", "profile.updated"], "status": "enabled", "subscriptions": 12 },
 		]))
 		.unwrap();
 		assert_eq!(
 			webhook_endpoints(&endpoints),
-			"ID    URL                       EVENTS                            STATUS   PROFILES\n\
-			 wh_1  https://example.com/hook  match.completed, profile.updated  enabled  12\n"
+			"ID                             URL                       EVENTS                            STATUS   PROFILES\n\
+			 wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z  https://example.com/hook  match.completed, profile.updated  enabled  12\n"
 		);
 	}
 

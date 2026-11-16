@@ -27,5 +27,6 @@ mod verify;
 
 pub use events::{
 	MatchCompletedData, MatchCompletedProfile, ProfileUpdatedData, ProfileUpdatedRank, WebhookEvent, WebhookEventData,
+	WebhookEventId,
 };
 pub use verify::{DEFAULT_TOLERANCE, Webhook, WebhookHeaders, WebhookVerificationError};
