@@ -87,8 +87,8 @@ stats webhooks profiles list <webhook-id>
 ```
 $ stats webhooks profiles list 0193a1f2-0000-7000-8000-000000000001
 error: 400 validation_failure: Validation failure (request id req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z)
-  "path"."webhook_id": Value must be an id starting with wh_
-  hint: an endpoint id is `wh_` and 26 characters; run `stats webhooks list` for your application's
+  "path"."webhook_id": Value must be wh_ followed by a 26-character ULID
+  hint: run `stats webhooks list` for your application's endpoint ids
 ```
 
 ### Receive webhooks locally

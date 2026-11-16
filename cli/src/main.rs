@@ -58,7 +58,7 @@ fn report(error: &anyhow::Error) {
 			Some("run `stats webhooks list` for your application's endpoint ids")
 		}
 		Error::Validation(details) if details.issues.iter().any(|issue| issue.kind == ValidationKind::InvalidId) => {
-			Some("an endpoint id is `wh_` and 26 characters; run `stats webhooks list` for your application's")
+			Some("run `stats webhooks list` for your application's endpoint ids")
 		}
 		Error::InternalServer(details) if details.kind == "timeout" => {
 			Some("the API gave up after 10 s and did not charge the request; try again")
