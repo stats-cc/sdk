@@ -23,7 +23,7 @@ from statscc.types import UnknownWebhookEvent
 
 NOW = datetime(2026, 11, 12, 20, 14, 3, tzinfo=UTC).timestamp()
 TIMESTAMP = str(int(NOW))
-ID = "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"
+ID = "evt_01jcq7w8zk5m3n4p6r8t0v2x4z"
 
 MATCH_EVENT = {
     "id": ID,
@@ -163,7 +163,7 @@ def test_takes_headers_in_any_case_and_shape() -> None:
     ("label", "payload", "overrides"),
     [
         ("a tampered body", BODY.replace('"kills": 9', '"kills": 90'), {}),
-        ("a changed id", BODY, {"webhook_id": "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"}),
+        ("a changed id", BODY, {"webhook_id": "evt_01jcq7w8zk5m3n4p6r8t0v2x4y"}),
         ("a changed timestamp", BODY, {"webhook_timestamp": str(int(NOW) + 1)}),
         ("an empty signature", BODY, {"webhook_signature": ""}),
         ("a malformed signature", BODY, {"webhook_signature": "v1"}),

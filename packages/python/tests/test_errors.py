@@ -63,12 +63,12 @@ def test_takes_the_request_id_from_the_header_when_the_body_has_none() -> None:
     answer = httpx.Response(
         404,
         json={"kind": "unknown_match", "message": "No match"},
-        headers={"x-request-id": "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"},
+        headers={"x-request-id": "req_01jcq7w8zk5m3n4p6r8t0v2x4y"},
     )
     with pytest.raises(NotFoundError) as caught:
         MockAPI([answer]).client().matches.get("x")
-    assert caught.value.request_id == "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"
-    assert str(caught.value) == "404 unknown_match: No match (request id req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y)"
+    assert caught.value.request_id == "req_01jcq7w8zk5m3n4p6r8t0v2x4y"
+    assert str(caught.value) == "404 unknown_match: No match (request id req_01jcq7w8zk5m3n4p6r8t0v2x4y)"
 
 
 def test_falls_back_when_the_body_is_not_the_api_shape() -> None:

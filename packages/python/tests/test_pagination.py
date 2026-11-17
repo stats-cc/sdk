@@ -8,7 +8,7 @@ import httpx
 from .helpers import MockAPI, json_response
 
 PROFILE = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92"
-WEBHOOK = "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"
+WEBHOOK = "wh_01jcq7w8zk5m3n4p6r8t0v2x4z"
 
 
 def items_page(page: int, total_pages: int, names: list[str]) -> httpx.Response:

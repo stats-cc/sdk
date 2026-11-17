@@ -46,7 +46,7 @@ def json_response(body: object, status: int = 200, headers: dict[str, str] | Non
     return httpx.Response(status, json=body, headers=headers)
 
 
-REQUEST_ID = "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"
+REQUEST_ID = "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
 """The `request_id` every `api_error` body carries."""
 
 

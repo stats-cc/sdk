@@ -124,7 +124,7 @@ Every method takes `options` to override the client's timeout, retries or header
 ```python
 client.profiles.get(
     "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
-    options={"timeout": 5.0, "max_retries": 0, "headers": {"x-trace": "abc"}},
+    options={"timeout": 5.0, "max_retries": 0, "headers": {"x-app-version": "1.4.0"}},
 )
 ```
 
@@ -167,7 +167,7 @@ except statscc.APIError as error:
     print(error.status, error.kind, error.message, error.request_id)
 ```
 
-Quote `request_id` in a support request. It is `req_` and a ULID, such as `req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, the same
+Quote `request_id` in a support request. It is `req_` and a ULID, such as `req_01jcq7w8zk5m3n4p6r8t0v2x4z`, the same
 value the response's `x-request-id` header carries.
 
 ## Retries
@@ -280,7 +280,7 @@ event = statscc.verify_webhook(body, headers, ["whsec_new...", "whsec_old..."], 
 
 `verify_signature` runs the same checks without parsing the body, and returns the body as bytes. Answer with a 2xx
 quickly and do slow work afterwards: a request that fails or takes longer than 10 s is retried with the same `event.id`,
-so use it to skip duplicates. It is `evt_` and a ULID, such as `evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, and the `webhook-id` header
+so use it to skip duplicates. It is `evt_` and a ULID, such as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`, and the `webhook-id` header
 carries the same value.
 
 ### Subscribing profiles
@@ -305,7 +305,7 @@ client.webhooks.profiles.remove(endpoint_id, profile_ids=[profile_id])
 adding none, when the application's cap would be passed. An endpoint the application does not own raises
 `NotFoundError` with kind `unknown_webhook`.
 
-An endpoint's id is `wh_` and a ULID, such as `wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, typed `WebhookId`. Anything else raises a
+An endpoint's id is `wh_` and a ULID, such as `wh_01jcq7w8zk5m3n4p6r8t0v2x4z`, typed `WebhookId`. Anything else raises a
 `ValidationError` whose issue has kind `invalid_id`.
 
 ## Types
