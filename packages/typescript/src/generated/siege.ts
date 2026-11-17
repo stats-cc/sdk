@@ -5847,7 +5847,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -5864,7 +5864,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -6049,7 +6049,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -6066,7 +6066,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -6221,7 +6221,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -6238,7 +6238,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -6416,7 +6416,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -6433,7 +6433,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -6639,7 +6639,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -6656,7 +6656,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -6863,7 +6863,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -6880,7 +6880,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -7104,7 +7104,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -7121,7 +7121,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -7334,7 +7334,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -7351,7 +7351,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -7589,7 +7589,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -7606,7 +7606,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -7824,7 +7824,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -7841,7 +7841,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -8041,7 +8041,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -8058,7 +8058,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -8267,7 +8267,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -8284,7 +8284,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -8482,7 +8482,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -8499,7 +8499,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -8707,7 +8707,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -8724,7 +8724,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -8939,7 +8939,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -8956,7 +8956,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -9152,7 +9152,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -9169,7 +9169,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
@@ -9736,7 +9736,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -9753,7 +9753,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "kind": "profile_not_allowed",
-                     *       "message": "The application may not read this profile",
+                     *       "message": "The profile is not one of the application's test profiles. A sandbox application reads only the test profiles listed in its settings, so add the profile there or apply for production access",
                      *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
