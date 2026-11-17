@@ -169,6 +169,10 @@ match statscc.profiles().get(id).await {
 | `Config`              | an invalid base URL, header or webhook secret                               |
 | `WebhookVerification` | a webhook request failed verification                                       |
 
+A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another.
+A sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard, and
+under any such restriction `profiles().search` and `matches().list_recent` are refused.
+
 `error.kind()`, `error.status()` and `error.request_id()` read the same fields from any variant. Quote the request id
 when you contact support. It is `req_` and a ULID, such as `req_01jcq7w8zk5m3n4p6r8t0v2x4z`, the same value the
 response's `x-request-id` header carries.

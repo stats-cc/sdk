@@ -48,7 +48,8 @@ pub enum Error {
 	#[error("{0}")]
 	Authentication(Box<ApiError>),
 	/// 403: the key may not make this request, such as `application_revoked`, `ip_not_allowed` or
-	/// `profile_not_allowed`.
+	/// `profile_not_allowed`. The last is an application restricted to certain profiles reaching another, as a
+	/// sandbox application always is to its test profiles.
 	#[error("{0}")]
 	PermissionDenied(Box<ApiError>),
 	/// 403 `missing_scope`: the application lacks a scope the route needs.
