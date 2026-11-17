@@ -2064,7 +2064,7 @@ pub struct RegionEntity {
     ///Key this entry is stored under, and the value other responses refer to it by
     pub slug: ::std::string::String,
 }
-///The id of a request made to the API, `req_` and a 26-character ULID. The ULID is written in uppercase and read in either case
+///The id of a request made to the API, `req_` and a 26-character ULID. The ULID is written in lowercase and read in either case
 #[derive(
     ::serde::Deserialize,
     ::serde::Serialize,
@@ -2653,7 +2653,7 @@ off*/
     ///Where events are delivered
     pub url: ::std::string::String,
 }
-///A webhook endpoint's id, `wh_` and a 26-character ULID. The ULID is written in uppercase and read in either case
+///A webhook endpoint's id, `wh_` and a 26-character ULID. The ULID is written in lowercase and read in either case
 #[derive(
     ::serde::Deserialize,
     ::serde::Serialize,
