@@ -100,10 +100,10 @@ describe("errors", () => {
 		const error = await failWith(
 			json(
 				{ kind: "unknown_profile", message: "Profile not found" },
-				{ status: 404, headers: { "x-request-id": "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y" } },
+				{ status: 404, headers: { "x-request-id": "req_01jcq7w8zk5m3n4p6r8t0v2x4y" } },
 			),
 		);
-		expect((error as APIError).requestId).toBe("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y");
+		expect((error as APIError).requestId).toBe("req_01jcq7w8zk5m3n4p6r8t0v2x4y");
 	});
 
 	it("carries rate-limit, quota and retry-after state", async () => {

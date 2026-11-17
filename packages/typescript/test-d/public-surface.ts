@@ -92,7 +92,7 @@ export async function surface(): Promise<void> {
 	}
 
 	const endpoints: WebhookEntity[] = await client.webhooks.list();
-	const webhookId: WebhookId = endpoints[0]?.id ?? "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
+	const webhookId: WebhookId = endpoints[0]?.id ?? "wh_01jcq7w8zk5m3n4p6r8t0v2x4z";
 	const added: number = (await client.webhooks.profiles.add(webhookId, { profile_ids: [id] })).already_subscribed;
 	const removed: number = (await client.webhooks.profiles.remove(webhookId, { profile_ids: [id] })).removed;
 	for await (const subscription of client.webhooks.profiles.list(webhookId)) {

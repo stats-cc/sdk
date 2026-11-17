@@ -4,7 +4,7 @@ import { StatsCC, verifyWebhook, WebhookVerificationError, type WebhookEvent } f
 
 const NOW = Date.parse("2026-11-12T20:14:03Z");
 const TIMESTAMP = String(NOW / 1000);
-const ID = "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
+const ID = "evt_01jcq7w8zk5m3n4p6r8t0v2x4z";
 
 function newSecret(): string {
 	return `whsec_${randomBytes(24).toString("base64")}`;
@@ -142,7 +142,7 @@ describe("verifyWebhook", () => {
 		["the wrong secret", () => ({ payload: BODY, headers: headers(newSecret()) })],
 		[
 			"a changed id",
-			(s: string) => ({ payload: BODY, headers: headers(s, { "webhook-id": "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Y" }) }),
+			(s: string) => ({ payload: BODY, headers: headers(s, { "webhook-id": "evt_01jcq7w8zk5m3n4p6r8t0v2x4y" }) }),
 		],
 		["a missing signature", (s: string) => ({ payload: BODY, headers: headers(s, { "webhook-signature": "" }) })],
 		[

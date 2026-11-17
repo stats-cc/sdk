@@ -108,7 +108,7 @@ const profile = await statscc.profiles.get(id, undefined, {
 	timeout: 5_000,
 	maxRetries: 0,
 	signal: controller.signal,
-	headers: { "x-trace-id": traceId },
+	headers: { "x-app-version": appVersion },
 });
 ```
 
@@ -157,7 +157,7 @@ try {
 | `APIUserAbortError`        | the caller's `signal` aborted                                               |
 | `WebhookVerificationError` | a webhook request failed verification                                       |
 
-Quote `requestId` when you contact support. It is `req_` and a ULID, such as `req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, the
+Quote `requestId` when you contact support. It is `req_` and a ULID, such as `req_01jcq7w8zk5m3n4p6r8t0v2x4z`, the
 same value the response's `x-request-id` header carries.
 
 ## Retries
@@ -271,7 +271,7 @@ app.post("/webhooks/statscc", express.raw({ type: "application/json" }), async (
 `statscc.webhooks.verify(...)` does the same from a client. Requests older or newer than 5 minutes are refused; set
 `tolerance` in seconds to change that. Answer with a 2xx quickly and do slow work afterwards: a request that fails or
 times out after 10 s is retried, with the same `event.id`, so use it to skip duplicates. It is `evt_` and a ULID, such
-as `evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, and the `webhook-id` header carries the same value.
+as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`, and the `webhook-id` header carries the same value.
 
 **Rolling a secret.** For 24 hours after a roll, each request carries one signature per valid secret, so a receiver
 holding either secret keeps verifying. To switch over without a gap, pass both:
@@ -301,7 +301,7 @@ await statscc.webhooks.profiles.remove(endpoint.id, { profile_ids: [profileId] }
 kind `subscription_limit_reached` and adds none. An endpoint the application does not own throws a `NotFoundError`
 with kind `unknown_webhook`.
 
-An endpoint's id is `wh_` and a ULID, such as `wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, typed `WebhookId`. Anything else throws
+An endpoint's id is `wh_` and a ULID, such as `wh_01jcq7w8zk5m3n4p6r8t0v2x4z`, typed `WebhookId`. Anything else throws
 a `ValidationError` whose issue has kind `invalid_id`.
 
 ## Types

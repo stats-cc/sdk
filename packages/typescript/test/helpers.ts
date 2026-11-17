@@ -43,7 +43,7 @@ export function json(body: unknown, init: { status?: number; headers?: Record<st
 }
 
 /** The `request_id` every {@link apiError} body carries. */
-export const REQUEST_ID = "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
+export const REQUEST_ID = "req_01jcq7w8zk5m3n4p6r8t0v2x4z";
 
 /** An error response in the API's shape. */
 export function apiError(
