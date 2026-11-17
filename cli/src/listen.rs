@@ -100,8 +100,8 @@ mod tests {
 	use super::*;
 
 	const SECRET: &str = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
-	const ID: &str = "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
-	const BODY: &str = r#"{"id":"evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z","type":"profile.updated","created_at":"2026-11-12T20:14:03Z","data":{"profile_id":"p1","username":"Beaulo","platform":"pc","level":312,"ranks":[],"updated_at":"2026-11-12T20:14:00Z"}}"#;
+	const ID: &str = "evt_01jcq7w8zk5m3n4p6r8t0v2x4z";
+	const BODY: &str = r#"{"id":"evt_01jcq7w8zk5m3n4p6r8t0v2x4z","type":"profile.updated","created_at":"2026-11-12T20:14:03Z","data":{"profile_id":"p1","username":"Beaulo","platform":"pc","level":312,"ranks":[],"updated_at":"2026-11-12T20:14:00Z"}}"#;
 
 	fn signature(timestamp: u64, body: &str) -> String {
 		let key = STANDARD.decode(SECRET.trim_start_matches("whsec_")).unwrap();

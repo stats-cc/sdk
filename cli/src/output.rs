@@ -372,7 +372,7 @@ mod tests {
 	#[test]
 	fn formats_a_match_completed_event() {
 		let event = event(json!({
-			"id": "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
+			"id": "evt_01jcq7w8zk5m3n4p6r8t0v2x4z",
 			"type": "match.completed",
 			"created_at": "2026-11-12T20:14:03Z",
 			"data": {
@@ -386,7 +386,7 @@ mod tests {
 		}));
 		assert_eq!(
 			webhook_event(&event),
-			"2026-11-12T20:14:03Z  match.completed  evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z\n\
+			"2026-11-12T20:14:03Z  match.completed  evt_01jcq7w8zk5m3n4p6r8t0v2x4z\n\
 			 \x20 match  m1\n\
 			 \x20 mode   ranked-bomb on club-house, y10s4\n\
 			 \x20 score  4-2\n\
@@ -398,7 +398,7 @@ mod tests {
 	#[test]
 	fn formats_a_profile_updated_event() {
 		let event = event(json!({
-			"id": "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
+			"id": "evt_01jcq7w8zk5m3n4p6r8t0v2x4z",
 			"type": "profile.updated",
 			"created_at": "2026-11-12T20:14:03Z",
 			"data": {
@@ -409,7 +409,7 @@ mod tests {
 		}));
 		assert_eq!(
 			webhook_event(&event),
-			"2026-11-12T20:14:03Z  profile.updated  evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z\n\
+			"2026-11-12T20:14:03Z  profile.updated  evt_01jcq7w8zk5m3n4p6r8t0v2x4z\n\
 			 \x20 profile  Beaulo (pc, p1)\n\
 			 \x20 level    312\n\
 			 \x20 updated  2026-11-12T20:14:00Z\n\
@@ -420,9 +420,9 @@ mod tests {
 	#[test]
 	fn formats_an_unknown_event_as_its_json() {
 		let event = event(
-			json!({ "id": "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z", "type": "x.y", "created_at": "t", "data": { "a": 1 } }),
+			json!({ "id": "evt_01jcq7w8zk5m3n4p6r8t0v2x4z", "type": "x.y", "created_at": "t", "data": { "a": 1 } }),
 		);
-		assert_eq!(webhook_event(&event), "t  x.y  evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z\n  {\"a\":1}\n");
+		assert_eq!(webhook_event(&event), "t  x.y  evt_01jcq7w8zk5m3n4p6r8t0v2x4z\n  {\"a\":1}\n");
 	}
 
 	#[test]
@@ -436,13 +436,13 @@ mod tests {
 	#[test]
 	fn formats_webhook_endpoints() {
 		let endpoints: Vec<WebhookEntity> = serde_json::from_value(json!([
-			{ "id": "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z", "url": "https://example.com/hook", "events": ["match.completed", "profile.updated"], "status": "enabled", "subscriptions": 12 },
+			{ "id": "wh_01jcq7w8zk5m3n4p6r8t0v2x4z", "url": "https://example.com/hook", "events": ["match.completed", "profile.updated"], "status": "enabled", "subscriptions": 12 },
 		]))
 		.unwrap();
 		assert_eq!(
 			webhook_endpoints(&endpoints),
 			"ID                             URL                       EVENTS                            STATUS   PROFILES\n\
-			 wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z  https://example.com/hook  match.completed, profile.updated  enabled  12\n"
+			 wh_01jcq7w8zk5m3n4p6r8t0v2x4z  https://example.com/hook  match.completed, profile.updated  enabled  12\n"
 		);
 	}
 

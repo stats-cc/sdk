@@ -283,11 +283,11 @@ mod tests {
 
 	#[test]
 	fn parses_webhook_profile_changes() {
-		let cli = parse(&["webhooks", "profiles", "add", "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z", "p1", "p2"]).unwrap();
+		let cli = parse(&["webhooks", "profiles", "add", "wh_01jcq7w8zk5m3n4p6r8t0v2x4z", "p1", "p2"]).unwrap();
 		let Command::Webhooks(Webhooks::Profiles(WebhookProfiles::Add(ids))) = cli.command else { panic!() };
-		assert_eq!(ids.webhook_id.as_str(), "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z");
+		assert_eq!(ids.webhook_id.as_str(), "wh_01jcq7w8zk5m3n4p6r8t0v2x4z");
 		assert_eq!(ids.profile_ids, ["p1", "p2"]);
-		assert!(parse(&["webhooks", "profiles", "remove", "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"]).is_err());
+		assert!(parse(&["webhooks", "profiles", "remove", "wh_01jcq7w8zk5m3n4p6r8t0v2x4z"]).is_err());
 	}
 
 	#[test]

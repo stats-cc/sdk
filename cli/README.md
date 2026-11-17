@@ -82,11 +82,11 @@ stats webhooks profiles list <webhook-id>
 ```
 
 `add` and `remove` take at most 100 ids at a time. A webhook id is `wh_` and a ULID, such as
-`wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, as `stats webhooks list` prints it. Anything else is refused with the reason:
+`wh_01jcq7w8zk5m3n4p6r8t0v2x4z`, as `stats webhooks list` prints it. Anything else is refused with the reason:
 
 ```
 $ stats webhooks profiles list 0193a1f2-0000-7000-8000-000000000001
-error: 400 validation_failure: Validation failure (request id req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z)
+error: 400 validation_failure: Validation failure (request id req_01jcq7w8zk5m3n4p6r8t0v2x4z)
   "path"."webhook_id": Value must be wh_ followed by a 26-character ULID
   hint: run `stats webhooks list` for your application's endpoint ids
 ```
@@ -106,7 +106,7 @@ URL on your endpoint in the developer dashboard, and send a test event from ther
 ```
 Listening for webhooks on http://127.0.0.1:4242
 
-2026-11-12T20:14:03Z  match.completed  evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z
+2026-11-12T20:14:03Z  match.completed  evt_01jcq7w8zk5m3n4p6r8t0v2x4z
   match  7d1faf77-1b21-4ad3-b6df-3368e087a9f4
   mode   ranked-bomb on club-house, y10s4
   score  4-2
@@ -128,7 +128,7 @@ hint where there is one. Quote the request id when you contact support. A usage 
 
 ```
 $ stats profiles get 00000000-0000-0000-0000-000000000000
-error: 404 unknown_profile: Profile not found (request id req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z)
+error: 404 unknown_profile: Profile not found (request id req_01jcq7w8zk5m3n4p6r8t0v2x4z)
 ```
 
 ## Development
