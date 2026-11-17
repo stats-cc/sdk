@@ -3333,8 +3333,8 @@ export interface components {
             slug: string;
         };
         /**
-         * @description The id of a request made to the API, `req_` and a 26-character ULID. The ULID is written in uppercase and read in either case
-         * @example req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z
+         * @description The id of a request made to the API, `req_` and a 26-character ULID. The ULID is written in lowercase and read in either case
+         * @example req_01jcq7w8zk5m3n4p6r8t0v2x4z
          */
         RequestId: string;
         /** @description Why a round ended, such as the bomb defusing or a team wipe */
@@ -3576,8 +3576,8 @@ export interface components {
             url: string;
         };
         /**
-         * @description A webhook endpoint's id, `wh_` and a 26-character ULID. The ULID is written in uppercase and read in either case
-         * @example wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z
+         * @description A webhook endpoint's id, `wh_` and a 26-character ULID. The ULID is written in lowercase and read in either case
+         * @example wh_01jcq7w8zk5m3n4p6r8t0v2x4z
          */
         WebhookId: string;
         /** @description A profile an endpoint receives events for */
@@ -5865,7 +5865,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -6067,7 +6067,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -6239,7 +6239,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -6434,7 +6434,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -6657,7 +6657,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -6881,7 +6881,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -7122,7 +7122,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -7352,7 +7352,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -7607,7 +7607,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -7842,7 +7842,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -8059,7 +8059,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -8285,7 +8285,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -8500,7 +8500,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -8725,7 +8725,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -8957,7 +8957,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -9170,7 +9170,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -9448,7 +9448,7 @@ export interface operations {
             path: {
                 /**
                  * @description The endpoint's id, as `GET /v2/webhooks` lists it
-                 * @example wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z
+                 * @example wh_01jcq7w8zk5m3n4p6r8t0v2x4z
                  */
                 webhook_id: components["schemas"]["WebhookId"];
             };
@@ -9664,7 +9664,7 @@ export interface operations {
             path: {
                 /**
                  * @description The endpoint's id, as `GET /v2/webhooks` lists it
-                 * @example wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z
+                 * @example wh_01jcq7w8zk5m3n4p6r8t0v2x4z
                  */
                 webhook_id: components["schemas"]["WebhookId"];
             };
@@ -9754,7 +9754,7 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_not_allowed",
                      *       "message": "The application may not read this profile",
-                     *       "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                     *       "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -9912,7 +9912,7 @@ export interface operations {
             path: {
                 /**
                  * @description The endpoint's id, as `GET /v2/webhooks` lists it
-                 * @example wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z
+                 * @example wh_01jcq7w8zk5m3n4p6r8t0v2x4z
                  */
                 webhook_id: components["schemas"]["WebhookId"];
             };

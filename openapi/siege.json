@@ -4355,11 +4355,11 @@
         "type": "object"
       },
       "RequestId": {
-        "description": "The id of a request made to the API, `req_` and a 26-character ULID. The ULID is written in uppercase and read in either case",
+        "description": "The id of a request made to the API, `req_` and a 26-character ULID. The ULID is written in lowercase and read in either case",
         "examples": [
-          "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"
+          "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
         ],
-        "pattern": "^req_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+        "pattern": "^req_[0-7][0-9a-hjkmnp-tv-z]{25}$",
         "type": "string"
       },
       "RoundEndReasonEntity": {
@@ -4773,11 +4773,11 @@
         "type": "object"
       },
       "WebhookId": {
-        "description": "A webhook endpoint's id, `wh_` and a 26-character ULID. The ULID is written in uppercase and read in either case",
+        "description": "A webhook endpoint's id, `wh_` and a 26-character ULID. The ULID is written in lowercase and read in either case",
         "examples": [
-          "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"
+          "wh_01jcq7w8zk5m3n4p6r8t0v2x4z"
         ],
-        "pattern": "^wh_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+        "pattern": "^wh_[0-7][0-9a-hjkmnp-tv-z]{25}$",
         "type": "string"
       },
       "WebhookProfileEntity": {
@@ -8711,7 +8711,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -9038,7 +9038,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -9389,7 +9389,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -9766,7 +9766,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -10198,7 +10198,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -10588,7 +10588,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -10988,7 +10988,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -11389,7 +11389,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -11793,7 +11793,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -12230,7 +12230,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -12645,7 +12645,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -13114,7 +13114,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -13539,7 +13539,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -13933,7 +13933,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -14346,7 +14346,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -14730,7 +14730,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
@@ -15309,7 +15309,7 @@
         "parameters": [
           {
             "description": "The endpoint's id, as `GET /v2/webhooks` lists it",
-            "example": "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
+            "example": "wh_01jcq7w8zk5m3n4p6r8t0v2x4z",
             "in": "path",
             "name": "webhook_id",
             "required": true,
@@ -15728,7 +15728,7 @@
         "parameters": [
           {
             "description": "The endpoint's id, as `GET /v2/webhooks` lists it",
-            "example": "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
+            "example": "wh_01jcq7w8zk5m3n4p6r8t0v2x4z",
             "in": "path",
             "name": "webhook_id",
             "required": true,
@@ -16126,7 +16126,7 @@
         "parameters": [
           {
             "description": "The endpoint's id, as `GET /v2/webhooks` lists it",
-            "example": "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
+            "example": "wh_01jcq7w8zk5m3n4p6r8t0v2x4z",
             "in": "path",
             "name": "webhook_id",
             "required": true,
@@ -16264,7 +16264,7 @@
                 "example": {
                   "kind": "profile_not_allowed",
                   "message": "The application may not read this profile",
-                  "request_id": "0193a1f2-6c1e-7b3a-9f2d-4e5c6a7b8c9d"
+                  "request_id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEntity"
