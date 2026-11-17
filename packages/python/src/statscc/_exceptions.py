@@ -106,7 +106,11 @@ class AuthenticationError(APIError):
 
 
 class PermissionDeniedError(APIError):
-    """403: the key may not make this request, such as a revoked application or an address outside the allowlist."""
+    """403: the key may not make this request, such as a revoked application or an address outside the allowlist.
+
+    `profile_not_allowed` is an application restricted to certain profiles reaching another, as a sandbox application
+    always is to its test profiles.
+    """
 
 
 class MissingScopeError(PermissionDeniedError):

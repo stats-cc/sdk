@@ -152,6 +152,10 @@ Every error the SDK raises is a `StatsCCError`. A response outside 2xx raises an
 Any other status, such as `413 payload_too_large`, raises a plain `APIError`. A request that gets no response raises
 `APIConnectionError`, or `APITimeoutError`, its subclass, when it timed out.
 
+A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another.
+A sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard, and
+under any such restriction `profiles.search` and `matches.list_recent` are refused.
+
 ```python
 import statscc
 
