@@ -131,6 +131,10 @@ $ stats profiles get 00000000-0000-0000-0000-000000000000
 error: 404 unknown_profile: Profile not found (request id req_01jcq7w8zk5m3n4p6r8t0v2x4z)
 ```
 
+A `403 profile_not_allowed` means the application is restricted to certain profiles and the command reached another. A
+sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard, and under
+any such restriction `stats profiles search` and `stats matches recent` are refused.
+
 ## Development
 
 ```sh
