@@ -799,7 +799,7 @@ class ErrorEntity(BaseModel):
     Human-readable explanation, intended for developers rather than end users
     """
     request_id: Annotated[
-        str | None, Field(examples=["req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"])
+        str | None, Field(examples=["req_01jcq7w8zk5m3n4p6r8t0v2x4z"])
     ] = None
     """
     The id the request was answered under, the same as its `x-request-id` header. Quote it when asking about a request
@@ -3113,7 +3113,7 @@ class WebhookEntity(BaseModel):
     """
     The event types the endpoint receives, `match.completed` or `profile.updated`
     """
-    id: Annotated[str, Field(examples=["wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"])]
+    id: Annotated[str, Field(examples=["wh_01jcq7w8zk5m3n4p6r8t0v2x4z"])]
     """
     The endpoint's id, which the profile routes take
     """
