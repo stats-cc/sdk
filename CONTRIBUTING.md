@@ -94,15 +94,16 @@ Plus `APIConnectionError`, `APITimeoutError` (a subclass of it), a user-abort er
 `Error` enum whose variants drop the suffix: `Error::NotFound`, `Error::RateLimit`, `Error::Connection`,
 `Error::Timeout`.
 
-**Ids.** An id the developer platform hands out is a prefix and a 26-character uppercase Crockford ULID, such as
-`wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`. Three reach an SDK: `req_` for a request (`x-request-id` and an error body's
-`request_id`), `wh_` for a webhook endpoint and `evt_` for a webhook event. Profile and match ids are UUIDs. An SDK
-never parses or checks an id: it sends what it was given, and the API answers `400 validation_failure` with an
-`invalid_id` issue for a malformed one, reading the ULID in either case. Each id has a named type: `RequestId` and
-`WebhookId`, which the document names as schemas, and `WebhookEventId`, written by hand because only a webhook request
-carries it. All three are string aliases in TypeScript and Python. In Rust the first two are the newtypes over `String`
-the generator gives a schema the document names, the webhook methods taking a `WebhookId`, and `WebhookEventId` is a
-`String` alias. None is parsed as a `Uuid`.
+**Ids.** An id the developer platform hands out is a prefix and a 26-character Crockford ULID in lowercase, such as
+`wh_01jcq7w8zk5m3n4p6r8t0v2x4z`. Three reach an SDK: `req_` for a request (`x-request-id` and an error body's
+`request_id`), `wh_` for a webhook endpoint and `evt_` for a webhook event. Profile and match ids are UUIDs. The API
+issues a request's id itself and ignores one a client sends, and `x-request-id` is the only id header a response
+carries. An SDK never parses or checks an id: it sends what it was given, and the API answers `400 validation_failure`
+with an `invalid_id` issue for a malformed one, reading the ULID in either case. Each id has a named type: `RequestId`
+and `WebhookId`, which the document names as schemas, and `WebhookEventId`, written by hand because only a webhook
+request carries it. All three are string aliases in TypeScript and Python. In Rust the first two are the newtypes over
+`String` the generator gives a schema the document names, the webhook methods taking a `WebhookId`, and `WebhookEventId`
+is a `String` alias. None is parsed as a `Uuid`.
 
 **Retries.** Retry `429 rate_limited`, any 5xx, timeouts and connection failures, up to `maxRetries`. Wait
 `Retry-After` (seconds or an HTTP date) when sent, otherwise back off 0.5 s, 1 s, 2 s and so on up to 8 s, jittered down
