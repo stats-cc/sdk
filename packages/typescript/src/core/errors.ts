@@ -144,7 +144,11 @@ export class AuthenticationError extends APIError {
 	override readonly name: string = "AuthenticationError";
 }
 
-/** 403: the key may not make this request, such as a revoked application or an address outside the allowlist. */
+/**
+ * 403: the key may not make this request, such as a revoked application or an address outside the allowlist.
+ * `profile_not_allowed` is an application restricted to certain profiles reaching another, as a sandbox application
+ * always is to its test profiles.
+ */
 export class PermissionDeniedError extends APIError {
 	override readonly name: string = "PermissionDeniedError";
 }
