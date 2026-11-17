@@ -103,7 +103,7 @@ mod tests {
 		let meta = ResponseMeta::from_headers(
 			200,
 			headers(&[
-				("x-request-id", "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"),
+				("x-request-id", "req_01jcq7w8zk5m3n4p6r8t0v2x4z"),
 				("ratelimit-limit", "60"),
 				("ratelimit-remaining", "59"),
 				("ratelimit-reset", "1"),
@@ -112,7 +112,7 @@ mod tests {
 				("x-quota-reset", "1800000000"),
 			]),
 		);
-		assert_eq!(meta.request_id, Some(RequestId("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z".to_owned())));
+		assert_eq!(meta.request_id, Some(RequestId("req_01jcq7w8zk5m3n4p6r8t0v2x4z".to_owned())));
 		assert_eq!(meta.rate_limit, Some(RateLimit { limit: 60, remaining: 59, reset: 1 }));
 		let quota = meta.quota.unwrap();
 		assert_eq!((quota.limit, quota.remaining), (10_000, 9_000));

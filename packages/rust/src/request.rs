@@ -183,7 +183,7 @@ pub(crate) struct RequestOptions {
 ///     .params(GetProfileQuery { increment_views: Some(false) })
 ///     .timeout(Duration::from_secs(5))
 ///     .max_retries(0)
-///     .header("x-trace-id", "abc")
+///     .header("x-app-version", "1.4.0")
 ///     .await?;
 ///
 /// let response = statscc.profiles().get(id).with_response().await?;

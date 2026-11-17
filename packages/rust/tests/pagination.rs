@@ -11,7 +11,7 @@ use wiremock::matchers::{any, path, query_param, query_param_is_missing};
 use wiremock::{Mock, MockServer};
 
 const PROFILE: &str = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92";
-const WEBHOOK: &str = "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
+const WEBHOOK: &str = "wh_01jcq7w8zk5m3n4p6r8t0v2x4z";
 
 fn ranked() -> GetRankedLeaderboardQuery {
 	GetRankedLeaderboardQuery { stat: "rp".into(), platform: "pc".into(), page: None, per_page: None, season: None }

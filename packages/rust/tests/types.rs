@@ -56,16 +56,16 @@ fn a_tagged_union_keeps_a_variant_it_does_not_know() {
 #[test]
 fn a_webhook_id_is_the_string_the_api_sent() {
 	let endpoint: WebhookEntity = serde_json::from_value(json!({
-		"id": "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z",
+		"id": "wh_01jcq7w8zk5m3n4p6r8t0v2x4z",
 		"url": "https://example.com/hook",
 		"events": ["match.completed"],
 		"status": "enabled",
 		"subscriptions": 0,
 	}))
 	.unwrap();
-	assert_eq!(endpoint.id, WebhookId::from("wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"));
-	assert_eq!(endpoint.id.to_string(), "wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z");
-	assert_eq!(serde_json::to_value(&endpoint.id).unwrap(), json!("wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"));
+	assert_eq!(endpoint.id, WebhookId::from("wh_01jcq7w8zk5m3n4p6r8t0v2x4z"));
+	assert_eq!(endpoint.id.to_string(), "wh_01jcq7w8zk5m3n4p6r8t0v2x4z");
+	assert_eq!(serde_json::to_value(&endpoint.id).unwrap(), json!("wh_01jcq7w8zk5m3n4p6r8t0v2x4z"));
 }
 
 #[test]

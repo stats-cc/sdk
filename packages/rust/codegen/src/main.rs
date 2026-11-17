@@ -328,7 +328,7 @@ fn fill_dangling(definitions: &mut BTreeMap<String, Value>) {
 /// so counts such as `page` are plain integers rather than `NonZeroU32`s. The API still validates the bound.
 ///
 /// Drops string patterns too. typify would compile each into a regular expression that refuses a value on decoding,
-/// and an id's pattern lists only the uppercase form while the API reads either case. Without it a named id schema,
+/// and an id's pattern lists only the lowercase form while the API reads either case. Without it a named id schema,
 /// such as `WebhookId`, is a newtype over `String` and an inline one a plain `String`.
 fn normalize(node: &mut Value) {
 	match node {

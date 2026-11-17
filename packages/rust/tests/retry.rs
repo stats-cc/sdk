@@ -108,7 +108,7 @@ async fn does_not_retry_client_errors() {
 	assert_eq!(error.request_id(), Some(&common::request_id()));
 	assert_eq!(
 		error.to_string(),
-		"404 unknown_match: unknown_match message (request id req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z)"
+		"404 unknown_match: unknown_match message (request id req_01jcq7w8zk5m3n4p6r8t0v2x4z)"
 	);
 	assert_eq!(request_count(&server).await, 1);
 }
@@ -191,13 +191,13 @@ async fn records_failed_responses_as_the_latest_too() {
 	let (server, client) = common::server().await;
 	common::respond_with(
 		&server,
-		common::api_error(404, "unknown_match").insert_header("x-request-id", "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"),
+		common::api_error(404, "unknown_match").insert_header("x-request-id", "req_01jcq7w8zk5m3n4p6r8t0v2x4y"),
 	)
 	.await;
 	client.matches().get(MATCH).await.unwrap_err();
 	let last = client.last_response().unwrap();
 	assert_eq!(last.status, 404);
-	assert_eq!(last.request_id, Some(RequestId("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y".to_owned())));
+	assert_eq!(last.request_id, Some(RequestId("req_01jcq7w8zk5m3n4p6r8t0v2x4y".to_owned())));
 }
 
 #[tokio::test]

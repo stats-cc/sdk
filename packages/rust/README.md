@@ -122,7 +122,7 @@ let profile = statscc
 	.params(GetProfileQuery { increment_views: Some(false) })
 	.timeout(Duration::from_secs(5))
 	.max_retries(0)
-	.header("x-trace-id", trace_id)
+	.header("x-app-version", app_version)
 	.await?;
 ```
 
@@ -170,7 +170,7 @@ match statscc.profiles().get(id).await {
 | `WebhookVerification` | a webhook request failed verification                                       |
 
 `error.kind()`, `error.status()` and `error.request_id()` read the same fields from any variant. Quote the request id
-when you contact support. It is `req_` and a ULID, such as `req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, the same value the
+when you contact support. It is `req_` and a ULID, such as `req_01jcq7w8zk5m3n4p6r8t0v2x4z`, the same value the
 response's `x-request-id` header carries.
 
 ## Retries
@@ -275,7 +275,7 @@ async fn handle(headers: HeaderMap, body: Bytes) -> StatusCode {
 slice of pairs, read case-insensitively. Requests older or newer than 5 minutes are refused; `.tolerance(Duration)`
 changes that. Answer with a 2xx quickly and do slow work afterwards: a request that fails or takes longer than 10 s is
 retried, with the same `event.id`, so use it to skip duplicates. It is `evt_` and a ULID, such as
-`evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`, and the `webhook-id` header carries the same value.
+`evt_01jcq7w8zk5m3n4p6r8t0v2x4z`, and the `webhook-id` header carries the same value.
 
 **Rolling a secret.** For 24 hours after a roll, each request carries one signature per valid secret, so a receiver
 holding either secret keeps verifying. To switch over without a gap, pass both:
@@ -315,7 +315,7 @@ statscc.webhooks().profiles().remove(&endpoint.id, body).await?;
 with kind `subscription_limit_reached` and adds none. An endpoint the application does not own returns
 `Error::NotFound` with kind `unknown_webhook`.
 
-An endpoint's id is a `WebhookId`, `wh_` and a ULID such as `wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`. Build one you stored
+An endpoint's id is a `WebhookId`, `wh_` and a ULID such as `wh_01jcq7w8zk5m3n4p6r8t0v2x4z`. Build one you stored
 with `WebhookId::from(id)`. The SDK sends it as given, and anything else returns `Error::Validation` whose issue has
 kind `ValidationKind::InvalidId`.
 

@@ -272,12 +272,12 @@ mod tests {
 	#[test]
 	fn prefers_the_body_request_id_over_the_header() {
 		let mut headers = HeaderMap::new();
-		headers.insert("x-request-id", http::HeaderValue::from_static("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y"));
+		headers.insert("x-request-id", http::HeaderValue::from_static("req_01jcq7w8zk5m3n4p6r8t0v2x4y"));
 		let from_body =
-			ApiError::new(404, headers.clone(), br#"{"request_id":"req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"}"#, None, None);
-		assert_eq!(from_body.request_id, Some(RequestId("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z".to_owned())));
+			ApiError::new(404, headers.clone(), br#"{"request_id":"req_01jcq7w8zk5m3n4p6r8t0v2x4z"}"#, None, None);
+		assert_eq!(from_body.request_id, Some(RequestId("req_01jcq7w8zk5m3n4p6r8t0v2x4z".to_owned())));
 		let from_header = ApiError::new(404, headers, b"{}", None, None);
-		assert_eq!(from_header.request_id, Some(RequestId("req_01JCQ7W8ZK5M3N4P6R8T0V2X4Y".to_owned())));
+		assert_eq!(from_header.request_id, Some(RequestId("req_01jcq7w8zk5m3n4p6r8t0v2x4y".to_owned())));
 	}
 
 	#[test]

@@ -4,7 +4,7 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
-/// A webhook event's id: `evt_` and a 26-character ULID, such as `evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z`. Every retry of an
+/// A webhook event's id: `evt_` and a 26-character ULID, such as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`. Every retry of an
 /// event repeats it, in the body's `id` and the `webhook-id` header alike.
 pub type WebhookEventId = String;
 

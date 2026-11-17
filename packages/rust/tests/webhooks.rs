@@ -13,7 +13,7 @@ use sha2::Sha256;
 use statscc::webhooks::{Webhook, WebhookEventData, WebhookVerificationError};
 use statscc::{Error, StatsCC};
 
-const ID: &str = "evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
+const ID: &str = "evt_01jcq7w8zk5m3n4p6r8t0v2x4z";
 const TIMESTAMP: u64 = 1_800_000_000;
 
 fn now() -> SystemTime {
@@ -141,7 +141,7 @@ fn leaves_level_unset_when_the_game_reported_none() {
 #[test]
 fn keeps_unknown_event_types_as_json() {
 	let secret = new_secret(3);
-	let body = br#"{"id":"evt_01JCQ7W8ZK5M3N4P6R8T0V2X4Y","type":"profile.renamed","created_at":"2026-11-12T20:14:03Z","data":{"x":1}}"#;
+	let body = br#"{"id":"evt_01jcq7w8zk5m3n4p6r8t0v2x4y","type":"profile.renamed","created_at":"2026-11-12T20:14:03Z","data":{"x":1}}"#;
 	let event = Webhook::new(&secret).unwrap().verify_at(body, &headers(&[&secret], body), now()).unwrap();
 	assert_eq!(event.event_type(), "profile.renamed");
 	assert!(matches!(&event.data, WebhookEventData::Unknown { data, .. } if data == &json!({ "x": 1 })));

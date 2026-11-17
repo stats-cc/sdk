@@ -148,7 +148,7 @@ impl fmt::Debug for StatsCC {
 ///     .api_key("scc_...")
 ///     .timeout(Duration::from_secs(10))
 ///     .max_retries(5)
-///     .header("x-trace-id", "abc")
+///     .header("x-app-version", "1.4.0")
 ///     .build()?;
 /// # Ok(())
 /// # }

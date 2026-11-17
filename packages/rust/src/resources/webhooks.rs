@@ -94,7 +94,7 @@ impl WebhookProfiles<'_> {
 	/// use statscc::types::{WebhookId, WebhookProfilesBody};
 	///
 	/// # async fn run(statscc: statscc::StatsCC, profile_id: &str) -> statscc::Result<()> {
-	/// let webhook_id = WebhookId::from("wh_01JCQ7W8ZK5M3N4P6R8T0V2X4Z");
+	/// let webhook_id = WebhookId::from("wh_01jcq7w8zk5m3n4p6r8t0v2x4z");
 	/// let body = WebhookProfilesBody { profile_ids: vec![profile_id.to_owned()] };
 	/// let added = statscc.webhooks().profiles().add(&webhook_id, body).await?;
 	/// println!("{} added, {} already subscribed", added.added, added.already_subscribed);

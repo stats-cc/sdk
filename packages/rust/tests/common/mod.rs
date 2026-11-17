@@ -11,7 +11,7 @@ use wiremock::matchers::any;
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 /// The `request_id` every [`api_error`] body carries.
-pub const REQUEST_ID: &str = "req_01JCQ7W8ZK5M3N4P6R8T0V2X4Z";
+pub const REQUEST_ID: &str = "req_01jcq7w8zk5m3n4p6r8t0v2x4z";
 
 /// [`REQUEST_ID`] as the type a response carries it in.
 pub fn request_id() -> RequestId {
