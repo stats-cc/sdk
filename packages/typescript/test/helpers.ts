@@ -58,6 +58,6 @@ export function apiError(
 /** A client on a mocked fetch that answers every request with `body`. */
 export function clientReturning(body: unknown, options: ClientOptions = {}) {
 	const mock = mockFetch(() => json(body));
-	const client = new StatsCC({ apiKey: "scc_test", fetch: mock.fetch, ...options });
+	const client = new StatsCC("scc_test", { fetch: mock.fetch, ...options });
 	return { client, requests: mock.requests };
 }

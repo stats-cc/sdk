@@ -19,7 +19,7 @@ import { apiError, json, mockFetch, REQUEST_ID } from "./helpers.js";
 
 async function failWith(response: Response): Promise<unknown> {
 	const { fetch } = mockFetch(() => response);
-	return new StatsCC({ apiKey: "scc_test", fetch, maxRetries: 0 }).config.get().catch((error: unknown) => error);
+	return new StatsCC("scc_test", { fetch, maxRetries: 0 }).config.get().catch((error: unknown) => error);
 }
 
 describe("errors", () => {
@@ -87,7 +87,7 @@ describe("errors", () => {
 				},
 			),
 		);
-		const client = new StatsCC({ apiKey: "scc_test", fetch, maxRetries: 0 });
+		const client = new StatsCC("scc_test", { fetch, maxRetries: 0 });
 		const error = await client.webhooks.profiles
 			.list("0193a1f2-0000-7000-8000-000000000001")
 			.catch((e: unknown) => e);
@@ -141,7 +141,7 @@ describe("errors", () => {
 	it("wraps a network failure as APIConnectionError with its cause", async () => {
 		const cause = new TypeError("fetch failed");
 		const fetch = () => Promise.reject(cause);
-		const error = await new StatsCC({ fetch, maxRetries: 0 }).config.get().catch((e: unknown) => e);
+		const error = await new StatsCC(undefined, { fetch, maxRetries: 0 }).config.get().catch((e: unknown) => e);
 		expect(error).toBeInstanceOf(APIConnectionError);
 		expect((error as Error).cause).toBe(cause);
 	});

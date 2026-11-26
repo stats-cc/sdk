@@ -21,7 +21,7 @@ const failingFetch = () => Promise.reject(new TypeError("fetch failed"));
 
 function client(responses: Response[], options: ClientOptions = {}) {
 	const mock = mockFetch(responses);
-	return { client: new StatsCC({ apiKey: "scc_test", fetch: mock.fetch, ...options }), requests: mock.requests };
+	return { client: new StatsCC("scc_test", { fetch: mock.fetch, ...options }), requests: mock.requests };
 }
 
 describe("retries", () => {
@@ -112,7 +112,7 @@ describe("retries", () => {
 		let calls = 0;
 		const fetch = () =>
 			calls++ === 0 ? Promise.reject(new TypeError("fetch failed")) : Promise.resolve(json({ ok: 1 }));
-		const pending = new StatsCC({ fetch }).config.get();
+		const pending = new StatsCC(undefined, { fetch }).config.get();
 		await vi.advanceTimersByTimeAsync(500);
 		await expect(pending).resolves.toEqual({ ok: 1 });
 		expect(calls).toBe(2);
@@ -128,7 +128,7 @@ describe("retries", () => {
 						init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
 					})
 				: Promise.resolve(json({ ok: 1 }));
-		const pending = new StatsCC({ fetch, timeout: 1_000 }).config.get();
+		const pending = new StatsCC(undefined, { fetch, timeout: 1_000 }).config.get();
 		await vi.advanceTimersByTimeAsync(1_000);
 		expect(calls).toBe(1);
 		await vi.advanceTimersByTimeAsync(500);
@@ -137,9 +137,9 @@ describe("retries", () => {
 	});
 
 	it("throws APIConnectionError once connection retries run out", async () => {
-		await expect(new StatsCC({ fetch: failingFetch, maxRetries: 0 }).config.get()).rejects.toBeInstanceOf(
-			APIConnectionError,
-		);
+		await expect(
+			new StatsCC(undefined, { fetch: failingFetch, maxRetries: 0 }).config.get(),
+		).rejects.toBeInstanceOf(APIConnectionError);
 	});
 
 	it("stops waiting for a retry when the signal aborts", async () => {

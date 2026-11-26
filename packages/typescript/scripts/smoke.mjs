@@ -12,7 +12,7 @@ const responses = [
 		headers: { "content-type": "application/json" },
 	}),
 ];
-const client = new StatsCC({ apiKey: "scc_smoke", fetch: async () => responses.shift() });
+const client = new StatsCC("scc_smoke", { fetch: async () => responses.shift() });
 assert.deepEqual(await client.profiles.get("p1"), { id: "p1" });
 assert.equal(client.lastResponse.requestId, "req_01jcq7w8zk5m3n4p6r8t0v2x4z");
 await assert.rejects(client.profiles.get("p2"), NotFoundError);

@@ -18,7 +18,7 @@ function signature(secret: string, id: string, timestamp: string, body: string):
 
 const MATCH_EVENT = {
 	id: ID,
-	type: "match.completed",
+	type: "match.ended",
 	created_at: "2026-11-12T20:14:03Z",
 	data: {
 		match_id: "7d1faf77-1b21-4ad3-b6df-3368e087a9f4",
@@ -59,7 +59,7 @@ describe("verifyWebhook", () => {
 		const secret = newSecret();
 		const event = await verifyWebhook({ payload: BODY, headers: headers(secret), secret, now: NOW });
 		expect(event).toEqual(MATCH_EVENT);
-		expect(event.type === "match.completed" && event.data.profiles[0]?.rank_points_change).toBe(24);
+		expect(event.type === "match.ended" && event.data.profiles[0]?.rank_points_change).toBe(24);
 	});
 
 	it("passes the Standard Webhooks reference vector", async () => {
@@ -206,9 +206,9 @@ describe("verifyWebhook", () => {
 
 	it("is reachable from the client without an API key", async () => {
 		const secret = newSecret();
-		const client = new StatsCC({ apiKey: null, fetch: () => Promise.reject(new Error("no requests")) });
+		const client = new StatsCC(null, { fetch: () => Promise.reject(new Error("no requests")) });
 		const event = await client.webhooks.verify({ payload: BODY, headers: headers(secret), secret, now: NOW });
-		expect(event.type).toBe("match.completed");
+		expect(event.type).toBe("match.ended");
 	});
 
 	it("narrows profile.updated events", async () => {

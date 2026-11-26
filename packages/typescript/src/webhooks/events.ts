@@ -8,7 +8,7 @@ export type WebhookEventType = WebhookEvent["type"];
  * Every event a webhook request carries. Narrow it on `type`. An event of a type this version does not know yet is
  * returned as received rather than refused, so keep a `default` branch.
  */
-export type WebhookEvent = MatchCompletedEvent | ProfileUpdatedEvent;
+export type WebhookEvent = MatchEndedEvent | ProfileUpdatedEvent;
 
 /**
  * A webhook event's id: `evt_` and a 26-character ULID, such as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`. Every retry of an
@@ -27,13 +27,13 @@ export interface WebhookEventBase<TType extends string, TData> {
 }
 
 /** A match with at least one subscribed profile in it was processed. */
-export type MatchCompletedEvent = WebhookEventBase<"match.completed", MatchCompletedData>;
+export type MatchEndedEvent = WebhookEventBase<"match.ended", MatchEndedData>;
 
 /** A subscribed profile's stats were updated. */
 export type ProfileUpdatedEvent = WebhookEventBase<"profile.updated", ProfileUpdatedData>;
 
 /** A compact summary of the match. Fetch the rest with `matches.get(match_id)`. */
-export interface MatchCompletedData {
+export interface MatchEndedData {
 	match_id: string;
 	/** Key into `seasons` in `GET /v2/config`. */
 	season: string;
@@ -48,11 +48,11 @@ export interface MatchCompletedData {
 	/** Each team's final score, indexed by team, so a profile's `team` picks its own. */
 	scores: number[];
 	/** The subscribed profiles that played. */
-	profiles: MatchCompletedProfile[];
+	profiles: MatchEndedProfile[];
 }
 
-/** A subscribed profile's part in a completed match. */
-export interface MatchCompletedProfile {
+/** A subscribed profile's part in an ended match. */
+export interface MatchEndedProfile {
 	profile_id: string;
 	/** An index into `scores`. */
 	team: number;

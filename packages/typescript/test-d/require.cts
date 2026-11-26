@@ -2,7 +2,7 @@
 
 import sdk = require("@stats-cc/sdk");
 
-const client = new sdk.StatsCC({ apiKey: "scc_..." });
+const client = new sdk.StatsCC("scc_...");
 const profile: Promise<sdk.FullProfileEntity> = client.profiles.get("id");
 const isAPIError = (error: unknown): error is sdk.APIError => error instanceof sdk.APIError;
 

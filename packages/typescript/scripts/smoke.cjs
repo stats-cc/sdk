@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { StatsCC, APIError, VERSION } = require("@stats-cc/sdk");
 
 (async () => {
-	const client = new StatsCC({
+	const client = new StatsCC(undefined, {
 		fetch: async () =>
 			new Response(JSON.stringify({ seasons: {} }), { headers: { "content-type": "application/json" } }),
 	});

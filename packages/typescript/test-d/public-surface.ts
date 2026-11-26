@@ -32,7 +32,6 @@ function assertType<T extends true>(value: T): T {
 }
 
 const options: ClientOptions = {
-	apiKey: "scc_...",
 	baseURL: "https://api.stats.cc/siege",
 	fetch: globalThis.fetch,
 	timeout: 10_000,
@@ -40,11 +39,14 @@ const options: ClientOptions = {
 	maxRetryDelay: 30_000,
 	headers: { "x-team": "a" },
 };
-const client = new StatsCC(options);
+const client = new StatsCC("scc_...", options);
+export const publishable = new StatsCC("scc_pub_...");
+// @ts-expect-error The key is the first argument, not an option.
+export const keyInOptions = new StatsCC(undefined, { apiKey: "scc_..." });
 export const fromEnvironment = new StatsCC();
-export const keyless = new StatsCC({ apiKey: null });
+export const keyless = new StatsCC(null);
 declare const maybeKey: string | undefined;
-export const fromMaybe = new StatsCC({ apiKey: maybeKey, timeout: undefined });
+export const fromMaybe = new StatsCC(maybeKey, { timeout: undefined });
 
 const perRequest: RequestOptions = { timeout: 5_000, signal: new AbortController().signal, headers: {}, maxRetries: 0 };
 
@@ -109,7 +111,7 @@ export async function surface(): Promise<void> {
 	const eventId: WebhookEventId = event.id;
 	void eventId;
 	switch (event.type) {
-		case "match.completed": {
+		case "match.ended": {
 			const kills: number | undefined = event.data.profiles[0]?.kills;
 			const change: number | undefined = event.data.profiles[0]?.rank_points_change;
 			void [kills, change];

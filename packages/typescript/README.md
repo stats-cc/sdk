@@ -7,8 +7,6 @@ Its types are generated from the API's OpenAPI document, so every parameter and 
 
 ## Install
 
-Not published yet. Once it is:
-
 ```sh
 npm install @stats-cc/sdk
 ```
@@ -18,7 +16,7 @@ npm install @stats-cc/sdk
 ```ts
 import { StatsCC } from "@stats-cc/sdk";
 
-const statscc = new StatsCC({ apiKey: process.env.STATSCC_API_KEY });
+const statscc = new StatsCC("scc_...");
 
 const profile = await statscc.profiles.getByUsername("pc", "Beaulo");
 console.log(profile.username, profile.level);
@@ -36,8 +34,7 @@ Parameters and response fields use the API's own `snake_case` names, so the
 ## Configuration
 
 ```ts
-const statscc = new StatsCC({
-	apiKey: "scc_...", // defaults to the STATSCC_API_KEY environment variable
+const statscc = new StatsCC("scc_...", {
 	baseURL: "https://api.stats.cc/siege", // defaults to STATSCC_BASE_URL, then this
 	timeout: 30_000, // ms per attempt; a timed-out attempt is retried
 	maxRetries: 2, // retries of a 429, a 5xx, a timeout or a connection failure
@@ -47,8 +44,12 @@ const statscc = new StatsCC({
 });
 ```
 
-Config, leaderboards, distributions, bans, items and webhook verification work without an API key. Pass
-`apiKey: null` to send none even when `STATSCC_API_KEY` is set.
+The API key is the first argument, a secret key or a publishable one (`scc_pub_...`), and every other option goes in
+the object after it. Leave the key out and the client reads `STATSCC_API_KEY`, so `new StatsCC()` and
+`new StatsCC(undefined, { timeout: 10_000 })` both take it from the environment.
+
+Config, leaderboards, distributions, bans, items and webhook verification work without an API key. Pass `null` as the
+key to send none even when `STATSCC_API_KEY` is set.
 
 ## Resources
 
@@ -240,7 +241,7 @@ export default {
 				secret: env.STATSCC_WEBHOOK_SECRET,
 			});
 			switch (event.type) {
-				case "match.completed":
+				case "match.ended":
 					console.log(event.data.match_id, event.data.profiles);
 					break;
 				case "profile.updated":

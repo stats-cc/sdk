@@ -241,7 +241,7 @@ describe("resources", () => {
 	it("resolves a 204 to undefined", async () => {
 		const { fetch } = mockFetch(() => new Response(null, { status: 204 }));
 		const { StatsCC } = await import("../src/index.js");
-		const client = new StatsCC({ apiKey: "scc_test", fetch });
+		const client = new StatsCC("scc_test", { fetch });
 		await expect(client.profiles.requestUpdate(PROFILE)).resolves.toBeUndefined();
 	});
 
@@ -254,13 +254,13 @@ describe("resources", () => {
 	it("returns non-JSON success bodies as text", async () => {
 		const { fetch } = mockFetch(() => new Response("plain", { headers: { "content-type": "text/plain" } }));
 		const { StatsCC } = await import("../src/index.js");
-		await expect(new StatsCC({ fetch }).config.get()).resolves.toBe("plain");
+		await expect(new StatsCC(undefined, { fetch }).config.get()).resolves.toBe("plain");
 	});
 
 	it("keeps JSON response fields untouched", async () => {
 		const { fetch } = mockFetch(() => json({ is_cheating_banned: true, nested: { snake_case: 1 } }));
 		const { StatsCC } = await import("../src/index.js");
-		await expect(new StatsCC({ fetch }).profiles.get(PROFILE)).resolves.toEqual({
+		await expect(new StatsCC(undefined, { fetch }).profiles.get(PROFILE)).resolves.toEqual({
 			is_cheating_banned: true,
 			nested: { snake_case: 1 },
 		});

@@ -37,9 +37,9 @@ export type { WebhookProfileListParams, WebhookProfiles, Webhooks } from "./reso
 
 export { verifyWebhook, type VerifyWebhookParams, type WebhookHeaders } from "./webhooks/verify.js";
 export type {
-	MatchCompletedData,
-	MatchCompletedEvent,
-	MatchCompletedProfile,
+	MatchEndedData,
+	MatchEndedEvent,
+	MatchEndedProfile,
 	ProfileUpdatedData,
 	ProfileUpdatedEvent,
 	ProfileUpdatedRank,

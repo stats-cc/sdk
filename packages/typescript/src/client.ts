@@ -12,13 +12,8 @@ import { Webhooks } from "./resources/webhooks.js";
 /** The production Siege API. */
 export const DEFAULT_BASE_URL = "https://api.stats.cc/siege";
 
-/** Options of {@link StatsCC}. */
+/** Options of {@link StatsCC}, the second argument after the API key. */
 export interface ClientOptions {
-	/**
-	 * The application's API key, secret or publishable. Defaults to the `STATSCC_API_KEY` environment variable where
-	 * one exists. Config, leaderboards, distributions, bans, items and webhook verification work without one.
-	 */
-	apiKey?: string | null | undefined;
 	/** Defaults to `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`. */
 	baseURL?: string | undefined;
 	/** The fetch to send requests with. Defaults to the global `fetch`. */
@@ -40,7 +35,7 @@ export interface ClientOptions {
  * The stats.cc Siege API client.
  *
  * ```ts
- * const statscc = new StatsCC({ apiKey: "scc_..." });
+ * const statscc = new StatsCC("scc_...");
  * const profile = await statscc.profiles.get("f67508fb-fd32-414e-8c8c-e1dff7b2eb92");
  * ```
  */
@@ -56,13 +51,19 @@ export class StatsCC {
 
 	#lastResponse: ResponseMeta | null = null;
 
-	constructor(options: ClientOptions = {}) {
+	/**
+	 * @param apiKey The application's API key, secret or publishable. Left out or `undefined`, it is read from the
+	 * `STATSCC_API_KEY` environment variable where one exists, and `null` sends no key whatever the environment says.
+	 * Config, leaderboards, distributions, bans, items and webhook verification work without one.
+	 * @param options Everything else, each with a default.
+	 */
+	constructor(apiKey?: string | null, options: ClientOptions = {}) {
 		const fetchImpl = options.fetch ?? globalThis.fetch;
 		if (typeof fetchImpl !== "function") {
 			throw new TypeError("No global fetch: pass one as the `fetch` option");
 		}
 		const transport: Transport = {
-			apiKey: options.apiKey === undefined ? (readEnv("STATSCC_API_KEY") ?? null) : options.apiKey,
+			apiKey: apiKey === undefined ? (readEnv("STATSCC_API_KEY") ?? null) : apiKey,
 			baseURL: options.baseURL ?? readEnv("STATSCC_BASE_URL") ?? DEFAULT_BASE_URL,
 			fetch: options.fetch ?? ((input, init) => globalThis.fetch(input, init)),
 			timeout: options.timeout ?? 30_000,
