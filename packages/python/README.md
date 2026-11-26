@@ -20,7 +20,7 @@ from statscc import StatsCC
 
 client = StatsCC("scc_...")
 
-profile = client.profiles.get_by_username("pc", "Beaulo")
+profile = client.profiles.get_by_username("pc", "Nordwind")
 print(profile.username, profile.level)
 
 for match in client.profiles.list_matches(profile.id, season="system-override"):
@@ -37,7 +37,7 @@ from statscc import AsyncStatsCC
 
 async def main() -> None:
     async with AsyncStatsCC("scc_...") as client:
-        profile = await client.profiles.get_by_username("pc", "Beaulo")
+        profile = await client.profiles.get_by_username("pc", "Nordwind")
         async for match in client.profiles.list_matches(profile.id):
             print(match.id)
 
@@ -103,14 +103,16 @@ keyword arguments with the API's own `snake_case` names, typed from the OpenAPI 
 
 ```python
 profiles = client.profiles.batch(profile_ids=["f67508fb-fd32-414e-8c8c-e1dff7b2eb92"])
-results = client.profiles.search(username="beaulo", platform="pc", limit=5)
+results = client.profiles.search(username="nordwind", platform="pc", limit=5)
 config = client.config.get(locale="fr")
 timeline = client.bans.get_timeline(interval="day")
 client.profiles.request_update("f67508fb-fd32-414e-8c8c-e1dff7b2eb92")
 ```
 
-Config, leaderboards, distributions, bans and items answer without a key. `config.objects` is rate limited, and a key
-it may not take, such as a revoked application's, raises `PermissionDeniedError`.
+Every route needs an API key: a request without one raises `AuthenticationError`, and a key without the scope a route
+needs raises `MissingScopeError`. Config takes a key with any scopes and never counts against the quota.
+`config.objects` is rate limited, and a key it may not take, such as a revoked application's, raises
+`PermissionDeniedError`.
 
 A list parameter, such as `tags`, is sent once per item, so `tags=["Y8S3,Y8S4", "rarity_legendary"]` asks for legendary
 items from either season.

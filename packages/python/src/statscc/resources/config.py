@@ -14,7 +14,9 @@ class Config(SyncAPIResource):
     """Game concepts every other response refers to by slug: seasons, ranks, operators, maps, modes, platforms."""
 
     def get(self, *, locale: str | None = None, options: RequestOptions | None = None) -> ConfigEntity:
-        """`GET /v2/config`: every slug other responses use, with display strings. Never rate limited or counted.
+        """`GET /v2/config`: every slug other responses use, with display strings.
+
+        Takes a key with any scopes, and is never rate limited or counted.
 
         `locale` is a Ubisoft locale code such as `fr` for the `display` strings, falling back to English.
         """
@@ -24,7 +26,7 @@ class Config(SyncAPIResource):
     def objects(self, *, locale: str | None = None, options: RequestOptions | None = None) -> ConfigObjectsEntity:
         """`GET /v2/config/objects`: every weapon and gadget, keyed by game id.
 
-        Needs no key and is rate limited. A key it may not take, such as a revoked application's, raises
+        Takes a key with any scopes and is rate limited. A key it may not take, such as a revoked application's, raises
         `PermissionDeniedError`.
         """
         raw = self._request("GET", "/v2/config/objects", headers={"x-locale": locale}, options=options)
@@ -40,7 +42,9 @@ class AsyncConfig(AsyncAPIResource):
     """Game concepts every other response refers to by slug: seasons, ranks, operators, maps, modes, platforms."""
 
     async def get(self, *, locale: str | None = None, options: RequestOptions | None = None) -> ConfigEntity:
-        """`GET /v2/config`: every slug other responses use, with display strings. Never rate limited or counted.
+        """`GET /v2/config`: every slug other responses use, with display strings.
+
+        Takes a key with any scopes, and is never rate limited or counted.
 
         `locale` is a Ubisoft locale code such as `fr` for the `display` strings, falling back to English.
         """
@@ -50,7 +54,7 @@ class AsyncConfig(AsyncAPIResource):
     async def objects(self, *, locale: str | None = None, options: RequestOptions | None = None) -> ConfigObjectsEntity:
         """`GET /v2/config/objects`: every weapon and gadget, keyed by game id.
 
-        Needs no key and is rate limited. A key it may not take, such as a revoked application's, raises
+        Takes a key with any scopes and is rate limited. A key it may not take, such as a revoked application's, raises
         `PermissionDeniedError`.
         """
         raw = await self._request("GET", "/v2/config/objects", headers={"x-locale": locale}, options=options)

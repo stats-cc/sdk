@@ -14,7 +14,7 @@ __all__ = ["AsyncDistributions", "AsyncDistributionsWithResponse", "Distribution
 
 
 class Distributions(SyncAPIResource):
-    """Rank distributions. Open without a key; a request with a key needs the `leaderboards` scope."""
+    """Rank distributions. Need a key with the `leaderboards` scope."""
 
     def get_ranks(
         self, *, options: RequestOptions | None = None, **params: Unpack[GetRankDistributionParams]
@@ -30,7 +30,7 @@ class Distributions(SyncAPIResource):
 
 
 class AsyncDistributions(AsyncAPIResource):
-    """Rank distributions. Open without a key; a request with a key needs the `leaderboards` scope."""
+    """Rank distributions. Need a key with the `leaderboards` scope."""
 
     async def get_ranks(
         self, *, options: RequestOptions | None = None, **params: Unpack[GetRankDistributionParams]

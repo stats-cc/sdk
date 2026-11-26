@@ -19,7 +19,7 @@ _RULES: PageRules[ItemsEntity, ItemEntity] = PageRules(items=lambda page: page.i
 
 
 class Items(SyncAPIResource):
-    """Marketplace items. Open without a key; a request with a key needs the `items` scope."""
+    """Marketplace items. Need a key with the `items` scope."""
 
     def search(
         self, *, options: RequestOptions | None = None, **params: Unpack[SearchItemsParams]
@@ -45,7 +45,7 @@ class Items(SyncAPIResource):
 
 
 class AsyncItems(AsyncAPIResource):
-    """Marketplace items. Open without a key; a request with a key needs the `items` scope."""
+    """Marketplace items. Need a key with the `items` scope."""
 
     def search(
         self, *, options: RequestOptions | None = None, **params: Unpack[SearchItemsParams]

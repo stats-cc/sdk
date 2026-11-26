@@ -170,7 +170,7 @@ class BaseProfileEntity(BaseModel):
     Ubisoft account id behind the profile. The same as `id` on PC, and different for a console
     profile
     """
-    username: Annotated[str, Field(examples=["KingGeorge"])]
+    username: Annotated[str, Field(examples=["Nordwind"])]
     """
     Current username on the platform. Changes over time, so key your own storage on `id`
     """
@@ -775,7 +775,7 @@ class EntitlementEntity(BaseModel):
     """
     stage: Annotated[str | None, Field(examples=["1y"])] = None
     """
-    `premium` alone: how long the account has subscribed, counted across every subscription
+    How long the account has subscribed, on `premium` alone, counted across every subscription
     it has held, as `1m`, `3m`, `6m`, `1y` or `2y`. Each is reached at that length and held
     until the next, and `2y` from then on. Absent under a month and on every other entitlement
     """
@@ -1469,7 +1469,7 @@ class MatchPlayerSummaryEntity(BaseModel):
     """
     Kills traded with an opponent, the two killing each other back to back in the kill feed
     """
-    username: Annotated[str, Field(examples=["KingGeorge"])]
+    username: Annotated[str, Field(examples=["Nordwind"])]
     """
     The player's username when the match was played
     """
@@ -1594,8 +1594,8 @@ class MatchRoundPlayerSummaryEntity(BaseModel):
 
 class MinimalMatchEntity(BaseModel):
     """
-    Minimal match view: id, participant profile ids, and the operator each profile played per
-    round
+    A minimal view of a match, with its id, the participating profile ids and the operator each
+    profile played per round
     """
 
     model_config = ConfigDict(
@@ -2014,11 +2014,11 @@ class FullProfileEntity(ProfileEntity):
     bio: ProfileBioEntity | None = None
     entitlements: list[EntitlementEntity]
     """
-    What the profile holds: its own grants, its owner's account grants, and what the owner's
-    subscription, the premium seat and overlay use derive. Every feature in a fixed order, then
-    every badge it holds but those its owner hid. A profile holding `premium` orders them as its
-    owner chose, with any badge the owner's order does not name after it, and any other by when
-    each was granted, the undated last
+    What the profile holds. That is its own grants, its owner's account grants, and what the
+    owner's subscription, the premium seat and overlay use derive. Every feature in a fixed
+    order, then every badge it holds but those its owner hid. A profile holding `premium` orders
+    them as its owner chose, with any badge the owner's order does not name after it, and any
+    other by when each was granted, the undated last
     """
     external_bans: list[ExternalBanEntity]
     """
@@ -2570,8 +2570,9 @@ class ProfileSummaryEntity(BaseModel):
     rank_points_delta: Annotated[int, Field(examples=[87])]
     """
     Rank points gained (positive) or lost (negative) across the sessions that started in the
-    window on the board of the filtered playlist: Legend Division under its playlist, ranked
-    under the ranked playlist or none, and 0 under a playlist that moves no rank points
+    window on the board of the filtered playlist. That board is Legend Division under its
+    playlist, ranked under the ranked playlist or none, and 0 under a playlist that moves no
+    rank points
     """
     streak: Annotated[int, Field(examples=[3])]
     """
@@ -3001,7 +3002,7 @@ class UsernameHistoryEntryEntity(BaseModel):
     """
     When stats.cc recorded the change away from this username
     """
-    username: Annotated[str, Field(examples=["KingGeorge."])]
+    username: Annotated[str, Field(examples=["Nordwind."])]
     """
     The username the profile used before
     """

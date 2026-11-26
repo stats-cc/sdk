@@ -73,9 +73,9 @@ class SearchItemsParams(TypedDict, total=False):
     tags: Sequence[str]
     """
     Comma separated Ubisoft tags, such as operator, weapon, season or rarity tags. An item
-    matches when it has any tag of the list. Repeat `tags` to narrow further: an item must then
-    match every list, so `tags=Y8S3,Y8S4&tags=rarity_legendary` reads as legendary items from
-    either season
+    matches when it has any tag of the list. Repeat `tags` to narrow further, and an item must
+    then match every list, so `tags=Y8S3,Y8S4&tags=rarity_legendary` reads as legendary items
+    from either season
     """
 
     sort: Literal["name", "first_listed"]

@@ -14,7 +14,7 @@ __all__ = ["AsyncBans", "AsyncBansWithResponse", "Bans", "BansWithResponse"]
 
 
 class Bans(SyncAPIResource):
-    """Bans. Open without a key; a request with a key needs the `bans` scope."""
+    """Bans. Needs a key with the `bans` scope."""
 
     def get_timeline(
         self, *, options: RequestOptions | None = None, **params: Unpack[GetBanTimelineParams]
@@ -30,7 +30,7 @@ class Bans(SyncAPIResource):
 
 
 class AsyncBans(AsyncAPIResource):
-    """Bans. Open without a key; a request with a key needs the `bans` scope."""
+    """Bans. Needs a key with the `bans` scope."""
 
     async def get_timeline(
         self, *, options: RequestOptions | None = None, **params: Unpack[GetBanTimelineParams]

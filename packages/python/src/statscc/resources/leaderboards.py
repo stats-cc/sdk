@@ -28,7 +28,7 @@ _RULES: PageRules[LeaderboardEntity, LeaderboardEntryEntity] = PageRules(
 
 
 class Leaderboards(SyncAPIResource):
-    """Leaderboards. Open without a key; a request with a key needs the `leaderboards` scope.
+    """Leaderboards. Need a key with the `leaderboards` scope.
 
     Each method returns a page. Iterate it to walk every entry across pages.
     """
@@ -73,7 +73,7 @@ class Leaderboards(SyncAPIResource):
 
 
 class AsyncLeaderboards(AsyncAPIResource):
-    """Leaderboards. Open without a key; a request with a key needs the `leaderboards` scope.
+    """Leaderboards. Need a key with the `leaderboards` scope.
 
     `await` a method for a page, or `async for` over it to walk every entry across pages.
     """
