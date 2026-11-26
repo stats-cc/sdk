@@ -279,7 +279,7 @@ pub fn webhook_subscriptions(subscriptions: &[WebhookProfileEntity]) -> String {
 pub fn webhook_event(event: &WebhookEvent) -> String {
 	let mut out = format!("{}  {}  {}\n", event.created_at, event.event_type(), event.id);
 	match &event.data {
-		WebhookEventData::MatchCompleted(data) => {
+		WebhookEventData::MatchEnded(data) => {
 			out.push_str(&fields(&[
 				("match", data.match_id.clone()),
 				("mode", format!("{} on {}, {}", data.mode, data.map, data.season)),
@@ -370,10 +370,10 @@ mod tests {
 	}
 
 	#[test]
-	fn formats_a_match_completed_event() {
+	fn formats_a_match_ended_event() {
 		let event = event(json!({
 			"id": "evt_01jcq7w8zk5m3n4p6r8t0v2x4z",
-			"type": "match.completed",
+			"type": "match.ended",
 			"created_at": "2026-11-12T20:14:03Z",
 			"data": {
 				"match_id": "m1", "season": "y10s4", "mode": "ranked-bomb", "map": "club-house",
@@ -386,7 +386,7 @@ mod tests {
 		}));
 		assert_eq!(
 			webhook_event(&event),
-			"2026-11-12T20:14:03Z  match.completed  evt_01jcq7w8zk5m3n4p6r8t0v2x4z\n\
+			"2026-11-12T20:14:03Z  match.ended  evt_01jcq7w8zk5m3n4p6r8t0v2x4z\n\
 			 \x20 match  m1\n\
 			 \x20 mode   ranked-bomb on club-house, y10s4\n\
 			 \x20 score  4-2\n\
@@ -436,13 +436,13 @@ mod tests {
 	#[test]
 	fn formats_webhook_endpoints() {
 		let endpoints: Vec<WebhookEntity> = serde_json::from_value(json!([
-			{ "id": "wh_01jcq7w8zk5m3n4p6r8t0v2x4z", "url": "https://example.com/hook", "events": ["match.completed", "profile.updated"], "status": "enabled", "subscriptions": 12 },
+			{ "id": "wh_01jcq7w8zk5m3n4p6r8t0v2x4z", "url": "https://example.com/hook", "events": ["match.ended", "profile.updated"], "status": "enabled", "subscriptions": 12 },
 		]))
 		.unwrap();
 		assert_eq!(
 			webhook_endpoints(&endpoints),
-			"ID                             URL                       EVENTS                            STATUS   PROFILES\n\
-			 wh_01jcq7w8zk5m3n4p6r8t0v2x4z  https://example.com/hook  match.completed, profile.updated  enabled  12\n"
+			"ID                             URL                       EVENTS                        STATUS   PROFILES\n\
+			 wh_01jcq7w8zk5m3n4p6r8t0v2x4z  https://example.com/hook  match.ended, profile.updated  enabled  12\n"
 		);
 	}
 

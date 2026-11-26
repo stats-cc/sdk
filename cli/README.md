@@ -6,10 +6,8 @@ handler. Built on the [`statscc`](../packages/rust) crate.
 
 ## Install
 
-Nothing is published yet. Build it from this repo:
-
 ```sh
-cargo install --path cli
+cargo install statscc-cli
 ```
 
 ## Log in
@@ -106,7 +104,7 @@ URL on your endpoint in the developer dashboard, and send a test event from ther
 ```
 Listening for webhooks on http://127.0.0.1:4242
 
-2026-11-12T20:14:03Z  match.completed  evt_01jcq7w8zk5m3n4p6r8t0v2x4z
+2026-11-12T20:14:03Z  match.ended  evt_01jcq7w8zk5m3n4p6r8t0v2x4z
   match  7d1faf77-1b21-4ad3-b6df-3368e087a9f4
   mode   ranked-bomb on club-house, y10s4
   score  4-2
