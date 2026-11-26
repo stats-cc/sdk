@@ -58,7 +58,7 @@ fn a_webhook_id_is_the_string_the_api_sent() {
 	let endpoint: WebhookEntity = serde_json::from_value(json!({
 		"id": "wh_01jcq7w8zk5m3n4p6r8t0v2x4z",
 		"url": "https://example.com/hook",
-		"events": ["match.completed"],
+		"events": ["match.ended"],
 		"status": "enabled",
 		"subscriptions": 0,
 	}))

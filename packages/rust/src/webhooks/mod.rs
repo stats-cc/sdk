@@ -11,7 +11,7 @@
 //! let webhook = Webhook::new("whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw")?;
 //! let event = webhook.verify(body, headers)?;
 //! match &event.data {
-//!     WebhookEventData::MatchCompleted(data) => println!("{} finished", data.match_id),
+//!     WebhookEventData::MatchEnded(data) => println!("{} ended", data.match_id),
 //!     WebhookEventData::ProfileUpdated(data) => println!("{} updated", data.username),
 //!     WebhookEventData::Unknown { event_type, .. } => println!("{event_type} is new to this version"),
 //! }
@@ -26,7 +26,7 @@ mod events;
 mod verify;
 
 pub use events::{
-	MatchCompletedData, MatchCompletedProfile, ProfileUpdatedData, ProfileUpdatedRank, WebhookEvent, WebhookEventData,
+	MatchEndedData, MatchEndedProfile, ProfileUpdatedData, ProfileUpdatedRank, WebhookEvent, WebhookEventData,
 	WebhookEventId,
 };
 pub use verify::{DEFAULT_TOLERANCE, Webhook, WebhookHeaders, WebhookVerificationError};

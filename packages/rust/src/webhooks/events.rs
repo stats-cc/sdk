@@ -8,7 +8,7 @@ use serde_json::Value;
 /// event repeats it, in the body's `id` and the `webhook-id` header alike.
 pub type WebhookEventId = String;
 
-/// A webhook event: `match.completed` or `profile.updated`, told apart by [`data`](Self::data).
+/// A webhook event: `match.ended` or `profile.updated`, told apart by [`data`](Self::data).
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct WebhookEvent {
@@ -21,10 +21,10 @@ pub struct WebhookEvent {
 }
 
 impl WebhookEvent {
-	/// The event type, such as `match.completed`.
+	/// The event type, such as `match.ended`.
 	pub fn event_type(&self) -> &str {
 		match &self.data {
-			WebhookEventData::MatchCompleted(_) => "match.completed",
+			WebhookEventData::MatchEnded(_) => "match.ended",
 			WebhookEventData::ProfileUpdated(_) => "profile.updated",
 			WebhookEventData::Unknown { event_type, .. } => event_type,
 		}
@@ -35,8 +35,8 @@ impl WebhookEvent {
 /// on the known ones stays exhaustive.
 #[derive(Clone, Debug, PartialEq)]
 pub enum WebhookEventData {
-	/// `match.completed`: a match with at least one subscribed profile in it was processed.
-	MatchCompleted(MatchCompletedData),
+	/// `match.ended`: a match with at least one subscribed profile in it was processed.
+	MatchEnded(MatchEndedData),
 	/// `profile.updated`: a subscribed profile's stats were updated.
 	ProfileUpdated(ProfileUpdatedData),
 	/// An event type this version of the SDK does not know, kept as JSON.
@@ -51,7 +51,7 @@ pub enum WebhookEventData {
 /// A compact summary of the match. Fetch the rest with [`Matches::get`](crate::resources::Matches::get).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
-pub struct MatchCompletedData {
+pub struct MatchEndedData {
 	/// The match id.
 	pub match_id: String,
 	/// Key into `seasons` in `GET /v2/config`.
@@ -67,13 +67,13 @@ pub struct MatchCompletedData {
 	/// Each team's final score, indexed by a profile's `team`.
 	pub scores: Vec<u32>,
 	/// The subscribed profiles that played.
-	pub profiles: Vec<MatchCompletedProfile>,
+	pub profiles: Vec<MatchEndedProfile>,
 }
 
-/// A subscribed profile's part in a completed match.
+/// A subscribed profile's part in an ended match.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
-pub struct MatchCompletedProfile {
+pub struct MatchEndedProfile {
 	/// The profile id.
 	pub profile_id: String,
 	/// An index into `scores`.
@@ -136,9 +136,7 @@ impl<'de> Deserialize<'de> for WebhookEvent {
 
 		let raw = RawEvent::deserialize(deserializer)?;
 		let data = match raw.event_type.as_str() {
-			"match.completed" => {
-				WebhookEventData::MatchCompleted(serde_json::from_value(raw.data).map_err(D::Error::custom)?)
-			}
+			"match.ended" => WebhookEventData::MatchEnded(serde_json::from_value(raw.data).map_err(D::Error::custom)?),
 			"profile.updated" => {
 				WebhookEventData::ProfileUpdated(serde_json::from_value(raw.data).map_err(D::Error::custom)?)
 			}
@@ -153,7 +151,7 @@ impl Serialize for WebhookEvent {
 		use serde::ser::Error;
 
 		let data = match &self.data {
-			WebhookEventData::MatchCompleted(data) => serde_json::to_value(data).map_err(S::Error::custom)?,
+			WebhookEventData::MatchEnded(data) => serde_json::to_value(data).map_err(S::Error::custom)?,
 			WebhookEventData::ProfileUpdated(data) => serde_json::to_value(data).map_err(S::Error::custom)?,
 			WebhookEventData::Unknown { data, .. } => data.clone(),
 		};

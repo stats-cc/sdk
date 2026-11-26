@@ -7,9 +7,6 @@ Its types are generated from the API's OpenAPI document, so every parameter and 
 
 ## Install
 
-Not published yet. Until it is, depend on it by path, `statscc = { path = "../sdk/packages/rust" }`.
-Once it is:
-
 ```sh
 cargo add statscc
 cargo add tokio --features macros,rt-multi-thread
@@ -23,8 +20,7 @@ use statscc::types::GetProfileMatchesQuery;
 
 #[tokio::main]
 async fn main() -> statscc::Result<()> {
-	// Reads STATSCC_API_KEY from the environment
-	let statscc = StatsCC::new()?;
+	let statscc = StatsCC::new("scc_...")?;
 
 	let profile = statscc.profiles().get_by_username("pc", "Beaulo").await?;
 	println!("{} is level {}", profile.username, profile.level);
@@ -55,6 +51,10 @@ let statscc = statscc::StatsCC::builder()
 	.header("x-my-header", "value") // sent with every request
 	.build()?;
 ```
+
+`StatsCC::new("scc_...")` takes the API key, a secret key or a publishable one (`scc_pub_...`), and leaves every other
+option at its default. `StatsCC::from_env()` reads the key from `STATSCC_API_KEY` instead, and `StatsCC::builder()`
+sets any option, the key included, with the key read from `STATSCC_API_KEY` when `.api_key(...)` is not called.
 
 Config, leaderboards, distributions, bans, items and webhook verification work without an API key. Call
 `.no_api_key()` to send none even when `STATSCC_API_KEY` is set. `.http_client(reqwest::Client)` shares a connection
@@ -265,7 +265,7 @@ async fn handle(headers: HeaderMap, body: Bytes) -> StatusCode {
 		return StatusCode::BAD_REQUEST;
 	};
 	match event.data {
-		WebhookEventData::MatchCompleted(data) => println!("{} {:?}", data.match_id, data.profiles),
+		WebhookEventData::MatchEnded(data) => println!("{} {:?}", data.match_id, data.profiles),
 		WebhookEventData::ProfileUpdated(data) => println!("{} {:?}", data.username, data.ranks),
 		// an event type this version does not know yet, kept as JSON
 		WebhookEventData::Unknown { event_type, data } => println!("{event_type}: {data}"),

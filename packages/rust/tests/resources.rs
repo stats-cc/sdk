@@ -443,8 +443,14 @@ fn rejects_an_invalid_base_url() {
 
 #[test]
 fn redacts_the_api_key_from_debug_output() {
-	let client = StatsCC::builder().api_key("scc_secret_value").build().unwrap();
+	let client = StatsCC::new("scc_secret_value").unwrap();
 	let debug = format!("{client:?}");
 	assert!(!debug.contains("scc_secret_value"), "{debug}");
 	assert!(debug.contains("<redacted>"), "{debug}");
+}
+
+#[test]
+fn rejects_a_key_that_is_not_a_header_value() {
+	let error = StatsCC::new("scc_\nbroken").unwrap_err();
+	assert!(matches!(error, statscc::Error::Config(_)), "{error:?}");
 }

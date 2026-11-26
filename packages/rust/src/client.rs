@@ -22,7 +22,7 @@ const DEFAULT_MAX_RETRY_DELAY: Duration = Duration::from_secs(60);
 ///
 /// ```no_run
 /// # async fn run() -> statscc::Result<()> {
-/// let statscc = statscc::StatsCC::builder().api_key("scc_...").build()?;
+/// let statscc = statscc::StatsCC::new("scc_...")?;
 /// let profile = statscc.profiles().get("f67508fb-fd32-414e-8c8c-e1dff7b2eb92").await?;
 /// # Ok(())
 /// # }
@@ -44,17 +44,34 @@ pub(crate) struct Inner {
 }
 
 impl StatsCC {
-	/// A client with every default: the key from `STATSCC_API_KEY`, the base URL from `STATSCC_BASE_URL`, else
-	/// production.
+	/// A client sending `api_key`, secret or publishable, with every other option at its default. The base URL comes
+	/// from `STATSCC_BASE_URL`, else production. [`builder`](Self::builder) sets the other options.
+	///
+	/// ```no_run
+	/// # fn run() -> statscc::Result<()> {
+	/// let statscc = statscc::StatsCC::new("scc_pub_...")?;
+	/// # Ok(())
+	/// # }
+	/// ```
+	///
+	/// # Errors
+	///
+	/// [`Error::Config`] when the key is not a valid header value or `STATSCC_BASE_URL` is not usable.
+	pub fn new(api_key: impl Into<String>) -> Result<Self> {
+		Self::builder().api_key(api_key).build()
+	}
+
+	/// A client with every default: the key from `STATSCC_API_KEY`, or none when it is unset, and the base URL from
+	/// `STATSCC_BASE_URL`, else production.
 	///
 	/// # Errors
 	///
 	/// [`Error::Config`] when `STATSCC_BASE_URL` or `STATSCC_API_KEY` is not usable.
-	pub fn new() -> Result<Self> {
+	pub fn from_env() -> Result<Self> {
 		Self::builder().build()
 	}
 
-	/// Starts configuring a client.
+	/// Starts configuring a client, the key included. Left unset, the key is read from `STATSCC_API_KEY`.
 	pub fn builder() -> ClientBuilder {
 		ClientBuilder::default()
 	}

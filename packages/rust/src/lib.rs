@@ -7,8 +7,7 @@
 //! # async fn run() -> statscc::Result<()> {
 //! use statscc::StatsCC;
 //!
-//! // Reads STATSCC_API_KEY and STATSCC_BASE_URL from the environment.
-//! let statscc = StatsCC::new()?;
+//! let statscc = StatsCC::new("scc_...")?;
 //!
 //! let profile = statscc.profiles().get_by_username("pc", "Beaulo").await?;
 //! println!("{} is level {}", profile.username, profile.level);

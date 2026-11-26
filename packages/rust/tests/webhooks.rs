@@ -23,7 +23,7 @@ fn now() -> SystemTime {
 fn match_event() -> Value {
 	json!({
 		"id": ID,
-		"type": "match.completed",
+		"type": "match.ended",
 		"created_at": "2026-11-12T20:14:03Z",
 		"data": {
 			"match_id": "7d1faf77-1b21-4ad3-b6df-3368e087a9f4",
@@ -104,13 +104,13 @@ fn passes_the_standard_webhooks_reference_vector() {
 }
 
 #[test]
-fn returns_a_typed_match_completed_event() {
+fn returns_a_typed_match_ended_event() {
 	let secret = new_secret(1);
 	let body = serde_json::to_vec(&match_event()).unwrap();
 	let event = Webhook::new(&secret).unwrap().verify_at(&body, &headers(&[&secret], &body), now()).unwrap();
 	assert_eq!(event.id, ID);
-	assert_eq!(event.event_type(), "match.completed");
-	let WebhookEventData::MatchCompleted(data) = &event.data else { panic!("{event:?}") };
+	assert_eq!(event.event_type(), "match.ended");
+	let WebhookEventData::MatchEnded(data) = &event.data else { panic!("{event:?}") };
 	assert_eq!(data.scores, [4, 2]);
 	assert_eq!(data.profiles[0].rank_points_change, Some(24));
 	assert_eq!(serde_json::to_value(&event).unwrap(), match_event());
@@ -282,7 +282,7 @@ fn verifies_from_the_client_against_the_current_time() {
 		[("webhook-id", ID), ("webhook-timestamp", timestamp.as_str()), ("webhook-signature", signature.as_str())];
 	let client = StatsCC::builder().no_api_key().build().unwrap();
 	let event = client.webhooks().verify(&body, &fresh, [&secret]).unwrap();
-	assert_eq!(event.event_type(), "match.completed");
+	assert_eq!(event.event_type(), "match.ended");
 
 	let stale = headers(&[&secret], &body);
 	let error = verification_error(client.webhooks().verify(&body, &stale, [&secret]));
