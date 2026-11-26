@@ -6,13 +6,11 @@ webhook verification.
 
 ## Install
 
-Not published yet. Once it is:
-
 ```sh
 pip install statscc
 ```
 
-Until then, install from a checkout with `pip install ./packages/python`. Python 3.11 or newer. The client runs on [httpx](https://www.python-httpx.org) and returns
+Python 3.11 or newer. The client runs on [httpx](https://www.python-httpx.org) and returns
 [pydantic](https://docs.pydantic.dev) models.
 
 ## Quickstart
@@ -20,7 +18,7 @@ Until then, install from a checkout with `pip install ./packages/python`. Python
 ```python
 from statscc import StatsCC
 
-client = StatsCC()  # reads STATSCC_API_KEY
+client = StatsCC("scc_...")
 
 profile = client.profiles.get_by_username("pc", "Beaulo")
 print(profile.username, profile.level)
@@ -38,7 +36,7 @@ from statscc import AsyncStatsCC
 
 
 async def main() -> None:
-    async with AsyncStatsCC() as client:
+    async with AsyncStatsCC("scc_...") as client:
         profile = await client.profiles.get_by_username("pc", "Beaulo")
         async for match in client.profiles.list_matches(profile.id):
             print(match.id)
@@ -54,7 +52,7 @@ items and webhook verification work without one.
 
 ```python
 client = StatsCC(
-    api_key="scc_...",
+    "scc_...",
     base_url="http://localhost:17000",
     timeout=10.0,
     max_retries=4,
@@ -72,6 +70,10 @@ client = StatsCC(
 | `max_retry_delay` | 60 seconds: a longer `Retry-After` raises at once                                               |
 | `headers`         | none                                                                                            |
 | `http_client`     | a new `httpx.Client` (`httpx.AsyncClient` for `AsyncStatsCC`), for proxies or custom transports |
+
+The API key is the first positional argument, a secret key or a publishable one (`scc_pub_...`), and every other
+option is a keyword argument. Leave the key out and the client reads `STATSCC_API_KEY`, so `StatsCC()` and
+`StatsCC(timeout=10.0)` both take it from the environment. `AsyncStatsCC` takes the same arguments.
 
 Use the client as a context manager, or call `close()` (`await client.close()` for async), to release its connections.
 A client you pass as `http_client` stays open.
@@ -244,7 +246,7 @@ is `None`, sending no `cursor` for the first page.
 
 ### Verifying requests
 
-`verify` checks a webhook request's Standard Webhooks signature and returns the typed event, `MatchCompletedEvent` or
+`verify` checks a webhook request's Standard Webhooks signature and returns the typed event, `MatchEndedEvent` or
 `ProfileUpdatedEvent`, or `UnknownWebhookEvent` for a type this version does not know yet. Pass the raw body as received, before any JSON parsing, the request headers, and the endpoint's
 signing secret. It needs no API key and makes no request.
 
@@ -254,7 +256,7 @@ from fastapi import FastAPI, HTTPException, Request
 import statscc
 
 app = FastAPI()
-client = statscc.StatsCC(api_key=None)
+client = statscc.StatsCC(None)
 
 
 @app.post("/webhooks/statscc")
@@ -264,7 +266,7 @@ async def receive(request: Request) -> None:
     except statscc.WebhookVerificationError:
         raise HTTPException(status_code=400) from None
 
-    if isinstance(event, statscc.MatchCompletedEvent):
+    if isinstance(event, statscc.MatchEndedEvent):
         for player in event.data.profiles:
             print(player.profile_id, player.result, player.kills, player.deaths)
     elif isinstance(event, statscc.ProfileUpdatedEvent):

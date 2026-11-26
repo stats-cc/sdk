@@ -29,13 +29,13 @@ class MockAPI:
             raise AssertionError(f"no response queued for request {index + 1}")
         return self.answer[index]
 
-    def client(self, **options: Any) -> StatsCC:
-        options.setdefault("api_key", "scc_test")
-        return StatsCC(http_client=httpx.Client(transport=httpx.MockTransport(self.handle)), **options)
+    def client(self, api_key: str | None = "scc_test", **options: Any) -> StatsCC:
+        return StatsCC(api_key, http_client=httpx.Client(transport=httpx.MockTransport(self.handle)), **options)
 
-    def async_client(self, **options: Any) -> AsyncStatsCC:
-        options.setdefault("api_key", "scc_test")
-        return AsyncStatsCC(http_client=httpx.AsyncClient(transport=httpx.MockTransport(self.handle)), **options)
+    def async_client(self, api_key: str | None = "scc_test", **options: Any) -> AsyncStatsCC:
+        return AsyncStatsCC(
+            api_key, http_client=httpx.AsyncClient(transport=httpx.MockTransport(self.handle)), **options
+        )
 
     @property
     def last(self) -> httpx.Request:

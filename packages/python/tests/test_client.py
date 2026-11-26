@@ -45,10 +45,18 @@ def test_defaults_to_production_and_no_key(monkeypatch: pytest.MonkeyPatch) -> N
     assert client.api_key is None
 
 
-def test_sends_no_key_when_api_key_is_none_whatever_the_environment_says(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_sends_the_positional_key_over_the_environments(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("STATSCC_API_KEY", "scc_env")
     api = MockAPI(lambda _: json_response({}))
-    api.client(api_key=None).config.get()
+    StatsCC("scc_pub_test", http_client=httpx.Client(transport=httpx.MockTransport(api.handle))).config.get()
+    assert api.last.headers["x-api-key"] == "scc_pub_test"
+    assert AsyncStatsCC("scc_pub_test").api_key == "scc_pub_test"
+
+
+def test_sends_no_key_when_the_key_is_none_whatever_the_environment_says(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STATSCC_API_KEY", "scc_env")
+    api = MockAPI(lambda _: json_response({}))
+    api.client(None).config.get()
     assert "x-api-key" not in api.last.headers
 
 

@@ -14,7 +14,7 @@ from typing import Protocol, cast
 
 from ._exceptions import WebhookVerificationError
 from ._models import as_object, parse
-from .types.webhooks import MatchCompletedEvent, ProfileUpdatedEvent, UnknownWebhookEvent, WebhookEvent
+from .types.webhooks import MatchEndedEvent, ProfileUpdatedEvent, UnknownWebhookEvent, WebhookEvent
 
 __all__ = ["DEFAULT_TOLERANCE", "WebhookHeaders", "verify_signature", "verify_webhook"]
 
@@ -22,8 +22,8 @@ SECRET_PREFIX = "whsec_"
 DEFAULT_TOLERANCE = 300
 """Seconds the `webhook-timestamp` may differ from now in either direction."""
 
-_EVENTS: dict[str, type[MatchCompletedEvent] | type[ProfileUpdatedEvent]] = {
-    "match.completed": MatchCompletedEvent,
+_EVENTS: dict[str, type[MatchEndedEvent] | type[ProfileUpdatedEvent]] = {
+    "match.ended": MatchEndedEvent,
     "profile.updated": ProfileUpdatedEvent,
 }
 

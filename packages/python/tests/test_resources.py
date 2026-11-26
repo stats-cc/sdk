@@ -313,7 +313,7 @@ def test_every_operation_in_the_document_has_a_method() -> None:
 
 
 def test_sync_and_async_clients_have_the_same_surface() -> None:
-    sync, other = StatsCC(api_key=None), AsyncStatsCC(api_key=None)
+    sync, other = StatsCC(None), AsyncStatsCC(None)
     for name in ("config", "profiles", "matches", "leaderboards", "distributions", "bans", "items", "webhooks"):
         sync_methods = {m for m in dir(getattr(sync, name)) if not m.startswith("_")}
         async_methods = {m for m in dir(getattr(other, name)) if not m.startswith("_")}
@@ -346,7 +346,7 @@ async def test_async(case: Case) -> None:
 
 
 def test_async_methods_that_make_requests_are_coroutines_or_paginators() -> None:
-    client = AsyncStatsCC(api_key=None)
+    client = AsyncStatsCC(None)
     assert inspect.iscoroutinefunction(client.profiles.get)
     assert not inspect.iscoroutinefunction(client.profiles.list_matches)
 

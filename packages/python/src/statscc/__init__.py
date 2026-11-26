@@ -31,7 +31,7 @@ from ._types import NOT_GIVEN, NotGiven, RequestOptions, Timeout
 from ._version import __version__
 from ._webhooks import WebhookHeaders, verify_signature, verify_webhook
 from .types.webhooks import (
-    MatchCompletedEvent,
+    MatchEndedEvent,
     ProfileUpdatedEvent,
     UnknownWebhookEvent,
     WebhookEvent,
@@ -55,7 +55,7 @@ __all__ = [
     "BadRequestError",
     "ConflictError",
     "InternalServerError",
-    "MatchCompletedEvent",
+    "MatchEndedEvent",
     "MissingScopeError",
     "NotFoundError",
     "NotGiven",

@@ -67,7 +67,7 @@ class StatsCC:
     ```python
     from statscc import StatsCC
 
-    client = StatsCC(api_key="scc_...")
+    client = StatsCC("scc_...")
     profile = client.profiles.get_by_username("pc", "Beaulo")
     ```
     """
@@ -83,8 +83,8 @@ class StatsCC:
 
     def __init__(
         self,
-        *,
         api_key: str | NotGiven | None = NOT_GIVEN,
+        *,
         base_url: str | None = None,
         timeout: Timeout = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
@@ -95,8 +95,9 @@ class StatsCC:
         """Create a client.
 
         Args:
-            api_key: The application's API key, secret or publishable. Defaults to `STATSCC_API_KEY`. Pass `None` to
-                send no key: config, leaderboards, distributions, bans, items and webhook verification need none.
+            api_key: The application's API key, secret or publishable, the one positional argument. Left out, it is
+                read from `STATSCC_API_KEY`. Pass `None` to send no key, as config, leaderboards, distributions, bans,
+                items and webhook verification need none.
             base_url: Defaults to `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`.
             timeout: Seconds each attempt may take before it is abandoned and retried, or an `httpx.Timeout`.
             max_retries: Retries of a 429 or 5xx response, a timeout or a connection failure.
@@ -192,7 +193,7 @@ class AsyncStatsCC:
     ```python
     from statscc import AsyncStatsCC
 
-    async with AsyncStatsCC(api_key="scc_...") as client:
+    async with AsyncStatsCC("scc_...") as client:
         profile = await client.profiles.get_by_username("pc", "Beaulo")
     ```
     """
@@ -208,8 +209,8 @@ class AsyncStatsCC:
 
     def __init__(
         self,
-        *,
         api_key: str | NotGiven | None = NOT_GIVEN,
+        *,
         base_url: str | None = None,
         timeout: Timeout = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,

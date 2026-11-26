@@ -15,9 +15,9 @@ from pydantic import BaseModel, ConfigDict
 from .ids import WebhookEventId
 
 __all__ = [
-    "MatchCompletedData",
-    "MatchCompletedEvent",
-    "MatchCompletedProfile",
+    "MatchEndedData",
+    "MatchEndedEvent",
+    "MatchEndedProfile",
     "ProfileUpdatedData",
     "ProfileUpdatedEvent",
     "ProfileUpdatedRank",
@@ -26,7 +26,7 @@ __all__ = [
     "WebhookEventType",
 ]
 
-WebhookEventType = Literal["match.completed", "profile.updated"]
+WebhookEventType = Literal["match.ended", "profile.updated"]
 """The event types an endpoint can listen for."""
 
 
@@ -34,8 +34,8 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="allow")
 
 
-class MatchCompletedProfile(_Model):
-    """A subscribed profile's part in a completed match."""
+class MatchEndedProfile(_Model):
+    """A subscribed profile's part in an ended match."""
 
     profile_id: str
     team: int
@@ -48,7 +48,7 @@ class MatchCompletedProfile(_Model):
     """Rank points gained or lost, present when the mode is ranked."""
 
 
-class MatchCompletedData(_Model):
+class MatchEndedData(_Model):
     """A compact summary of the match. Fetch the rest with `matches.get(match_id)`."""
 
     match_id: str
@@ -62,7 +62,7 @@ class MatchCompletedData(_Model):
     ended_at: datetime
     scores: list[int]
     """Each team's final score, indexed by team, so a profile's `team` picks its own."""
-    profiles: list[MatchCompletedProfile]
+    profiles: list[MatchEndedProfile]
     """The subscribed profiles that played."""
 
 
@@ -90,14 +90,14 @@ class ProfileUpdatedData(_Model):
     updated_at: datetime
 
 
-class MatchCompletedEvent(_Model):
+class MatchEndedEvent(_Model):
     """A match with at least one subscribed profile in it was processed."""
 
     id: WebhookEventId
     """The same value as the `webhook-id` header, so a retry repeats it."""
-    type: Literal["match.completed"]
+    type: Literal["match.ended"]
     created_at: datetime
-    data: MatchCompletedData
+    data: MatchEndedData
 
 
 class ProfileUpdatedEvent(_Model):
@@ -120,5 +120,5 @@ class UnknownWebhookEvent(_Model):
     data: dict[str, Any]
 
 
-WebhookEvent = MatchCompletedEvent | ProfileUpdatedEvent | UnknownWebhookEvent
+WebhookEvent = MatchEndedEvent | ProfileUpdatedEvent | UnknownWebhookEvent
 """Every event a webhook request carries. Narrow it with `isinstance`, and keep a branch for `UnknownWebhookEvent`."""

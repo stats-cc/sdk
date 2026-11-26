@@ -12,7 +12,7 @@ import pytest
 
 from statscc import (
     AsyncStatsCC,
-    MatchCompletedEvent,
+    MatchEndedEvent,
     ProfileUpdatedEvent,
     StatsCC,
     WebhookVerificationError,
@@ -27,7 +27,7 @@ ID = "evt_01jcq7w8zk5m3n4p6r8t0v2x4z"
 
 MATCH_EVENT = {
     "id": ID,
-    "type": "match.completed",
+    "type": "match.ended",
     "created_at": "2026-11-12T20:14:03Z",
     "data": {
         "match_id": "7d1faf77-1b21-4ad3-b6df-3368e087a9f4",
@@ -91,7 +91,7 @@ def headers(secret: str | list[str], body: str = BODY, **overrides: str) -> dict
 def test_returns_the_typed_event_for_a_valid_request() -> None:
     secret = new_secret()
     event = verify_webhook(BODY, headers(secret), secret, now=NOW)
-    assert isinstance(event, MatchCompletedEvent)
+    assert isinstance(event, MatchEndedEvent)
     assert event.data.scores == [4, 2]
     assert event.data.profiles[0].rank_points_change == 24
     assert event.created_at == datetime(2026, 11, 12, 20, 14, 3, tzinfo=UTC)
@@ -235,12 +235,8 @@ def test_checks_the_current_time_by_default() -> None:
 
 def test_is_reachable_from_both_clients_without_an_api_key() -> None:
     secret = new_secret()
-    assert isinstance(
-        StatsCC(api_key=None).webhooks.verify(BODY, headers(secret), secret, now=NOW), MatchCompletedEvent
-    )
-    assert isinstance(
-        AsyncStatsCC(api_key=None).webhooks.verify(BODY, headers(secret), secret, now=NOW), MatchCompletedEvent
-    )
+    assert isinstance(StatsCC(None).webhooks.verify(BODY, headers(secret), secret, now=NOW), MatchEndedEvent)
+    assert isinstance(AsyncStatsCC(None).webhooks.verify(BODY, headers(secret), secret, now=NOW), MatchEndedEvent)
 
 
 def test_returns_an_event_of_a_type_it_does_not_know_rather_than_refusing_it() -> None:
