@@ -3109,9 +3109,9 @@ class WebhookEntity(BaseModel):
     model_config = ConfigDict(
         extra="allow",
     )
-    events: Annotated[list[str], Field(examples=[["match.completed"]])]
+    events: Annotated[list[str], Field(examples=[["match.ended"]])]
     """
-    The event types the endpoint receives, `match.completed` or `profile.updated`
+    The event types the endpoint receives, `match.ended` or `profile.updated`
     """
     id: Annotated[str, Field(examples=["wh_01jcq7w8zk5m3n4p6r8t0v2x4z"])]
     """
