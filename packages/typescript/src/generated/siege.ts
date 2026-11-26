@@ -3549,9 +3549,9 @@ export interface components {
         /** @description One of the application's webhook endpoints */
         WebhookEntity: {
             /**
-             * @description The event types the endpoint receives, `match.completed` or `profile.updated`
+             * @description The event types the endpoint receives, `match.ended` or `profile.updated`
              * @example [
-             *       "match.completed"
+             *       "match.ended"
              *     ]
              */
             events: string[];

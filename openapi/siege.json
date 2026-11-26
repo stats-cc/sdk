@@ -4732,9 +4732,9 @@
         "description": "One of the application's webhook endpoints",
         "properties": {
           "events": {
-            "description": "The event types the endpoint receives, `match.completed` or `profile.updated`",
+            "description": "The event types the endpoint receives, `match.ended` or `profile.updated`",
             "example": [
-              "match.completed"
+              "match.ended"
             ],
             "items": {
               "type": "string"
