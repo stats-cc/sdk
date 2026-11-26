@@ -48,14 +48,14 @@ argument and the other options follow it, as in `new StatsCC("scc_...", { timeou
 `StatsCC("scc_...", timeout=...)` in Python, and in Rust `StatsCC::new("scc_...")` or `StatsCC::builder()` for the
 other options. Without a key each reads `STATSCC_API_KEY` (Rust through `StatsCC::from_env()`). Defaults:
 
-| Option          | Default                                                 |
-| --------------- | ------------------------------------------------------- |
-| API key         | `STATSCC_API_KEY`, or none: the open routes need no key |
-| `baseURL`       | `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`   |
-| `timeout`       | 30 s per attempt, a timed-out attempt being retried     |
-| `maxRetries`    | 2                                                       |
-| `maxRetryDelay` | 60 s: a longer `Retry-After` throws at once             |
-| `headers`       | none                                                    |
+| Option          | Default                                                                 |
+| --------------- | ----------------------------------------------------------------------- |
+| API key         | `STATSCC_API_KEY`, or none: only webhook verification works without one |
+| `baseURL`       | `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`                   |
+| `timeout`       | 30 s per attempt, a timed-out attempt being retried                     |
+| `maxRetries`    | 2                                                                       |
+| `maxRetryDelay` | 60 s: a longer `Retry-After` throws at once                             |
+| `headers`       | none                                                                    |
 
 Requests send `x-api-key`, and outside a browser `user-agent: stats-cc-sdk-<language>/<version>`. Each call takes
 per-request `timeout`, `maxRetries`, `headers` and a cancellation signal.

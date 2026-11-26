@@ -230,7 +230,7 @@
           },
           "username": {
             "description": "Current username on the platform. Changes over time, so key your own storage on `id`",
-            "example": "KingGeorge",
+            "example": "Nordwind",
             "type": "string"
           }
         },
@@ -1205,7 +1205,7 @@
             ]
           },
           "stage": {
-            "description": "`premium` alone: how long the account has subscribed, counted across every subscription\nit has held, as `1m`, `3m`, `6m`, `1y` or `2y`. Each is reached at that length and held\nuntil the next, and `2y` from then on. Absent under a month and on every other entitlement",
+            "description": "How long the account has subscribed, on `premium` alone, counted across every subscription\nit has held, as `1m`, `3m`, `6m`, `1y` or `2y`. Each is reached at that length and held\nuntil the next, and `2y` from then on. Absent under a month and on every other entitlement",
             "example": "1y",
             "type": [
               "string",
@@ -1370,7 +1370,7 @@
                 ]
               },
               "entitlements": {
-                "description": "What the profile holds: its own grants, its owner's account grants, and what the owner's\nsubscription, the premium seat and overlay use derive. Every feature in a fixed order, then\nevery badge it holds but those its owner hid. A profile holding `premium` orders them as its\nowner chose, with any badge the owner's order does not name after it, and any other by when\neach was granted, the undated last",
+                "description": "What the profile holds. That is its own grants, its owner's account grants, and what the\nowner's subscription, the premium seat and overlay use derive. Every feature in a fixed\norder, then every badge it holds but those its owner hid. A profile holding `premium` orders\nthem as its owner chose, with any badge the owner's order does not name after it, and any\nother by when each was granted, the undated last",
                 "items": {
                   "$ref": "#/components/schemas/EntitlementEntity"
                 },
@@ -2450,7 +2450,7 @@
           },
           "username": {
             "description": "The player's username when the match was played",
-            "example": "KingGeorge",
+            "example": "Nordwind",
             "type": "string"
           }
         },
@@ -2694,7 +2694,7 @@
         "type": "object"
       },
       "MinimalMatchEntity": {
-        "description": "Minimal match view: id, participant profile ids, and the operator each profile played per\nround",
+        "description": "A minimal view of a match, with its id, the participating profile ids and the operator each\nprofile played per round",
         "properties": {
           "id": {
             "description": "Ubisoft match id",
@@ -3962,7 +3962,7 @@
             "type": "integer"
           },
           "rank_points_delta": {
-            "description": "Rank points gained (positive) or lost (negative) across the sessions that started in the\nwindow on the board of the filtered playlist: Legend Division under its playlist, ranked\nunder the ranked playlist or none, and 0 under a playlist that moves no rank points",
+            "description": "Rank points gained (positive) or lost (negative) across the sessions that started in the\nwindow on the board of the filtered playlist. That board is Legend Division under its\nplaylist, ranked under the ranked playlist or none, and 0 under a playlist that moves no\nrank points",
             "example": 87,
             "format": "int32",
             "type": "integer"
@@ -4573,7 +4573,7 @@
           },
           "username": {
             "description": "The username the profile used before",
-            "example": "KingGeorge.",
+            "example": "Nordwind.",
             "type": "string"
           }
         },
@@ -4889,7 +4889,7 @@
     },
     "securitySchemes": {
       "ApiKey": {
-        "description": "A key of your application. Required on the Profiles, Matches and Webhooks routes. On Leaderboards, Distributions, Bans and Items it is optional, and a request that sends one draws on the application's limits and quota.",
+        "description": "A key of your application. Required on every route.",
         "in": "header",
         "name": "x-api-key",
         "type": "apiKey"
@@ -4897,7 +4897,7 @@
     }
   },
   "info": {
-    "description": "Public API for Rainbow Six Siege statistics. Served from `https://api.stats.cc/siege`. `https://r6.stats.cc` serves the same routes and stays up.\n\nSend your application's API key in the `x-api-key` header. A key belongs to an application, and the application's scopes decide which routes the key may call: `profiles` for the profile routes, `matches` as well for a profile's matches and encounters and for every match route, `profiles:update` as well to queue a profile update, and `webhooks` for the webhook subscription routes. A key without a scope a route lists answers 403 `missing_scope`.\n\nLeaderboards, Distributions, Bans and Items also answer a request with no credential. A request that sends a key is its application's request, so it needs the scope the route lists (`leaderboards`, `bans` or `items`) and counts against the quota. Config takes no scope and never counts.\n\nEvery route but `GET /v2/config` is rate limited. A request with a key draws on its application's bucket, which the `RateLimit-*` headers disclose, and any other request on a shared per-address limit. An application's daily and monthly quota is charged one per request, and one per item for a batch, except a request answered with a 5xx or a 429. The `x-quota-*` headers give the window closest to running out, and a used up quota answers 429 `quota_exceeded` with `Retry-After`.\n\nA publishable key is for browsers. It works only from an origin it lists, only on read-only routes, and draws on a per-address bucket on top of its application's. A secret key may list the addresses it may be used from. An application restricted to certain profiles answers 403 `profile_not_allowed` for any other.\n\nEvery response carries `x-request-id`, and an error body carries the same id as `request_id`. Quote it when asking about a request.\n\nResponses refer to game concepts (seasons, ranks, operators, maps, modes, platforms) by slug. Resolve those slugs against `GET /v2/config`.",
+    "description": "Public API for Rainbow Six Siege statistics. Served from `https://api.stats.cc/siege`. `https://r6.stats.cc` serves the same routes and stays up.\n\nSend your application's API key in the `x-api-key` header. A key belongs to an application, and the application's scopes decide which routes the key may call: `profiles` for the profile routes, `matches` as well for a profile's matches and encounters and for every match route, `profiles:update` as well to queue a profile update, `leaderboards` for Leaderboards and Distributions, `bans` for Bans, `items` for Items, and `webhooks` for the webhook subscription routes. A request without a key answers 401, and a key without a scope a route lists answers 403 `missing_scope`. Config takes a key with any scopes and never counts against the quota.\n\nEvery route but `GET /v2/config` is rate limited. A request with a key draws on its application's bucket, which the `RateLimit-*` headers disclose. An application's daily and monthly quota is charged one per request, a batch included whatever its size, except a request answered with a 5xx or a 429. The Webhooks routes never count against it. The `x-quota-*` headers give the window closest to running out, and a used up quota answers 429 `quota_exceeded` with `Retry-After`.\n\nA publishable key is for browsers. It works only from an origin it lists, only on read-only routes, and draws on a per-address bucket on top of its application's. A secret key may list the addresses it may be used from. An application restricted to certain profiles answers 403 `profile_not_allowed` for any other.\n\nEvery response carries `x-request-id`, and an error body carries the same id as `request_id`. Quote it when asking about a request.\n\nResponses refer to game concepts (seasons, ranks, operators, maps, modes, platforms) by slug. Resolve those slugs against `GET /v2/config`.",
     "license": {
       "name": ""
     },
@@ -5009,6 +5009,46 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "unauthorized",
+                  "message": "Unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request carries no credential the API accepts (`unauthorized`)",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
           "403": {
             "content": {
               "application/json": {
@@ -5061,7 +5101,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -5203,7 +5243,6 @@
           }
         },
         "security": [
-          {},
           {
             "ApiKey": [
               "bans"
@@ -5218,7 +5257,7 @@
     },
     "/v2/config": {
       "get": {
-        "description": "Returns the constants and lookup tables every other endpoint refers to by slug: seasons, ranks,\noperators, maps, modes, playlists, platforms, datacenters and ban reasons\n\nHold a local copy rather than calling this per request. It changes only when Ubisoft ships new\ncontent, and the response is edge cached. Refreshing every 15 minutes is plenty to stay current\n\nNeeds no credential and is not rate limited",
+        "description": "Returns the constants and lookup tables every other endpoint refers to by slug. They cover\nseasons, ranks, operators, maps, modes, playlists, platforms, datacenters and ban reasons\n\nHold a local copy rather than calling this per request. It changes only when Ubisoft ships new\ncontent, and the response is edge cached. Refreshing every 15 minutes is plenty to stay current\n\nTakes a key with any scopes, is not rate limited and never counts against the quota",
         "operationId": "get_config",
         "parameters": [
           {
@@ -5299,6 +5338,11 @@
             }
           }
         },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
         "summary": "Get game reference data",
         "tags": [
           "Config"
@@ -5307,7 +5351,7 @@
     },
     "/v2/config/objects": {
       "get": {
-        "description": "Returns every weapon and gadget, each keyed by its numeric game id and localized to the\nrequest's locale. Payloads that name a weapon or gadget by game id, such as the desktop\noverlay's damage report, resolve it here\n\nFetch it once and keep it. The objects change only when Ubisoft ships new content, and the\nresponse is built from the database on every request, so the route is rate limited",
+        "description": "Returns every weapon and gadget, each keyed by its numeric game id and localized to the\nrequest's locale. Payloads that name a weapon or gadget by game id, such as the desktop\noverlay's damage report, resolve it here\n\nFetch it once and keep it. The objects change only when Ubisoft ships new content, and the\nresponse is built from the database on every request, so the route is rate limited. It takes\na key with any scopes and never counts against the quota",
         "operationId": "get_config_objects",
         "parameters": [
           {
@@ -5464,6 +5508,11 @@
             }
           }
         },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
         "summary": "Get the game objects other payloads refer to by game id",
         "tags": [
           "Config"
@@ -5546,6 +5595,46 @@
               }
             },
             "description": "A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "unauthorized",
+                  "message": "Unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request carries no credential the API accepts (`unauthorized`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -5665,7 +5754,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -5807,7 +5896,6 @@
           }
         },
         "security": [
-          {},
           {
             "ApiKey": [
               "leaderboards"
@@ -5846,7 +5934,7 @@
             }
           },
           {
-            "description": "Comma separated Ubisoft tags, such as operator, weapon, season or rarity tags. An item\nmatches when it has any tag of the list. Repeat `tags` to narrow further: an item must then\nmatch every list, so `tags=Y8S3,Y8S4&tags=rarity_legendary` reads as legendary items from\neither season",
+            "description": "Comma separated Ubisoft tags, such as operator, weapon, season or rarity tags. An item\nmatches when it has any tag of the list. Repeat `tags` to narrow further, and an item must\nthen match every list, so `tags=Y8S3,Y8S4&tags=rarity_legendary` reads as legendary items\nfrom either season",
             "example": [
               "Y8S3,Y8S4",
               "rarity_legendary"
@@ -6002,6 +6090,46 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "unauthorized",
+                  "message": "Unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request carries no credential the API accepts (`unauthorized`)",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
           "403": {
             "content": {
               "application/json": {
@@ -6054,7 +6182,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -6196,7 +6324,6 @@
           }
         },
         "security": [
-          {},
           {
             "ApiKey": [
               "items"
@@ -6286,6 +6413,46 @@
               }
             },
             "description": "A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "unauthorized",
+                  "message": "Unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request carries no credential the API accepts (`unauthorized`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -6405,7 +6572,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -6547,7 +6714,6 @@
           }
         },
         "security": [
-          {},
           {
             "ApiKey": [
               "items"
@@ -6688,6 +6854,46 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "unauthorized",
+                  "message": "Unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request carries no credential the API accepts (`unauthorized`)",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
           "403": {
             "content": {
               "application/json": {
@@ -6780,7 +6986,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -6922,7 +7128,6 @@
           }
         },
         "security": [
-          {},
           {
             "ApiKey": [
               "leaderboards"
@@ -7099,6 +7304,46 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "unauthorized",
+                  "message": "Unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request carries no credential the API accepts (`unauthorized`)",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
           "403": {
             "content": {
               "application/json": {
@@ -7191,7 +7436,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -7333,7 +7578,6 @@
           }
         },
         "security": [
-          {},
           {
             "ApiKey": [
               "leaderboards"
@@ -7520,6 +7764,46 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "unauthorized",
+                  "message": "Unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request carries no credential the API accepts (`unauthorized`)",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
           "403": {
             "content": {
               "application/json": {
@@ -7612,7 +7896,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -7754,7 +8038,6 @@
           }
         },
         "security": [
-          {},
           {
             "ApiKey": [
               "leaderboards"
@@ -7921,6 +8204,46 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "unauthorized",
+                  "message": "Unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request carries no credential the API accepts (`unauthorized`)",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
           "403": {
             "content": {
               "application/json": {
@@ -8013,7 +8336,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -8155,7 +8478,6 @@
           }
         },
         "security": [
-          {},
           {
             "ApiKey": [
               "leaderboards"
@@ -8322,6 +8644,46 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "unauthorized",
+                  "message": "Unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request carries no credential the API accepts (`unauthorized`)",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
           "403": {
             "content": {
               "application/json": {
@@ -8414,7 +8776,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -8556,7 +8918,6 @@
           }
         },
         "security": [
-          {},
           {
             "ApiKey": [
               "leaderboards"
@@ -8577,7 +8938,7 @@
     },
     "/v2/matches/batch": {
       "post": {
-        "description": "Returns a minimal view of each requested match: its id, the participating profile ids, and the\noperator each profile played per round. Accepts up to 10 match ids per request, and leaves\nout an id with no match rather than failing the batch",
+        "description": "Returns a minimal view of each requested match, with its id, the participating profile ids\nand the operator each profile played per round. Accepts up to 10 match ids per request, and\nleaves out an id with no match rather than failing the batch. The request counts once toward\nthe quota, whatever the number of ids",
         "operationId": "batch_matches",
         "requestBody": {
           "content": {
@@ -8794,7 +9155,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -9085,7 +9446,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -9476,7 +9837,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -9632,7 +9993,7 @@
     },
     "/v2/profiles/batch": {
       "post": {
-        "description": "Returns the full profile for each requested id, so a client can resolve a lobby or leaderboard\npage in one call instead of one request per profile. An id with no profile, or whose profile is\nhidden at its owner's request, is left out rather than failing the batch",
+        "description": "Returns the full profile for each requested id, so a client can resolve a lobby or leaderboard\npage in one call instead of one request per profile. An id with no profile, or whose profile is\nhidden at its owner's request, is left out rather than failing the batch. The request counts\nonce toward the quota, whatever the number of ids",
         "operationId": "batch_profiles",
         "requestBody": {
           "content": {
@@ -9849,7 +10210,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -10010,7 +10371,7 @@
         "parameters": [
           {
             "description": "Username to search for. Matched as a prefix, case-insensitively",
-            "example": "KingGeorge",
+            "example": "Nordwind",
             "in": "query",
             "name": "username",
             "required": true,
@@ -10285,7 +10646,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -10675,7 +11036,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -10846,7 +11207,7 @@
           },
           {
             "description": "The profile's current username. Matched case-insensitively, but not against past aliases",
-            "example": "KingGeorge",
+            "example": "Nordwind",
             "in": "path",
             "name": "username",
             "required": true,
@@ -11075,7 +11436,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -11231,7 +11592,7 @@
     },
     "/v2/profiles/{profile_id}": {
       "get": {
-        "description": "Returns the full profile: identity and aliases, current and peak ranks, lifetime totals, and\nany linked profiles on other platforms",
+        "description": "Returns the full profile, with its identity and aliases, current and peak ranks, lifetime\ntotals and any linked profiles on other platforms",
         "operationId": "get_profile",
         "parameters": [
           {
@@ -11476,7 +11837,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -11880,7 +12241,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -12317,7 +12678,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -12732,7 +13093,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -13201,7 +13562,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -13626,7 +13987,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -14020,7 +14381,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -14433,7 +14794,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -14857,7 +15218,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -15030,24 +15391,6 @@
             },
             "description": "The application's webhook endpoints",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15070,24 +15413,6 @@
             },
             "description": "The request carries no credential the API accepts (`unauthorized`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15110,24 +15435,6 @@
             },
             "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15148,7 +15455,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -15182,24 +15489,6 @@
                   "type": "integer"
                 }
               },
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15222,24 +15511,6 @@
             },
             "description": "An unexpected error on the server (`internal`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15262,24 +15533,6 @@
             },
             "description": "The request ran past the server's deadline (`timeout`), or the server shed it while too\nmany requests were in flight (`overloaded`). Retry after a short wait",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15339,24 +15592,6 @@
             },
             "description": "How many profiles were removed",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15375,24 +15610,6 @@
             },
             "description": "The body or a parameter failed validation (`validation_failure`), and `issues` names each\nrejected field. A body that is not JSON answers `malformed_body`, which carries no `issues`",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15415,24 +15632,6 @@
             },
             "description": "The request carries no credential the API accepts (`unauthorized`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15455,24 +15654,6 @@
             },
             "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15495,24 +15676,6 @@
             },
             "description": "The application has no endpoint with this id (`unknown_webhook`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15531,24 +15694,6 @@
             },
             "description": "The body is larger than the operation accepts (`payload_too_large`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15569,7 +15714,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -15603,24 +15748,6 @@
                   "type": "integer"
                 }
               },
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15643,24 +15770,6 @@
             },
             "description": "An unexpected error on the server (`internal`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15683,24 +15792,6 @@
             },
             "description": "The request ran past the server's deadline (`timeout`), or the server shed it while too\nmany requests were in flight (`overloaded`). Retry after a short wait",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15759,24 +15850,6 @@
             },
             "description": "A page of the endpoint's profiles",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15809,24 +15882,6 @@
             },
             "description": "A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15849,24 +15904,6 @@
             },
             "description": "The request carries no credential the API accepts (`unauthorized`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15889,24 +15926,6 @@
             },
             "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15929,24 +15948,6 @@
             },
             "description": "The application has no endpoint with this id (`unknown_webhook`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -15967,7 +15968,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -16001,24 +16002,6 @@
                   "type": "integer"
                 }
               },
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16041,24 +16024,6 @@
             },
             "description": "An unexpected error on the server (`internal`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16081,24 +16046,6 @@
             },
             "description": "The request ran past the server's deadline (`timeout`), or the server shed it while too\nmany requests were in flight (`overloaded`). Retry after a short wait",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16156,24 +16103,6 @@
             },
             "description": "How many profiles were added",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16192,24 +16121,6 @@
             },
             "description": "The body or a parameter failed validation (`validation_failure`), and `issues` names each\nrejected field. A body that is not JSON answers `malformed_body`, which carries no `issues`",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16232,24 +16143,6 @@
             },
             "description": "The request carries no credential the API accepts (`unauthorized`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16273,24 +16166,6 @@
             },
             "description": "The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16313,24 +16188,6 @@
             },
             "description": "The application has no endpoint with this id (`unknown_webhook`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16353,24 +16210,6 @@
             },
             "description": "Adding the profiles would pass the application's cap on subscribed profiles (`subscription_limit_reached`). Nothing was added",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16389,24 +16228,6 @@
             },
             "description": "The body is larger than the operation accepts (`payload_too_large`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16427,7 +16248,7 @@
                 }
               }
             },
-            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "description": "The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests the quota allows in a full bucket",
@@ -16461,24 +16282,6 @@
                   "type": "integer"
                 }
               },
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16501,24 +16304,6 @@
             },
             "description": "An unexpected error on the server (`internal`)",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16541,24 +16326,6 @@
             },
             "description": "The request ran past the server's deadline (`timeout`), or the server shed it while too\nmany requests were in flight (`overloaded`). Retry after a short wait",
             "headers": {
-              "x-quota-limit": {
-                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-remaining": {
-                "description": "Requests left in that window",
-                "schema": {
-                  "type": "integer"
-                }
-              },
-              "x-quota-reset": {
-                "description": "When that window resets, in Unix seconds",
-                "schema": {
-                  "type": "integer"
-                }
-              },
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
                 "schema": {
@@ -16590,15 +16357,15 @@
   ],
   "tags": [
     {
-      "description": "Reference data for every game concept the rest of the API refers to by slug.\n\nKeep a local copy rather than fetching it per request: it changes only when Ubisoft ships new content, and these responses are edge cached.",
+      "description": "Reference data for every game concept the rest of the API refers to by slug.\n\nKeep a local copy rather than fetching it per request. It changes only when Ubisoft ships new content, and these responses are edge cached.",
       "name": "Config"
     },
     {
-      "description": "Player profiles and everything scoped to one player: ranks, match history, sessions, and per-operator, per-map and per-datacenter breakdowns.",
+      "description": "Player profiles and everything scoped to one player, such as ranks, match history, sessions, and per-operator, per-map and per-datacenter breakdowns.",
       "name": "Profiles"
     },
     {
-      "description": "Player rankings by platform: the ranked and standard boards and each mode by season and statistic, and level across every season, read a page at a time.\n\n**Beta.** This group is still taking shape and its request and response formats may change without a new API version. Pin to a specific behavior at your own risk.",
+      "description": "Player rankings by platform, read a page at a time. They cover the ranked and standard boards, each mode by season and statistic, and level across every season.\n\n**Beta.** This group is still taking shape and its request and response formats may change without a new API version. Pin to a specific behavior at your own risk.",
       "name": "Leaderboards"
     },
     {

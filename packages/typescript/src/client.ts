@@ -54,7 +54,7 @@ export class StatsCC {
 	/**
 	 * @param apiKey The application's API key, secret or publishable. Left out or `undefined`, it is read from the
 	 * `STATSCC_API_KEY` environment variable where one exists, and `null` sends no key whatever the environment says.
-	 * Config, leaderboards, distributions, bans, items and webhook verification work without one.
+	 * Every route needs a key; only webhook verification works without one.
 	 * @param options Everything else, each with a default.
 	 */
 	constructor(apiKey?: string | null, options: ClientOptions = {}) {

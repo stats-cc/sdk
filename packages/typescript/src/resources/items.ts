@@ -8,7 +8,7 @@ import type { QueryOf, ResponseOf } from "./types.js";
 /** Query of `items.search`. */
 export type ItemSearchParams = QueryOf<"search_items">;
 
-/** Marketplace items. Open without a key; a request with a key needs the `items` scope. */
+/** Marketplace items. Need a key with the `items` scope. */
 export class Items extends APIResource {
 	/** `GET /v2/items`: a page of items by name, type and tag. Iterate with `for await` to walk every page. */
 	search(

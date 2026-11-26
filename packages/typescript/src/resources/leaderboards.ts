@@ -24,7 +24,7 @@ interface LeaderboardPage {
 	pagination: PaginationEntity;
 }
 
-/** Leaderboards. Open without a key; a request with a key needs the `leaderboards` scope. */
+/** Leaderboards. Need a key with the `leaderboards` scope. */
 export class Leaderboards extends APIResource {
 	/** `GET /v2/leaderboards/ranked`: the ranked board for a stat, platform and season. */
 	getRanked(

@@ -56,7 +56,7 @@ export async function surface(): Promise<void> {
 	const id: string = profile.id;
 	const username: string = profile.username;
 
-	const pending: APIPromise<FullProfileEntity> = client.profiles.getByUsername("pc", "Beaulo");
+	const pending: APIPromise<FullProfileEntity> = client.profiles.getByUsername("pc", "Nordwind");
 	const promise: Promise<FullProfileEntity> = pending;
 	const { data, response } = await pending.withResponse();
 	const fromResponse: FullProfileEntity = data;
@@ -68,7 +68,7 @@ export async function surface(): Promise<void> {
 	// @ts-expect-error search needs its query
 	client.profiles.search();
 	// @ts-expect-error platform is required
-	client.profiles.search({ username: "Beaulo" });
+	client.profiles.search({ username: "Nordwind" });
 	// @ts-expect-error query parameters are checked against the document
 	client.profiles.get("id", { increment_views: "yes" });
 	// @ts-expect-error unknown query parameters are refused

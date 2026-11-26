@@ -9,7 +9,10 @@ export interface ConfigParams {
 	locale?: string | undefined;
 }
 
-/** Game concepts every other response refers to by slug: seasons, ranks, operators, maps, modes, platforms. */
+/**
+ * Game concepts every other response refers to by slug: seasons, ranks, operators, maps, modes, platforms. Takes a key
+ * with any scopes and never counts against the quota.
+ */
 export class Config extends APIResource {
 	/** `GET /v2/config`: every slug other responses use, with display strings. Never rate limited or counted. */
 	get(params: ConfigParams = {}, options?: RequestOptions): APIPromise<ResponseOf<"get_config">> {
@@ -17,8 +20,8 @@ export class Config extends APIResource {
 	}
 
 	/**
-	 * `GET /v2/config/objects`: every weapon and gadget, keyed by game id. Needs no key and is rate limited; a key that
-	 * may not be used, such as a revoked application's, answers 403.
+	 * `GET /v2/config/objects`: every weapon and gadget, keyed by game id. Rate limited; a key that may not be used,
+	 * such as a revoked application's, answers 403.
 	 */
 	objects(params: ConfigParams = {}, options?: RequestOptions): APIPromise<ResponseOf<"get_config_objects">> {
 		return this.request(

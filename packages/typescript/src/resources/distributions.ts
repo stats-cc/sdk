@@ -3,7 +3,7 @@ import type { RequestOptions } from "../core/request.js";
 import { APIResource } from "./resource.js";
 import type { QueryOf, ResponseOf } from "./types.js";
 
-/** Rank distributions. Open without a key; a request with a key needs the `leaderboards` scope. */
+/** Rank distributions. Need a key with the `leaderboards` scope. */
 export class Distributions extends APIResource {
 	/** `GET /v2/distributions/ranks`: how many ranked players hold each rank in a season. */
 	getRanks(

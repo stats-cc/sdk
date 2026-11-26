@@ -3,7 +3,7 @@ import type { RequestOptions } from "../core/request.js";
 import { APIResource } from "./resource.js";
 import type { QueryOf, ResponseOf } from "./types.js";
 
-/** Bans. Open without a key; a request with a key needs the `bans` scope. */
+/** Bans. Needs a key with the `bans` scope. */
 export class Bans extends APIResource {
 	/** `GET /v2/bans/timeline`: ban counts per reason per UTC bucket. */
 	getTimeline(

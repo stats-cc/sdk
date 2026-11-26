@@ -42,16 +42,16 @@ const CASES: Case[] = [
 	},
 	{
 		operation: "get_profile_by_vanity",
-		call: (c) => c.profiles.getByVanity("beaulo"),
+		call: (c) => c.profiles.getByVanity("nordwind"),
 		method: "GET",
-		path: "/v2/profiles/vanity/beaulo",
+		path: "/v2/profiles/vanity/nordwind",
 	},
 	{
 		operation: "search_profiles",
-		call: (c) => c.profiles.search({ username: "beaulo", platform: "pc", limit: 5 }),
+		call: (c) => c.profiles.search({ username: "nordwind", platform: "pc", limit: 5 }),
 		method: "GET",
 		path: "/v2/profiles/search",
-		query: { username: "beaulo", platform: "pc", limit: "5" },
+		query: { username: "nordwind", platform: "pc", limit: "5" },
 	},
 	{
 		operation: "batch_profiles",

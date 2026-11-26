@@ -33,13 +33,13 @@ export interface paths {
         };
         /**
          * Get game reference data
-         * @description Returns the constants and lookup tables every other endpoint refers to by slug: seasons, ranks,
-         *     operators, maps, modes, playlists, platforms, datacenters and ban reasons
+         * @description Returns the constants and lookup tables every other endpoint refers to by slug. They cover
+         *     seasons, ranks, operators, maps, modes, playlists, platforms, datacenters and ban reasons
          *
          *     Hold a local copy rather than calling this per request. It changes only when Ubisoft ships new
          *     content, and the response is edge cached. Refreshing every 15 minutes is plenty to stay current
          *
-         *     Needs no credential and is not rate limited
+         *     Takes a key with any scopes, is not rate limited and never counts against the quota
          */
         get: operations["get_config"];
         put?: never;
@@ -64,7 +64,8 @@ export interface paths {
          *     overlay's damage report, resolve it here
          *
          *     Fetch it once and keep it. The objects change only when Ubisoft ships new content, and the
-         *     response is built from the database on every request, so the route is rate limited
+         *     response is built from the database on every request, so the route is rate limited. It takes
+         *     a key with any scopes and never counts against the quota
          */
         get: operations["get_config_objects"];
         put?: never;
@@ -304,9 +305,10 @@ export interface paths {
         put?: never;
         /**
          * Look up several matches at once
-         * @description Returns a minimal view of each requested match: its id, the participating profile ids, and the
-         *     operator each profile played per round. Accepts up to 10 match ids per request, and leaves
-         *     out an id with no match rather than failing the batch
+         * @description Returns a minimal view of each requested match, with its id, the participating profile ids
+         *     and the operator each profile played per round. Accepts up to 10 match ids per request, and
+         *     leaves out an id with no match rather than failing the batch. The request counts once toward
+         *     the quota, whatever the number of ids
          */
         post: operations["batch_matches"];
         delete?: never;
@@ -369,8 +371,8 @@ export interface paths {
         };
         /**
          * Get a profile by id
-         * @description Returns the full profile: identity and aliases, current and peak ranks, lifetime totals, and
-         *     any linked profiles on other platforms
+         * @description Returns the full profile, with its identity and aliases, current and peak ranks, lifetime
+         *     totals and any linked profiles on other platforms
          */
         get: operations["get_profile"];
         put?: never;
@@ -565,7 +567,8 @@ export interface paths {
          * Look up several profiles at once
          * @description Returns the full profile for each requested id, so a client can resolve a lobby or leaderboard
          *     page in one call instead of one request per profile. An id with no profile, or whose profile is
-         *     hidden at its owner's request, is left out rather than failing the batch
+         *     hidden at its owner's request, is left out rather than failing the batch. The request counts
+         *     once toward the quota, whatever the number of ids
          */
         post: operations["batch_profiles"];
         delete?: never;
@@ -835,7 +838,7 @@ export interface components {
             user_id: string;
             /**
              * @description Current username on the platform. Changes over time, so key your own storage on `id`
-             * @example KingGeorge
+             * @example Nordwind
              */
             username: string;
         };
@@ -1341,7 +1344,7 @@ export interface components {
              */
             granted_at?: string | null;
             /**
-             * @description `premium` alone: how long the account has subscribed, counted across every subscription
+             * @description How long the account has subscribed, on `premium` alone, counted across every subscription
              *     it has held, as `1m`, `3m`, `6m`, `1y` or `2y`. Each is reached at that length and held
              *     until the next, and `2y` from then on. Absent under a month and on every other entitlement
              * @example 1y
@@ -1434,11 +1437,11 @@ export interface components {
             bans: components["schemas"]["BanEntity"][];
             bio?: components["schemas"]["ProfileBioEntity"] | null;
             /**
-             * @description What the profile holds: its own grants, its owner's account grants, and what the owner's
-             *     subscription, the premium seat and overlay use derive. Every feature in a fixed order, then
-             *     every badge it holds but those its owner hid. A profile holding `premium` orders them as its
-             *     owner chose, with any badge the owner's order does not name after it, and any other by when
-             *     each was granted, the undated last
+             * @description What the profile holds. That is its own grants, its owner's account grants, and what the
+             *     owner's subscription, the premium seat and overlay use derive. Every feature in a fixed
+             *     order, then every badge it holds but those its owner hid. A profile holding `premium` orders
+             *     them as its owner chose, with any badge the owner's order does not name after it, and any
+             *     other by when each was granted, the undated last
              */
             entitlements: components["schemas"]["EntitlementEntity"][];
             /** @description Bans third-party providers report against the profile */
@@ -2129,7 +2132,7 @@ export interface components {
             trades: number;
             /**
              * @description The player's username when the match was played
-             * @example KingGeorge
+             * @example Nordwind
              */
             username: string;
         };
@@ -2261,8 +2264,8 @@ export interface components {
             trades: number;
         };
         /**
-         * @description Minimal match view: id, participant profile ids, and the operator each profile played per
-         *     round
+         * @description A minimal view of a match, with its id, the participating profile ids and the operator each
+         *     profile played per round
          */
         MinimalMatchEntity: {
             /**
@@ -3078,8 +3081,9 @@ export interface components {
             /**
              * Format: int32
              * @description Rank points gained (positive) or lost (negative) across the sessions that started in the
-             *     window on the board of the filtered playlist: Legend Division under its playlist, ranked
-             *     under the ranked playlist or none, and 0 under a playlist that moves no rank points
+             *     window on the board of the filtered playlist. That board is Legend Division under its
+             *     playlist, ranked under the ranked playlist or none, and 0 under a playlist that moves no
+             *     rank points
              * @example 87
              */
             rank_points_delta: number;
@@ -3468,7 +3472,7 @@ export interface components {
             created_at: string;
             /**
              * @description The username the profile used before
-             * @example KingGeorge.
+             * @example Nordwind.
              */
             username: string;
         };
@@ -3813,6 +3817,29 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
@@ -3836,7 +3863,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -4151,6 +4178,29 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
@@ -4197,7 +4247,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -4310,9 +4360,9 @@ export interface operations {
                 sort?: "name" | "first_listed";
                 /**
                  * @description Comma separated Ubisoft tags, such as operator, weapon, season or rarity tags. An item
-                 *     matches when it has any tag of the list. Repeat `tags` to narrow further: an item must then
-                 *     match every list, so `tags=Y8S3,Y8S4&tags=rarity_legendary` reads as legendary items from
-                 *     either season
+                 *     matches when it has any tag of the list. Repeat `tags` to narrow further, and an item must
+                 *     then match every list, so `tags=Y8S3,Y8S4&tags=rarity_legendary` reads as legendary items
+                 *     from either season
                  * @example [
                  *       "Y8S3,Y8S4",
                  *       "rarity_legendary"
@@ -4383,6 +4433,29 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
@@ -4406,7 +4479,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -4553,6 +4626,29 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
@@ -4599,7 +4695,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -4756,6 +4852,29 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
@@ -4802,7 +4921,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -4977,6 +5096,29 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
@@ -5023,7 +5165,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -5203,6 +5345,29 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
@@ -5249,7 +5414,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -5417,6 +5582,29 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
@@ -5463,7 +5651,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -5631,6 +5819,29 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorEntity"];
                 };
             };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
             /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
@@ -5677,7 +5888,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -5894,7 +6105,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -6090,7 +6301,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -6245,7 +6456,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -6345,7 +6556,7 @@ export interface operations {
                 platform_slug: string;
                 /**
                  * @description The profile's current username. Matched case-insensitively, but not against past aliases
-                 * @example KingGeorge
+                 * @example Nordwind
                  */
                 username: string;
             };
@@ -6463,7 +6674,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -6686,7 +6897,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -6910,7 +7121,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -7151,7 +7362,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -7381,7 +7592,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -7636,7 +7847,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -7871,7 +8082,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -8088,7 +8299,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -8314,7 +8525,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -8552,7 +8763,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -8748,7 +8959,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -8856,7 +9067,7 @@ export interface operations {
                 platform: string;
                 /**
                  * @description Username to search for. Matched as a prefix, case-insensitively
-                 * @example KingGeorge
+                 * @example Nordwind
                  */
                 username: string;
             };
@@ -8986,7 +9197,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -9199,7 +9410,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -9293,12 +9504,6 @@ export interface operations {
             /** @description The application's webhook endpoints */
             200: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9310,12 +9515,6 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9333,12 +9532,6 @@ export interface operations {
             /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9353,7 +9546,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -9364,12 +9557,6 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9387,12 +9574,6 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9413,12 +9594,6 @@ export interface operations {
              */
             503: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9459,12 +9634,6 @@ export interface operations {
             /** @description A page of the endpoint's profiles */
             200: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9476,12 +9645,6 @@ export interface operations {
             /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
             400: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9509,12 +9672,6 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9532,12 +9689,6 @@ export interface operations {
             /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9555,12 +9706,6 @@ export interface operations {
             /** @description The application has no endpoint with this id (`unknown_webhook`) */
             404: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9575,7 +9720,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -9586,12 +9731,6 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9609,12 +9748,6 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9635,12 +9768,6 @@ export interface operations {
              */
             503: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9679,12 +9806,6 @@ export interface operations {
             /** @description How many profiles were added */
             200: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9699,12 +9820,6 @@ export interface operations {
              */
             400: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9716,12 +9831,6 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9739,12 +9848,6 @@ export interface operations {
             /** @description The key may not make this request. Its application is restricted to certain profiles and the request reaches another, as a sandbox application always is to its test profiles (`profile_not_allowed`), it lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9763,12 +9866,6 @@ export interface operations {
             /** @description The application has no endpoint with this id (`unknown_webhook`) */
             404: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9786,12 +9883,6 @@ export interface operations {
             /** @description Adding the profiles would pass the application's cap on subscribed profiles (`subscription_limit_reached`). Nothing was added */
             409: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9809,12 +9900,6 @@ export interface operations {
             /** @description The body is larger than the operation accepts (`payload_too_large`) */
             413: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9823,7 +9908,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -9834,12 +9919,6 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9857,12 +9936,6 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9883,12 +9956,6 @@ export interface operations {
              */
             503: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9927,12 +9994,6 @@ export interface operations {
             /** @description How many profiles were removed */
             200: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9947,12 +10008,6 @@ export interface operations {
              */
             400: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9964,12 +10019,6 @@ export interface operations {
             /** @description The request carries no credential the API accepts (`unauthorized`) */
             401: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -9987,12 +10036,6 @@ export interface operations {
             /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -10010,12 +10053,6 @@ export interface operations {
             /** @description The application has no endpoint with this id (`unknown_webhook`) */
             404: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -10033,12 +10070,6 @@ export interface operations {
             /** @description The body is larger than the operation accepts (`payload_too_large`) */
             413: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -10047,7 +10078,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying: `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            /** @description The caller exceeded its request rate (`rate_limited`) and should wait before retrying. The headers are sent only to a caller whose quota is disclosed, such as an API key */
             429: {
                 headers: {
                     /** @description Requests the quota allows in a full bucket */
@@ -10058,12 +10089,6 @@ export interface operations {
                     "RateLimit-Reset"?: number;
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -10081,12 +10106,6 @@ export interface operations {
             /** @description An unexpected error on the server (`internal`) */
             500: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;
@@ -10107,12 +10126,6 @@ export interface operations {
              */
             503: {
                 headers: {
-                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
-                    "x-quota-limit"?: number;
-                    /** @description Requests left in that window */
-                    "x-quota-remaining"?: number;
-                    /** @description When that window resets, in Unix seconds */
-                    "x-quota-reset"?: number;
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
                     "x-request-id"?: components["schemas"]["RequestId"];
                     [name: string]: unknown;

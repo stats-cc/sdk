@@ -17,24 +17,24 @@ pagination and webhook verification.
 import { StatsCC } from "@stats-cc/sdk";
 
 const statscc = new StatsCC("scc_...");
-const profile = await statscc.profiles.getByUsername("pc", "Beaulo");
+const profile = await statscc.profiles.getByUsername("pc", "Nordwind");
 ```
 
 ```python
 from statscc import StatsCC
 
 client = StatsCC("scc_...")
-profile = client.profiles.get_by_username("pc", "Beaulo")
+profile = client.profiles.get_by_username("pc", "Nordwind")
 ```
 
 ```rust
 let statscc = statscc::StatsCC::new("scc_...")?;
-let profile = statscc.profiles().get_by_username("pc", "Beaulo").await?;
+let profile = statscc.profiles().get_by_username("pc", "Nordwind").await?;
 ```
 
 ```sh
 stats login
-stats profiles get Beaulo --platform pc
+stats profiles get Nordwind --platform pc
 ```
 
 Get an API key from the [developer dashboard](https://developers.stats.cc). A secret key and a publishable key both go

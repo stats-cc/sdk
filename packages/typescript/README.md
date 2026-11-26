@@ -18,7 +18,7 @@ import { StatsCC } from "@stats-cc/sdk";
 
 const statscc = new StatsCC("scc_...");
 
-const profile = await statscc.profiles.getByUsername("pc", "Beaulo");
+const profile = await statscc.profiles.getByUsername("pc", "Nordwind");
 console.log(profile.username, profile.level);
 
 const matches = await statscc.profiles.listMatches(profile.id, { playlist: "ranked", limit: 5 });
@@ -48,8 +48,8 @@ The API key is the first argument, a secret key or a publishable one (`scc_pub_.
 the object after it. Leave the key out and the client reads `STATSCC_API_KEY`, so `new StatsCC()` and
 `new StatsCC(undefined, { timeout: 10_000 })` both take it from the environment.
 
-Config, leaderboards, distributions, bans, items and webhook verification work without an API key. Pass `null` as the
-key to send none even when `STATSCC_API_KEY` is set.
+Every route needs an API key. Webhook verification needs none, so pass `null` as the key for a client used only to
+verify webhooks, and it sends none even when `STATSCC_API_KEY` is set.
 
 ## Resources
 
@@ -58,8 +58,8 @@ then [request options](#per-request-options).
 
 | Method                                                 | Route                                         | Scope                 |
 | ------------------------------------------------------ | --------------------------------------------- | --------------------- |
-| `config.get({ locale })`                               | `GET /v2/config`                              |                       |
-| `config.objects({ locale })`                           | `GET /v2/config/objects`                      |                       |
+| `config.get({ locale })`                               | `GET /v2/config`                              | any                   |
+| `config.objects({ locale })`                           | `GET /v2/config/objects`                      | any                   |
 | `profiles.get(id, query?)`                             | `GET /v2/profiles/{profile_id}`               | `profiles`            |
 | `profiles.getByUsername(platform, username, query?)`   | `GET /v2/profiles/{platform_slug}/{username}` | `profiles`            |
 | `profiles.getByVanity(name, query?)`                   | `GET /v2/profiles/vanity/{name}`              | `profiles`            |
@@ -94,9 +94,9 @@ then [request options](#per-request-options).
 An array parameter, such as `tags`, is sent once per item, so `{ tags: ["Y8S3,Y8S4", "rarity_legendary"] }` asks for
 legendary items from either season.
 
-Config needs no key and never counts. `config.objects` is rate limited, and a key it may not take, such as a revoked
-application's or one used outside its allowed addresses, throws a `PermissionDeniedError`. Leaderboards, distributions, bans and items are open without a key, and a request
-that sends one needs the listed scope and counts against the quota. Webhook subscriptions need a secret key.
+A request without a key throws an `AuthenticationError`, and a key without the listed scope a `MissingScopeError`.
+Config takes a key with any scopes and never counts against the quota, and `config.get` is not rate limited. Webhook
+subscriptions need a secret key and never count against the quota.
 
 ## Per-request options
 
