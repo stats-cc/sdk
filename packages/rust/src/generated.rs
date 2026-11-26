@@ -2641,7 +2641,7 @@ pub struct WeaponEntity {
 ///One of the application's webhook endpoints
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct WebhookEntity {
-    ///The event types the endpoint receives, `match.completed` or `profile.updated`
+    ///The event types the endpoint receives, `match.ended` or `profile.updated`
     pub events: ::std::vec::Vec<::std::string::String>,
     ///The endpoint's id, which the profile routes take
     pub id: WebhookId,
