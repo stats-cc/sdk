@@ -46,7 +46,7 @@ impl<'a> Profiles<'a> {
 	///
 	/// ```no_run
 	/// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
-	/// let profile = statscc.profiles().get_by_username("pc", "Beaulo").await?;
+	/// let profile = statscc.profiles().get_by_username("pc", "Nordwind").await?;
 	/// # Ok(())
 	/// # }
 	/// ```
@@ -70,7 +70,7 @@ impl<'a> Profiles<'a> {
 	/// use statscc::types::SearchProfilesQuery;
 	///
 	/// let query = SearchProfilesQuery {
-	///     username: "beaulo".into(),
+	///     username: "nordwind".into(),
 	///     platform: "pc".into(),
 	///     include_aliases: None,
 	///     force: None,

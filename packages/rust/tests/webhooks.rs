@@ -52,7 +52,7 @@ fn profile_event() -> Value {
 		"created_at": "2026-11-12T20:14:03Z",
 		"data": {
 			"profile_id": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
-			"username": "Beaulo",
+			"username": "Nordwind",
 			"platform": "pc",
 			"level": 312,
 			"ranks": [{ "playlist": "ranked", "rank": "champion", "rank_points": 5120 }],
@@ -122,7 +122,7 @@ fn returns_a_typed_profile_updated_event() {
 	let body = serde_json::to_vec(&profile_event()).unwrap();
 	let event = Webhook::new(&secret).unwrap().verify_at(&body, &headers(&[&secret], &body), now()).unwrap();
 	let WebhookEventData::ProfileUpdated(data) = &event.data else { panic!("{event:?}") };
-	assert_eq!(data.username, "Beaulo");
+	assert_eq!(data.username, "Nordwind");
 	assert_eq!(data.ranks[0].rank_points, 5120);
 	assert_eq!(serde_json::to_value(&event).unwrap(), profile_event());
 }

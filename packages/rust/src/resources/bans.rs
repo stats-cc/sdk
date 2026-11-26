@@ -2,7 +2,7 @@ use crate::StatsCC;
 use crate::request::{Request, Spec};
 use crate::types::{BanTimelineEntity, GetBanTimelineQuery};
 
-/// Bans. Open without a key; a request with a key needs the `bans` scope.
+/// Bans. Needs a key with the `bans` scope.
 #[derive(Clone, Copy, Debug)]
 pub struct Bans<'a> {
 	client: &'a StatsCC,

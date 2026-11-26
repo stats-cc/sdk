@@ -560,7 +560,7 @@ pub struct EntitlementEntity {
 as a subscription or overlay use*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub granted_at: ::std::option::Option<::std::string::String>,
-    /**`premium` alone: how long the account has subscribed, counted across every subscription
+    /**How long the account has subscribed, on `premium` alone, counted across every subscription
 it has held, as `1m`, `3m`, `6m`, `1y` or `2y`. Each is reached at that length and held
 until the next, and `2y` from then on. Absent under a month and on every other entitlement*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -631,11 +631,11 @@ when none is set or the profile does not hold `customization`*/
     pub bans: ::std::vec::Vec<BanEntity>,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub bio: ::std::option::Option<ProfileBioEntity>,
-    /**What the profile holds: its own grants, its owner's account grants, and what the owner's
-subscription, the premium seat and overlay use derive. Every feature in a fixed order, then
-every badge it holds but those its owner hid. A profile holding `premium` orders them as its
-owner chose, with any badge the owner's order does not name after it, and any other by when
-each was granted, the undated last*/
+    /**What the profile holds. That is its own grants, its owner's account grants, and what the
+owner's subscription, the premium seat and overlay use derive. Every feature in a fixed
+order, then every badge it holds but those its owner hid. A profile holding `premium` orders
+them as its owner chose, with any badge the owner's order does not name after it, and any
+other by when each was granted, the undated last*/
     pub entitlements: ::std::vec::Vec<EntitlementEntity>,
     ///Bans third-party providers report against the profile
     pub external_bans: ::std::vec::Vec<ExternalBanEntity>,
@@ -1457,8 +1457,8 @@ the round held no clutch for them*/
     ///Mutual deaths in which the two kills came back to back in the kill feed
     pub trades: i32,
 }
-/**Minimal match view: id, participant profile ids, and the operator each profile played per
-round*/
+/**A minimal view of a match, with its id, the participating profile ids and the operator each
+profile played per round*/
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct MinimalMatchEntity {
     ///Ubisoft match id
@@ -1923,8 +1923,9 @@ pub struct ProfileSummaryEntity {
     ///Matches won, lost, abandoned or drawn
     pub matches: i32,
     /**Rank points gained (positive) or lost (negative) across the sessions that started in the
-window on the board of the filtered playlist: Legend Division under its playlist, ranked
-under the ranked playlist or none, and 0 under a playlist that moves no rank points*/
+window on the board of the filtered playlist. That board is Legend Division under its
+playlist, ranked under the ranked playlist or none, and 0 under a playlist that moves no
+rank points*/
     pub rank_points_delta: i32,
     /**The run of wins (positive) or losses and abandons (negative) the window ends on, so 3 is
 three wins in a row. Drawn and canceled matches neither extend nor break it*/
@@ -2136,9 +2137,9 @@ Defaults to `name`*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub sort: ::std::option::Option<SearchItemsQuerySort>,
     /**Comma separated Ubisoft tags, such as operator, weapon, season or rarity tags. An item
-matches when it has any tag of the list. Repeat `tags` to narrow further: an item must then
-match every list, so `tags=Y8S3,Y8S4&tags=rarity_legendary` reads as legendary items from
-either season*/
+matches when it has any tag of the list. Repeat `tags` to narrow further, and an item must
+then match every list, so `tags=Y8S3,Y8S4&tags=rarity_legendary` reads as legendary items
+from either season*/
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub tags: ::std::vec::Vec<::std::string::String>,
     /**Comma separated Ubisoft item types, any of which matches, such as `WeaponSkin`,

@@ -263,10 +263,10 @@ mod tests {
 
 	#[test]
 	fn parses_a_profile_lookup_by_username() {
-		let cli = parse(&["profiles", "get", "Beaulo", "--platform", "pc", "--json"]).unwrap();
+		let cli = parse(&["profiles", "get", "Nordwind", "--platform", "pc", "--json"]).unwrap();
 		assert!(cli.global.json);
 		let Command::Profiles(Profiles::Get(get)) = cli.command else { panic!() };
-		assert_eq!((get.profile.as_str(), get.platform.as_deref(), get.vanity), ("Beaulo", Some("pc"), false));
+		assert_eq!((get.profile.as_str(), get.platform.as_deref(), get.vanity), ("Nordwind", Some("pc"), false));
 	}
 
 	#[test]

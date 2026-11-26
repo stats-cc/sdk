@@ -13,7 +13,7 @@ const WEBHOOK: &str = "wh_01jcq7w8zk5m3n4p6r8t0v2x4z";
 
 fn profile() -> Value {
 	json!({
-		"id": PROFILE, "user_id": PROFILE, "username": "Beaulo", "platform": "pc", "level": 312, "hs": 61.5,
+		"id": PROFILE, "user_id": PROFILE, "username": "Nordwind", "platform": "pc", "level": 312, "hs": 61.5,
 		"bans": [], "external_bans": [], "entitlements": [], "fetched_at": "2026-11-12T20:00:00Z",
 		"legend_season_records": {}, "platform_profiles": [], "season_datacenter_records": {}, "season_mode_records": {},
 		"ranked_season_records": {
@@ -44,16 +44,16 @@ async fn run(mut command: Command) -> assert_cmd::assert::Assert {
 async fn gets_a_profile_by_username_with_the_key_from_the_environment() {
 	let server = MockServer::start().await;
 	Mock::given(method("GET"))
-		.and(path("/v2/profiles/pc/Beaulo"))
+		.and(path("/v2/profiles/pc/Nordwind"))
 		.and(header("x-api-key", "scc_test"))
 		.respond_with(ResponseTemplate::new(200).set_body_json(profile()))
 		.mount(&server)
 		.await;
 
 	let mut command = stats(&server);
-	command.args(["profiles", "get", "Beaulo", "--platform", "pc"]);
+	command.args(["profiles", "get", "Nordwind", "--platform", "pc"]);
 	run(command).await.success().stdout(format!(
-		"Beaulo (pc)\n  id         {PROFILE}\n  level      312\n  headshots  61.5%\n\n\
+		"Nordwind (pc)\n  id         {PROFILE}\n  level      312\n  headshots  61.5%\n\n\
 			 Ranked, y10s4\n  rank  champion (5120 RP)\n  peak  champion (5300 RP)\n"
 	));
 }
@@ -70,7 +70,7 @@ async fn prints_the_api_json_with_json() {
 	command.args(["profiles", "get", PROFILE, "--json"]);
 	let output = run(command).await.success().get_output().stdout.clone();
 	let printed: Value = serde_json::from_slice(&output).unwrap();
-	assert_eq!(printed["username"], "Beaulo");
+	assert_eq!(printed["username"], "Nordwind");
 	assert_eq!(printed["ranked_season_records"]["y10s4"]["rank_points"], 5120);
 }
 

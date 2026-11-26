@@ -101,7 +101,7 @@ mod tests {
 
 	const SECRET: &str = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
 	const ID: &str = "evt_01jcq7w8zk5m3n4p6r8t0v2x4z";
-	const BODY: &str = r#"{"id":"evt_01jcq7w8zk5m3n4p6r8t0v2x4z","type":"profile.updated","created_at":"2026-11-12T20:14:03Z","data":{"profile_id":"p1","username":"Beaulo","platform":"pc","level":312,"ranks":[],"updated_at":"2026-11-12T20:14:00Z"}}"#;
+	const BODY: &str = r#"{"id":"evt_01jcq7w8zk5m3n4p6r8t0v2x4z","type":"profile.updated","created_at":"2026-11-12T20:14:03Z","data":{"profile_id":"p1","username":"Nordwind","platform":"pc","level":312,"ranks":[],"updated_at":"2026-11-12T20:14:00Z"}}"#;
 
 	fn signature(timestamp: u64, body: &str) -> String {
 		let key = STANDARD.decode(SECRET.trim_start_matches("whsec_")).unwrap();
@@ -169,7 +169,7 @@ mod tests {
 		assert_eq!(response.status(), 204);
 		let printed = out.text();
 		assert!(printed.contains(&format!("profile.updated  {ID}")), "{printed}");
-		assert!(printed.contains("Beaulo (pc, p1)"), "{printed}");
+		assert!(printed.contains("Nordwind (pc, p1)"), "{printed}");
 		assert_eq!(err.text(), "");
 	}
 
@@ -179,7 +179,7 @@ mod tests {
 		let timestamp = now();
 		post(&url, &signature(timestamp, BODY), timestamp, BODY).await;
 		let printed: serde_json::Value = serde_json::from_str(&out.text()).unwrap();
-		assert_eq!(printed["data"]["username"], "Beaulo");
+		assert_eq!(printed["data"]["username"], "Nordwind");
 	}
 
 	#[tokio::test]

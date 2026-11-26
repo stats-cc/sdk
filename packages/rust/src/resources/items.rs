@@ -3,7 +3,7 @@ use crate::pagination::PageRequest;
 use crate::request::{Request, Spec};
 use crate::types::{ItemEntity, ItemsEntity, SearchItemsQuery};
 
-/// Marketplace items. Open without a key; a request with a key needs the `items` scope.
+/// Marketplace items. Need a key with the `items` scope.
 #[derive(Clone, Copy, Debug)]
 pub struct Items<'a> {
 	client: &'a StatsCC,

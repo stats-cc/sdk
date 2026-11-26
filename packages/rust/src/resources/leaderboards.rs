@@ -6,7 +6,7 @@ use crate::types::{
 	GetStandardLeaderboardQuery, LeaderboardEntity,
 };
 
-/// Leaderboards. Open without a key; a request with a key needs the `leaderboards` scope.
+/// Leaderboards. Need a key with the `leaderboards` scope.
 ///
 /// Each method answers one page. Stream [`items`](PageRequest::items) to walk every entry across pages.
 #[derive(Clone, Copy, Debug)]

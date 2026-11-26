@@ -402,7 +402,7 @@ mod tests {
 			"type": "profile.updated",
 			"created_at": "2026-11-12T20:14:03Z",
 			"data": {
-				"profile_id": "p1", "username": "Beaulo", "platform": "pc", "level": 312,
+				"profile_id": "p1", "username": "Nordwind", "platform": "pc", "level": 312,
 				"ranks": [{ "playlist": "ranked", "rank": "champion", "rank_points": 5120 }],
 				"updated_at": "2026-11-12T20:14:00Z",
 			},
@@ -410,7 +410,7 @@ mod tests {
 		assert_eq!(
 			webhook_event(&event),
 			"2026-11-12T20:14:03Z  profile.updated  evt_01jcq7w8zk5m3n4p6r8t0v2x4z\n\
-			 \x20 profile  Beaulo (pc, p1)\n\
+			 \x20 profile  Nordwind (pc, p1)\n\
 			 \x20 level    312\n\
 			 \x20 updated  2026-11-12T20:14:00Z\n\
 			 \x20 ranked: champion (5120 RP)\n"

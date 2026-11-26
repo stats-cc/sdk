@@ -9,7 +9,7 @@
 //!
 //! let statscc = StatsCC::new("scc_...")?;
 //!
-//! let profile = statscc.profiles().get_by_username("pc", "Beaulo").await?;
+//! let profile = statscc.profiles().get_by_username("pc", "Nordwind").await?;
 //! println!("{} is level {}", profile.username, profile.level);
 //! # Ok(())
 //! # }

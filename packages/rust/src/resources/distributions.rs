@@ -2,7 +2,7 @@ use crate::StatsCC;
 use crate::request::{Request, Spec};
 use crate::types::{GetRankDistributionQuery, RankDistributionEntity};
 
-/// Rank distributions. Open without a key; a request with a key needs the `leaderboards` scope.
+/// Rank distributions. Need a key with the `leaderboards` scope.
 #[derive(Clone, Copy, Debug)]
 pub struct Distributions<'a> {
 	client: &'a StatsCC,

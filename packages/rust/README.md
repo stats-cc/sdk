@@ -22,7 +22,7 @@ use statscc::types::GetProfileMatchesQuery;
 async fn main() -> statscc::Result<()> {
 	let statscc = StatsCC::new("scc_...")?;
 
-	let profile = statscc.profiles().get_by_username("pc", "Beaulo").await?;
+	let profile = statscc.profiles().get_by_username("pc", "Nordwind").await?;
 	println!("{} is level {}", profile.username, profile.level);
 
 	let query = GetProfileMatchesQuery { playlist: Some("ranked".into()), limit: Some(5), ..Default::default() };
@@ -56,8 +56,8 @@ let statscc = statscc::StatsCC::builder()
 option at its default. `StatsCC::from_env()` reads the key from `STATSCC_API_KEY` instead, and `StatsCC::builder()`
 sets any option, the key included, with the key read from `STATSCC_API_KEY` when `.api_key(...)` is not called.
 
-Config, leaderboards, distributions, bans, items and webhook verification work without an API key. Call
-`.no_api_key()` to send none even when `STATSCC_API_KEY` is set. `.http_client(reqwest::Client)` shares a connection
+Every route needs an API key. Webhook verification needs none, so call `.no_api_key()` for a client used only to
+verify webhooks, and it sends none even when `STATSCC_API_KEY` is set. `.http_client(reqwest::Client)` shares a connection
 pool or sets a proxy. A `StatsCC` is cheap to clone, and clones share one connection pool.
 
 ## Resources
@@ -104,9 +104,11 @@ next argument, and an optional one goes through `.params(...)`. Query structs ar
 A `Vec` query field, such as `SearchItemsQuery::tags`, is sent once per item, so
 `tags: vec!["Y8S3,Y8S4".into(), "rarity_legendary".into()]` asks for legendary items from either season.
 
-Config needs no key and never counts. `config().objects()` is rate limited, and a key it may not take, such as a
-revoked application's or one used outside its allowed addresses, returns `Error::PermissionDenied`. Leaderboards, distributions, bans and items are open without a key, and a request
-that sends one needs the listed scope and counts against the quota. Webhook subscriptions need a secret key.
+A request without a key returns `Error::Authentication`, and a key without the listed scope `Error::MissingScope`.
+Config takes a key with any scopes and never counts against the quota, and `config().get()` is not rate limited.
+`config().objects()` is, and a key it may not take, such as a revoked application's or one used outside its allowed
+addresses, returns `Error::PermissionDenied`. Webhook subscriptions need a secret key and never count against the
+quota.
 
 ## Per-request options
 

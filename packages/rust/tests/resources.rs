@@ -79,22 +79,22 @@ fn document_cases() -> Vec<Case> {
 		case(
 			"get_profile_by_vanity",
 			"GET",
-			"/v2/profiles/vanity/beaulo",
-			call!(|c| c.profiles().get_by_vanity("beaulo")),
+			"/v2/profiles/vanity/nordwind",
+			call!(|c| c.profiles().get_by_vanity("nordwind")),
 		),
 		case(
 			"search_profiles",
 			"GET",
 			"/v2/profiles/search",
 			call!(|c| c.profiles().search(SearchProfilesQuery {
-				username: "beaulo".into(),
+				username: "nordwind".into(),
 				platform: "pc".into(),
 				include_aliases: None,
 				force: None,
 				limit: Some(5),
 			})),
 		)
-		.query(&[("username", "beaulo"), ("platform", "pc"), ("limit", "5")]),
+		.query(&[("username", "nordwind"), ("platform", "pc"), ("limit", "5")]),
 		case(
 			"batch_profiles",
 			"POST",

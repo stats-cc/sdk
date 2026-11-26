@@ -2,8 +2,8 @@ use crate::StatsCC;
 use crate::request::{ConfigParams, Request, Spec};
 use crate::types::{ConfigEntity, ConfigObjectsEntity};
 
-/// Game concepts every other response refers to by slug: seasons, ranks, operators, maps, modes, platforms. Needs no
-/// key and never counts against the quota.
+/// Game concepts every other response refers to by slug: seasons, ranks, operators, maps, modes, platforms. Takes a
+/// key with any scopes and never counts against the quota.
 #[derive(Clone, Copy, Debug)]
 pub struct Config<'a> {
 	client: &'a StatsCC,
@@ -28,7 +28,7 @@ impl<'a> Config<'a> {
 		Request::new(self.client, Ok(Spec::get(["v2", "config"])))
 	}
 
-	/// `GET /v2/config/objects`: every weapon and gadget, keyed by game id. Needs no key and is rate limited; a key it
+	/// `GET /v2/config/objects`: every weapon and gadget, keyed by game id. Rate limited; a key it
 	/// may not take, such as a revoked application's, returns [`Error::PermissionDenied`](crate::Error::PermissionDenied).
 	pub fn objects(&self) -> Request<ConfigObjectsEntity, ConfigParams> {
 		Request::new(self.client, Ok(Spec::get(["v2", "config", "objects"])))

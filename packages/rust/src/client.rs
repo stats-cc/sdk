@@ -183,8 +183,8 @@ pub struct ClientBuilder {
 }
 
 impl ClientBuilder {
-	/// The application's API key, secret or publishable. Defaults to `STATSCC_API_KEY`. Config, leaderboards,
-	/// distributions, bans, items and webhook verification work without one.
+	/// The application's API key, secret or publishable. Defaults to `STATSCC_API_KEY`. Every route needs one;
+	/// only webhook verification works without it.
 	pub fn api_key(mut self, api_key: impl Into<String>) -> Self {
 		self.api_key = Some(Some(api_key.into()));
 		self
