@@ -43,11 +43,14 @@ Each SDK reads like its language, and agrees with the others on everything below
 finds the same names and the same behavior. TypeScript names are given; Python and Rust use their own casing
 (`get_by_username`, `request_update`).
 
-**Client.** One client, `StatsCC` (Python adds `AsyncStatsCC`). Options and defaults:
+**Client.** One client, `StatsCC` (Python adds `AsyncStatsCC`). The API key, secret or publishable, is the first
+argument and the other options follow it, as in `new StatsCC("scc_...", { timeout })` in TypeScript,
+`StatsCC("scc_...", timeout=...)` in Python, and in Rust `StatsCC::new("scc_...")` or `StatsCC::builder()` for the
+other options. Without a key each reads `STATSCC_API_KEY` (Rust through `StatsCC::from_env()`). Defaults:
 
 | Option          | Default                                                 |
 | --------------- | ------------------------------------------------------- |
-| `apiKey`        | `STATSCC_API_KEY`, or none: the open routes need no key |
+| API key         | `STATSCC_API_KEY`, or none: the open routes need no key |
 | `baseURL`       | `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`   |
 | `timeout`       | 30 s per attempt, a timed-out attempt being retried     |
 | `maxRetries`    | 2                                                       |
@@ -142,10 +145,10 @@ API sent rather than refusing the response.
 - the HMAC-SHA256 key is the base64 after `whsec_`, the signed content is `{id}.{timestamp}.{body}` over the raw bytes
 - the header holds space-separated `v1,<base64>` signatures, one per valid secret during a roll; accept a request when
   any `v1` signature matches any secret, compared in constant time, and ignore other versions
-- events are `match.completed` and `profile.updated`, discriminated on `type`. An event of another type is returned
+- events are `match.ended` and `profile.updated`, discriminated on `type`. An event of another type is returned
   rather than refused: Rust's `WebhookEventData::Unknown`, Python's `UnknownWebhookEvent`, and in TypeScript the body
   as received, so a handler keeps a default branch
-- `match.completed` carries `scores`, each team's score indexed by a profile's `team`. `rank_points_change` is left
+- `match.ended` carries `scores`, each team's score indexed by a profile's `team`. `rank_points_change` is left
   out outside ranked, and `profile.updated` leaves out `level` while the game has reported none
 
 **READMEs.** Each package README has the same sections in the same order: Install, Quickstart, Configuration,

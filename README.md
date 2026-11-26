@@ -4,34 +4,31 @@ Official SDKs and CLI for the [stats.cc](https://stats.cc) Rainbow Six Siege API
 OpenAPI document under a hand-written client, so they cover the same operations with the same names, errors, retries,
 pagination and webhook verification.
 
-| Package                           | Install, once published     | Status         |
-| --------------------------------- | --------------------------- | -------------- |
-| [TypeScript](packages/typescript) | `npm install @stats-cc/sdk` | in development |
-| [Python](packages/python)         | `pip install statscc`       | in development |
-| [Rust](packages/rust)             | `cargo add statscc`         | in development |
-| [The `stats` CLI](cli)            | not decided yet             | in development |
-
-Nothing is published yet, so none of these install lines work today. Until they do, each package's README says how to
-build it from a checkout.
+| Package                           | Install                     |
+| --------------------------------- | --------------------------- |
+| [TypeScript](packages/typescript) | `npm install @stats-cc/sdk` |
+| [Python](packages/python)         | `pip install statscc`       |
+| [Rust](packages/rust)             | `cargo add statscc`         |
+| [The `stats` CLI](cli)            | `cargo install statscc-cli` |
 
 ## Quickstart
 
 ```ts
 import { StatsCC } from "@stats-cc/sdk";
 
-const statscc = new StatsCC();
+const statscc = new StatsCC("scc_...");
 const profile = await statscc.profiles.getByUsername("pc", "Beaulo");
 ```
 
 ```python
 from statscc import StatsCC
 
-client = StatsCC()
+client = StatsCC("scc_...")
 profile = client.profiles.get_by_username("pc", "Beaulo")
 ```
 
 ```rust
-let statscc = statscc::StatsCC::new()?;
+let statscc = statscc::StatsCC::new("scc_...")?;
 let profile = statscc.profiles().get_by_username("pc", "Beaulo").await?;
 ```
 
@@ -40,8 +37,9 @@ stats login
 stats profiles get Beaulo --platform pc
 ```
 
-Get an API key from the [developer dashboard](https://developers.stats.cc). Every SDK and the CLI read it from
-`STATSCC_API_KEY` when none is passed, and the base URL from `STATSCC_BASE_URL`.
+Get an API key from the [developer dashboard](https://developers.stats.cc). A secret key and a publishable key both go
+in the same place. Every SDK and the CLI read the key from `STATSCC_API_KEY` when none is passed, and the base URL from
+`STATSCC_BASE_URL`.
 
 ## Layout
 
