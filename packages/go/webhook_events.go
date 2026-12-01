@@ -1,8 +1,5 @@
 package statscc
 
-// The OpenAPI document describes the API's routes, not the requests stats.cc sends to a webhook endpoint, so these
-// bodies are written by hand from docs/planning/developer-platform/SPEC.md §10 in stats-cc-backend.
-
 import (
 	"encoding/json"
 	"time"
@@ -17,13 +14,14 @@ type WebhookEventType string
 
 // The event types an endpoint can listen for.
 const (
-	// WebhookEventMatchEnded: a match with at least one subscribed profile in it was processed.
+	// WebhookEventMatchEnded is sent when a match with at least one subscribed profile in it was processed.
 	WebhookEventMatchEnded WebhookEventType = "match.ended"
-	// WebhookEventProfileUpdated: a subscribed profile's stats were updated.
+	// WebhookEventProfileUpdated is sent when a subscribed profile's stats were updated.
 	WebhookEventProfileUpdated WebhookEventType = "profile.updated"
 )
 
-// WebhookEvent is the body of a webhook request. Switch on Data's type:
+// WebhookEvent is the body of a webhook request. The OpenAPI document describes the API's routes and not the requests
+// stats.cc sends, so this type and its data types are written by hand rather than generated. Switch on Data's type:
 //
 //	switch data := event.Data.(type) {
 //	case *statscc.MatchEndedData:
@@ -113,6 +111,7 @@ func (*MatchEndedData) webhookEventData()     {}
 func (*ProfileUpdatedData) webhookEventData() {}
 func (*UnknownEventData) webhookEventData()   {}
 
+// rawWebhookEvent is an event as sent, its data left undecoded until its type is known.
 type rawWebhookEvent struct {
 	ID        WebhookEventID   `json:"id"`
 	Type      WebhookEventType `json:"type"`

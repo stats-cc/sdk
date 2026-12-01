@@ -2,6 +2,7 @@ package statscc_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -137,5 +138,19 @@ func TestPrintsAKindAsTheAPISentIt(t *testing.T) {
 	errors.As(callError(t, apiError(404, "unknown_profile", nil)), &apiErr)
 	if got := fmt.Sprint(apiErr.Kind); got != "unknown_profile" {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestAValidationPathKeepsKeysAndIndexesApart(t *testing.T) {
+	var path []statscc.PathSegment
+	if err := json.Unmarshal([]byte(`["body", "handles", 0, "ctHandle"]`), &path); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(path)
+	if err != nil || string(encoded) != `["body","handles",0,"ctHandle"]` {
+		t.Errorf("round trip %s, %v", encoded, err)
+	}
+	if err := json.Unmarshal([]byte(`[true]`), &path); err == nil {
+		t.Error("a path segment that is neither a key nor an index decoded")
 	}
 }

@@ -9,6 +9,7 @@ import (
 // overrides the client's setting for that call only.
 type Option func(*settings)
 
+// settings are what the options set, for the client and then for each call.
 type settings struct {
 	apiKey        string
 	noAPIKey      bool
@@ -41,13 +42,14 @@ func WithBaseURL(baseURL string) Option {
 }
 
 // WithTimeout sets how long each attempt may take, reading the body included, before it is abandoned and retried.
-// Defaults to 30 seconds. A deadline on the call's context bounds the whole call, retries included.
+// Defaults to 30 seconds, and zero or less sets no limit. A deadline on the call's context bounds the whole call,
+// retries included.
 func WithTimeout(timeout time.Duration) Option {
 	return func(s *settings) { s.timeout = timeout }
 }
 
 // WithMaxRetries sets how many times a 429 rate_limited, a 5xx, a timeout or a connection failure is retried.
-// Defaults to 2.
+// Defaults to 2, and less than zero counts as zero.
 func WithMaxRetries(maxRetries int) Option {
 	return func(s *settings) { s.maxRetries = max(maxRetries, 0) }
 }
@@ -76,7 +78,7 @@ func WithUserAgent(userAgent string) Option {
 }
 
 // WithHTTPClient sets the HTTP client requests are sent with, to share a transport or set a proxy. Defaults to
-// [http.DefaultClient]. Its own Timeout, if any, applies on top of [WithTimeout].
+// [http.DefaultClient], and nil keeps the default. Its own Timeout, if any, applies on top of [WithTimeout].
 func WithHTTPClient(client *http.Client) Option {
 	return func(s *settings) {
 		if client != nil {
@@ -86,11 +88,12 @@ func WithHTTPClient(client *http.Client) Option {
 }
 
 // WithResponse stores the call's status, request id, rate-limit and quota state in meta, whether the call succeeds or
-// returns an [*APIError]. Pass it to a call, not to [NewClient].
+// returns an [*APIError]. It applies to a call only, and [NewClient] ignores it.
 func WithResponse(meta *ResponseMeta) Option {
 	return func(s *settings) { s.responseInto = meta }
 }
 
+// with returns a copy of the settings with opts applied, leaving s untouched.
 func (s settings) with(opts []Option) settings {
 	for _, opt := range opts {
 		opt(&s)

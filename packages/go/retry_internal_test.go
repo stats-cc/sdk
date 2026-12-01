@@ -2,7 +2,6 @@ package statscc
 
 import (
 	"net/http"
-	"net/url"
 	"reflect"
 	"testing"
 	"time"
@@ -84,70 +83,5 @@ func TestFallsBackToBackoffOnAnUnreadableRetryAfter(t *testing.T) {
 	}
 	if got := retryDelay(2, http.Header{}, 0, now); got != time.Second {
 		t.Errorf("got %v", got)
-	}
-}
-
-func TestEncodesQueriesLikeTheOtherSDKs(t *testing.T) {
-	type params struct {
-		Name    *string  `form:"name,omitempty"`
-		Tags    []string `form:"tags,omitempty"`
-		Page    *int32   `form:"page,omitempty"`
-		Flag    bool     `form:"flag"`
-		Missing *int32   `form:"missing,omitempty"`
-		Skipped string   `form:"-"`
-	}
-	name, page := "black ice", int32(2)
-	got, err := encodeQuery(&params{Name: &name, Tags: []string{"Y8S3,Y8S4", "rarity_legendary"}, Page: &page})
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := url.Values{"name": {"black ice"}, "tags": {"Y8S3,Y8S4", "rarity_legendary"}, "page": {"2"}, "flag": {"false"}}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("got %v", got)
-	}
-	if got, err := encodeQuery((*params)(nil)); err != nil || len(got) != 0 {
-		t.Errorf("nil params: %v %v", got, err)
-	}
-}
-
-func TestEncodesPathSegments(t *testing.T) {
-	got, err := buildURL("https://api.stats.cc/siege/", get("v2", "profiles", "pc", "Some Name/1"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got != "https://api.stats.cc/siege/v2/profiles/pc/Some%20Name%2F1" {
-		t.Errorf("got %s", got)
-	}
-}
-
-func TestReadsRateLimitAndQuota(t *testing.T) {
-	meta := newResponseMeta(200, http.Header{
-		"X-Request-Id":        {"req_01jcq7w8zk5m3n4p6r8t0v2x4z"},
-		"Ratelimit-Limit":     {"60"},
-		"Ratelimit-Remaining": {"59"},
-		"Ratelimit-Reset":     {"1"},
-		"X-Quota-Limit":       {"10000"},
-		"X-Quota-Remaining":   {"9000"},
-		"X-Quota-Reset":       {"1800000000"},
-	})
-	if meta.RequestID != "req_01jcq7w8zk5m3n4p6r8t0v2x4z" {
-		t.Errorf("request id %q", meta.RequestID)
-	}
-	if *meta.RateLimit != (RateLimit{Limit: 60, Remaining: 59, Reset: time.Second}) {
-		t.Errorf("rate limit %+v", meta.RateLimit)
-	}
-	if *meta.Quota != (Quota{Limit: 10000, Remaining: 9000, ResetAt: time.Unix(1800000000, 0).UTC()}) {
-		t.Errorf("quota %+v", meta.Quota)
-	}
-}
-
-func TestLeavesStateOutWhenAHeaderIsMissingOrInvalid(t *testing.T) {
-	meta := newResponseMeta(200, http.Header{
-		"Ratelimit-Limit":     {"60"},
-		"Ratelimit-Remaining": {"59"},
-		"X-Quota-Limit":       {"abc"},
-	})
-	if meta.RequestID != "" || meta.RateLimit != nil || meta.Quota != nil {
-		t.Errorf("got %+v", meta)
 	}
 }

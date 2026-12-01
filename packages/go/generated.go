@@ -3,6 +3,8 @@
 package statscc
 
 import (
+	"net/url"
+	"strconv"
 	"time"
 )
 
@@ -3224,3 +3226,320 @@ type RemoveWebhookProfilesJSONRequestBody = WebhookProfilesBody
 
 // AddWebhookProfilesJSONRequestBody defines body for AddWebhookProfiles for application/json ContentType.
 type AddWebhookProfilesJSONRequestBody = WebhookProfilesBody
+
+func (p *GetBanTimelineParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	query.Set("interval", string(p.Interval))
+	return query
+}
+
+func (p *GetRankDistributionParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.Season != nil {
+		query.Set("season", *p.Season)
+	}
+	if p.Platform != nil {
+		query.Set("platform", *p.Platform)
+	}
+	return query
+}
+
+func (p *SearchItemsParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.Name != nil {
+		query.Set("name", *p.Name)
+	}
+	if p.Types != nil {
+		query.Set("types", *p.Types)
+	}
+	for _, item := range p.Tags {
+		query.Add("tags", item)
+	}
+	if p.Sort != nil {
+		query.Set("sort", string(*p.Sort))
+	}
+	if p.Direction != nil {
+		query.Set("direction", string(*p.Direction))
+	}
+	if p.Page != nil {
+		query.Set("page", strconv.FormatInt(int64(*p.Page), 10))
+	}
+	if p.PerPage != nil {
+		query.Set("per_page", strconv.FormatInt(int64(*p.PerPage), 10))
+	}
+	return query
+}
+
+func (p *GetLevelLeaderboardParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	query.Set("platform", p.Platform)
+	if p.Page != nil {
+		query.Set("page", strconv.FormatInt(int64(*p.Page), 10))
+	}
+	if p.PerPage != nil {
+		query.Set("per_page", strconv.FormatInt(int64(*p.PerPage), 10))
+	}
+	return query
+}
+
+func (p *GetModeLeaderboardParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	query.Set("stat", p.Stat)
+	query.Set("platform", p.Platform)
+	if p.Season != nil {
+		query.Set("season", *p.Season)
+	}
+	if p.Page != nil {
+		query.Set("page", strconv.FormatInt(int64(*p.Page), 10))
+	}
+	if p.PerPage != nil {
+		query.Set("per_page", strconv.FormatInt(int64(*p.PerPage), 10))
+	}
+	return query
+}
+
+func (p *GetPlaylistLeaderboardParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	query.Set("stat", p.Stat)
+	query.Set("platform", p.Platform)
+	if p.Region != nil {
+		query.Set("region", *p.Region)
+	}
+	if p.Season != nil {
+		query.Set("season", *p.Season)
+	}
+	if p.Page != nil {
+		query.Set("page", strconv.FormatInt(int64(*p.Page), 10))
+	}
+	if p.PerPage != nil {
+		query.Set("per_page", strconv.FormatInt(int64(*p.PerPage), 10))
+	}
+	return query
+}
+
+func (p *GetRankedLeaderboardParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	query.Set("stat", p.Stat)
+	query.Set("platform", p.Platform)
+	if p.Season != nil {
+		query.Set("season", *p.Season)
+	}
+	if p.Page != nil {
+		query.Set("page", strconv.FormatInt(int64(*p.Page), 10))
+	}
+	if p.PerPage != nil {
+		query.Set("per_page", strconv.FormatInt(int64(*p.PerPage), 10))
+	}
+	return query
+}
+
+func (p *GetStandardLeaderboardParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	query.Set("stat", p.Stat)
+	query.Set("platform", p.Platform)
+	if p.Season != nil {
+		query.Set("season", *p.Season)
+	}
+	if p.Page != nil {
+		query.Set("page", strconv.FormatInt(int64(*p.Page), 10))
+	}
+	if p.PerPage != nil {
+		query.Set("per_page", strconv.FormatInt(int64(*p.PerPage), 10))
+	}
+	return query
+}
+
+func (p *SearchProfilesParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	query.Set("username", p.Username)
+	query.Set("platform", p.Platform)
+	if p.IncludeAliases != nil {
+		query.Set("include_aliases", strconv.FormatBool(*p.IncludeAliases))
+	}
+	if p.Force != nil {
+		query.Set("force", strconv.FormatBool(*p.Force))
+	}
+	if p.Limit != nil {
+		query.Set("limit", strconv.FormatInt(int64(*p.Limit), 10))
+	}
+	return query
+}
+
+func (p *GetProfileByVanityParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.IncrementViews != nil {
+		query.Set("increment_views", strconv.FormatBool(*p.IncrementViews))
+	}
+	return query
+}
+
+func (p *GetProfileByUsernameParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.IncrementViews != nil {
+		query.Set("increment_views", strconv.FormatBool(*p.IncrementViews))
+	}
+	return query
+}
+
+func (p *GetProfileParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.IncrementViews != nil {
+		query.Set("increment_views", strconv.FormatBool(*p.IncrementViews))
+	}
+	return query
+}
+
+func (p *GetProfileDatacentersParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.Season != nil {
+		query.Set("season", *p.Season)
+	}
+	return query
+}
+
+func (p *GetProfileEncountersParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.Season != nil {
+		query.Set("season", *p.Season)
+	}
+	if p.Playlist != nil {
+		query.Set("playlist", *p.Playlist)
+	}
+	if p.Type != nil {
+		query.Set("type", string(*p.Type))
+	}
+	if p.Limit != nil {
+		query.Set("limit", strconv.FormatInt(int64(*p.Limit), 10))
+	}
+	return query
+}
+
+func (p *GetProfileMapsParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.Season != nil {
+		query.Set("season", *p.Season)
+	}
+	if p.Playlist != nil {
+		query.Set("playlist", *p.Playlist)
+	}
+	return query
+}
+
+func (p *GetProfileMatchesParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.Season != nil {
+		query.Set("season", *p.Season)
+	}
+	if p.Playlist != nil {
+		query.Set("playlist", *p.Playlist)
+	}
+	if p.Map != nil {
+		query.Set("map", *p.Map)
+	}
+	if p.Datacenter != nil {
+		query.Set("datacenter", *p.Datacenter)
+	}
+	if p.Before != nil {
+		query.Set("before", *p.Before)
+	}
+	if p.After != nil {
+		query.Set("after", *p.After)
+	}
+	if p.Limit != nil {
+		query.Set("limit", strconv.FormatInt(int64(*p.Limit), 10))
+	}
+	return query
+}
+
+func (p *GetProfileOperatorsParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.Season != nil {
+		query.Set("season", *p.Season)
+	}
+	if p.Playlist != nil {
+		query.Set("playlist", *p.Playlist)
+	}
+	if p.Map != nil {
+		query.Set("map", *p.Map)
+	}
+	return query
+}
+
+func (p *GetProfileSummaryParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.Playlist != nil {
+		query.Set("playlist", *p.Playlist)
+	}
+	if p.StartDate != nil {
+		query.Set("start_date", (*p.StartDate).Format(time.RFC3339))
+	}
+	if p.EndDate != nil {
+		query.Set("end_date", (*p.EndDate).Format(time.RFC3339))
+	}
+	return query
+}
+
+func (p *ListWebhookProfilesParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.Cursor != nil {
+		query.Set("cursor", *p.Cursor)
+	}
+	return query
+}

@@ -69,9 +69,9 @@ func NewClient(apiKey string, opts ...Option) *Client {
 	if s.baseURL == "" {
 		s.baseURL = DefaultBaseURL
 	}
-	for _, opt := range opts {
-		opt(&s)
-	}
+	s = s.with(opts)
+	// WithResponse applies to one call: a meta shared by every call would be written by all of them at once
+	s.responseInto = nil
 	c := &Client{settings: s}
 	c.Config = &ConfigService{client: c}
 	c.Profiles = &ProfilesService{client: c}
@@ -102,12 +102,14 @@ func (c *Client) BaseURL() string {
 	return strings.TrimRight(c.settings.baseURL, "/")
 }
 
+// recordResponse keeps meta as the latest response, for [Client.LastResponse].
 func (c *Client) recordResponse(meta *ResponseMeta) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.lastResponse = meta
 }
 
+// readEnv reads an environment variable, trimmed of the whitespace a shell or an env file may leave.
 func readEnv(name string) string {
 	return strings.TrimSpace(os.Getenv(name))
 }

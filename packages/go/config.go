@@ -21,11 +21,7 @@ type ConfigParams struct {
 // Get calls GET /v2/config: every slug other responses use, with display strings. It is never rate limited or
 // counted. params may be nil.
 func (s *ConfigService) Get(ctx context.Context, params *ConfigParams, opts ...Option) (*ConfigEntity, error) {
-	var out ConfigEntity
-	if err := s.client.do(ctx, params.apply(get("v2", "config")), &out, opts); err != nil {
-		return nil, err
-	}
-	return &out, nil
+	return call[*ConfigEntity](ctx, s.client, params.apply(get("v2", "config")), opts)
 }
 
 // Objects calls GET /v2/config/objects: every weapon and gadget, keyed by game id. It is rate limited, and a key it
@@ -35,13 +31,10 @@ func (s *ConfigService) Objects(
 	params *ConfigParams,
 	opts ...Option,
 ) (*ConfigObjectsEntity, error) {
-	var out ConfigObjectsEntity
-	if err := s.client.do(ctx, params.apply(get("v2", "config", "objects")), &out, opts); err != nil {
-		return nil, err
-	}
-	return &out, nil
+	return call[*ConfigObjectsEntity](ctx, s.client, params.apply(get("v2", "config", "objects")), opts)
 }
 
+// apply sends the locale as x-locale, which the document lists as a header parameter.
 func (p *ConfigParams) apply(req request) request {
 	if p != nil && p.Locale != "" {
 		req.header = http.Header{"X-Locale": {p.Locale}}

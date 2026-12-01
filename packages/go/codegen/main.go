@@ -3,6 +3,7 @@
 // The document is OpenAPI 3.1, and oapi-codegen reads 3.0, so it is first rewritten into the 3.0 form that means the
 // same thing: a `["T", "null"]` type becomes `T` with `nullable`, a `oneOf` of a schema and `null` becomes the schema,
 // and keywords that only constrain values are dropped. A few schemas map to types written by hand in the package.
+// Each <Operation>Params struct gets a query method that encodes it, so the package sends a query without reflection.
 //
 //	go run .            write ../generated.go
 //	go run . --check    exit 1 when the committed file is stale
@@ -117,7 +118,7 @@ func generate(text []byte) ([]byte, error) {
 		}
 		body = strings.Replace(body, alias, "type "+name+" string", 1)
 	}
-	return []byte(header + "package statscc\n" + body), nil
+	return addQueryMethods([]byte(header + "package statscc\n" + body))
 }
 
 // normalize rewrites the 3.1 document into the 3.0 form oapi-codegen reads.

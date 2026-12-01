@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"time"
 
@@ -225,7 +226,7 @@ func ExampleCollect() {
 		_, _ = w.Write([]byte(`{"items":[{"name":"Black Ice"},{"name":"Glacier"}],` +
 			`"pagination":{"page":1,"per_page":2,"total_items":2,"total_pages":1}}`))
 	})
-	server := httptestServer(api)
+	server := httptest.NewServer(api)
 
 	client := statscc.NewClient("scc_...", statscc.WithBaseURL(server.URL))
 	items, err := statscc.Collect(client.Items.SearchAll(context.Background(), nil), 10)

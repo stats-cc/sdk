@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math/rand/v2"
 	"net/http"
 	"net/url"
@@ -14,7 +15,7 @@ import (
 	"time"
 )
 
-// request is one API call: method, path segments, query, extra headers and a JSON body.
+// request is one API call before it is sent.
 type request struct {
 	method string
 	path   []string
@@ -23,18 +24,55 @@ type request struct {
 	body   any
 }
 
-func get(path ...string) request {
-	return request{method: http.MethodGet, path: path}
+// queryParams is a generated <Operation>Params struct, which encodes itself. A nil pointer to one encodes nothing.
+type queryParams interface {
+	query() url.Values
 }
 
-// withParams sets the query from a generated params struct.
-func (r request) withParams(params any) (request, error) {
-	query, err := encodeQuery(params)
-	if err != nil {
-		return r, err
+// reply is a response read in full.
+type reply struct {
+	status int
+	header http.Header
+	body   []byte
+}
+
+func newRequest(method string, path ...string) request {
+	return request{method: method, path: path}
+}
+
+func get(path ...string) request {
+	return newRequest(http.MethodGet, path...)
+}
+
+func (r request) withParams(params queryParams) request {
+	r.query = params.query()
+	return r
+}
+
+// withQueryValue returns a copy of the request with one query parameter set, leaving the original's query untouched.
+func (r request) withQueryValue(name, value string) request {
+	query := maps.Clone(r.query)
+	if query == nil {
+		query = url.Values{}
 	}
+	query.Set(name, value)
 	r.query = query
-	return r, nil
+	return r
+}
+
+func (r request) withBody(body any) request {
+	r.body = body
+	return r
+}
+
+// call sends a request and decodes its body into a new T, returning T's zero value with the error.
+func call[T any](ctx context.Context, c *Client, req request, opts []Option) (T, error) {
+	var out T
+	if err := c.do(ctx, req, &out, opts); err != nil {
+		var zero T
+		return zero, err
+	}
+	return out, nil
 }
 
 // do sends a request with retries and decodes a 2xx body into out, which may be nil to discard it.
@@ -55,30 +93,29 @@ func (c *Client) do(ctx context.Context, req request, out any, opts []Option) er
 		}
 	}
 
-	for attempt := 0; ; attempt++ {
-		status, responseHeader, body, err := c.attempt(ctx, s, req.method, endpoint, header, payload)
+	for attempt := 1; ; attempt++ {
+		r, err := c.attempt(ctx, s, req.method, endpoint, header, payload)
 		var delay time.Duration
-		switch {
-		case err != nil:
+		if err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			if attempt >= s.maxRetries {
+			if attempt > s.maxRetries {
 				return err
 			}
-			delay = retryDelay(attempt+1, nil, rand.Float64(), time.Now())
-		default:
-			meta := newResponseMeta(status, responseHeader)
+			delay = retryDelay(attempt, nil, rand.Float64(), time.Now())
+		} else {
+			meta := newResponseMeta(r.status, r.header)
 			c.recordResponse(meta)
 			if s.responseInto != nil {
 				*s.responseInto = *meta
 			}
-			if status >= 200 && status < 300 {
-				return decode(meta, body, out)
+			if r.status >= 200 && r.status < 300 {
+				return decode(meta, r.body, out)
 			}
-			apiErr := newAPIError(meta, body)
-			delay = retryDelay(attempt+1, responseHeader, rand.Float64(), time.Now())
-			if attempt >= s.maxRetries || !isRetryableStatus(status, apiErr.Kind) || delay > s.maxRetryDelay {
+			apiErr := newAPIError(meta, r.body)
+			delay = retryDelay(attempt, r.header, rand.Float64(), time.Now())
+			if attempt > s.maxRetries || !isRetryableStatus(r.status, apiErr.Kind) || delay > s.maxRetryDelay {
 				return apiErr
 			}
 		}
@@ -88,74 +125,14 @@ func (c *Client) do(ctx context.Context, req request, out any, opts []Option) er
 	}
 }
 
-// attempt sends one try under its own timeout and reads the whole body.
-func (c *Client) attempt(
-	ctx context.Context,
-	s settings,
-	method, endpoint string,
-	header http.Header,
-	payload []byte,
-) (int, http.Header, []byte, error) {
-	attemptCtx, cancel := context.WithTimeout(ctx, s.timeout)
-	defer cancel()
-	var body io.Reader
-	if payload != nil {
-		body = bytes.NewReader(payload)
-	}
-	httpReq, err := http.NewRequestWithContext(attemptCtx, method, endpoint, body)
-	if err != nil {
-		return 0, nil, nil, &ConfigError{Message: err.Error()}
-	}
-	httpReq.Header = header.Clone()
-	response, err := s.httpClient.Do(httpReq)
-	if err != nil {
-		return 0, nil, nil, transportError(attemptCtx, s.timeout, err)
-	}
-	defer func() { _ = response.Body.Close() }()
-	data, err := io.ReadAll(response.Body)
-	if err != nil {
-		return 0, nil, nil, transportError(attemptCtx, s.timeout, err)
-	}
-	return response.StatusCode, response.Header, data, nil
-}
-
-func transportError(attemptCtx context.Context, timeout time.Duration, err error) error {
-	if errors.Is(attemptCtx.Err(), context.DeadlineExceeded) {
-		return &TimeoutError{Duration: timeout}
-	}
-	var netErr interface{ Timeout() bool }
-	if errors.As(err, &netErr) && netErr.Timeout() {
-		return &TimeoutError{Duration: timeout}
-	}
-	return &ConnectionError{Err: err}
-}
-
-func decode(meta *ResponseMeta, body []byte, out any) error {
-	if out == nil || len(bytes.TrimSpace(body)) == 0 {
-		return nil
-	}
-	if err := json.Unmarshal(body, out); err != nil {
-		return &DecodeError{Status: meta.Status, RequestID: meta.RequestID, Err: err}
-	}
-	return nil
-}
-
-func sleep(ctx context.Context, delay time.Duration) error {
-	timer := time.NewTimer(delay)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-timer.C:
-		return nil
-	}
-}
-
 // buildURL joins the base URL and the escaped path segments, then adds the query.
 func buildURL(baseURL string, req request) (string, error) {
 	base, err := url.Parse(strings.TrimRight(baseURL, "/"))
-	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
-		return "", &ConfigError{Message: fmt.Sprintf("invalid base URL %q: not an absolute http(s) URL", baseURL)}
+	if err != nil {
+		return "", &ConfigError{Message: "the base URL does not parse as a URL"}
+	}
+	if (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
+		return "", &ConfigError{Message: fmt.Sprintf("the base URL %q is not an absolute http or https URL", base.Redacted())}
 	}
 	var path strings.Builder
 	path.WriteString(base.EscapedPath())
@@ -170,6 +147,8 @@ func buildURL(baseURL string, req request) (string, error) {
 	return endpoint, nil
 }
 
+// buildHeader sets the SDK's headers, then the client's and the call's on top, and checks every value: net/http
+// would refuse an invalid one only once sent, as a transport error that the client would retry.
 func buildHeader(s settings, req request) (http.Header, error) {
 	header := http.Header{}
 	header.Set("Accept", "application/json")
@@ -211,4 +190,73 @@ func validHeader(name, value string) bool {
 		}
 	}
 	return true
+}
+
+// attempt sends one try under its own timeout and reads the whole body, which also lets the connection be reused.
+func (c *Client) attempt(
+	ctx context.Context,
+	s settings,
+	method, endpoint string,
+	header http.Header,
+	payload []byte,
+) (*reply, error) {
+	attemptCtx, cancel := ctx, context.CancelFunc(func() {})
+	if s.timeout > 0 {
+		attemptCtx, cancel = context.WithTimeout(ctx, s.timeout)
+	}
+	defer cancel()
+	var body io.Reader
+	if payload != nil {
+		body = bytes.NewReader(payload)
+	}
+	httpReq, err := http.NewRequestWithContext(attemptCtx, method, endpoint, body)
+	if err != nil {
+		return nil, &ConfigError{Message: err.Error()}
+	}
+	httpReq.Header = header.Clone()
+	response, err := s.httpClient.Do(httpReq)
+	if err != nil {
+		return nil, transportError(attemptCtx, s.timeout, err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, transportError(attemptCtx, s.timeout, err)
+	}
+	return &reply{status: response.StatusCode, header: response.Header, body: data}, nil
+}
+
+// transportError tells an attempt that ran out of time from one that failed to connect.
+func transportError(attemptCtx context.Context, timeout time.Duration, err error) error {
+	if errors.Is(attemptCtx.Err(), context.DeadlineExceeded) {
+		return &TimeoutError{Duration: timeout}
+	}
+	var netErr interface{ Timeout() bool }
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return &TimeoutError{Duration: timeout}
+	}
+	return &ConnectionError{Err: err}
+}
+
+// decode reads a 2xx body into out. An empty body, as a 204 sends, leaves out as it was.
+func decode(meta *ResponseMeta, body []byte, out any) error {
+	if out == nil || len(bytes.TrimSpace(body)) == 0 {
+		return nil
+	}
+	if err := json.Unmarshal(body, out); err != nil {
+		return &DecodeError{Status: meta.Status, RequestID: meta.RequestID, Err: err}
+	}
+	return nil
+}
+
+// sleep waits for delay, or returns the context's error as soon as it ends.
+func sleep(ctx context.Context, delay time.Duration) error {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
 }

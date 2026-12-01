@@ -233,3 +233,30 @@ func TestIsSafeForConcurrentUse(t *testing.T) {
 		t.Error("no last response")
 	}
 }
+
+func TestSetsNoAttemptTimeoutForZero(t *testing.T) {
+	s := newServer(t)
+	s.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		time.Sleep(50 * time.Millisecond)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte("[]"))
+	})
+	client := s.client(statscc.WithTimeout(0), statscc.WithMaxRetries(0))
+	if _, err := client.Webhooks.List(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFillsResponseMetaOnlyForTheCallGivenIt(t *testing.T) {
+	ok := jsonResponse(200, []any{})
+	ok.header = rateHeaders("59")
+	s := newServer(t, ok)
+	var clientWide statscc.ResponseMeta
+	client := s.client(statscc.WithResponse(&clientWide))
+	if _, err := client.Webhooks.List(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if clientWide.Status != 0 {
+		t.Errorf("a client-wide WithResponse was filled: %+v", clientWide)
+	}
+}

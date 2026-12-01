@@ -19,7 +19,7 @@ func (s *ProfilesService) Get(
 	params *GetProfileParams,
 	opts ...Option,
 ) (*FullProfileEntity, error) {
-	return getJSON[FullProfileEntity](ctx, s.client, get("v2", "profiles", profileID), params, opts)
+	return call[*FullProfileEntity](ctx, s.client, get("v2", "profiles", profileID).withParams(params), opts)
 }
 
 // GetByUsername calls GET /v2/profiles/{platform_slug}/{username}: the full profile by its current username on a
@@ -30,7 +30,8 @@ func (s *ProfilesService) GetByUsername(
 	params *GetProfileByUsernameParams,
 	opts ...Option,
 ) (*FullProfileEntity, error) {
-	return getJSON[FullProfileEntity](ctx, s.client, get("v2", "profiles", platform, username), params, opts)
+	req := get("v2", "profiles", platform, username).withParams(params)
+	return call[*FullProfileEntity](ctx, s.client, req, opts)
 }
 
 // GetByVanity calls GET /v2/profiles/vanity/{name}: the full profile by the vanity name its owner set. params may be
@@ -41,7 +42,7 @@ func (s *ProfilesService) GetByVanity(
 	params *GetProfileByVanityParams,
 	opts ...Option,
 ) (*FullProfileEntity, error) {
-	return getJSON[FullProfileEntity](ctx, s.client, get("v2", "profiles", "vanity", name), params, opts)
+	return call[*FullProfileEntity](ctx, s.client, get("v2", "profiles", "vanity", name).withParams(params), opts)
 }
 
 // Search calls GET /v2/profiles/search: profiles whose username or a past alias matches. An application restricted
@@ -51,7 +52,7 @@ func (s *ProfilesService) Search(
 	params SearchProfilesParams,
 	opts ...Option,
 ) ([]SearchProfileEntity, error) {
-	return getList[SearchProfileEntity](ctx, s.client, get("v2", "profiles", "search"), params, opts)
+	return call[[]SearchProfileEntity](ctx, s.client, get("v2", "profiles", "search").withParams(&params), opts)
 }
 
 // Batch calls POST /v2/profiles/batch: full profiles for up to 10 ids. It counts once against the quota, whatever
@@ -61,12 +62,8 @@ func (s *ProfilesService) Batch(
 	body BatchProfilesBody,
 	opts ...Option,
 ) ([]FullProfileEntity, error) {
-	var out []FullProfileEntity
-	req := request{method: http.MethodPost, path: []string{"v2", "profiles", "batch"}, body: body}
-	if err := s.client.do(ctx, req, &out, opts); err != nil {
-		return nil, err
-	}
-	return out, nil
+	req := newRequest(http.MethodPost, "v2", "profiles", "batch").withBody(body)
+	return call[[]FullProfileEntity](ctx, s.client, req, opts)
 }
 
 // GetSummary calls GET /v2/profiles/{profile_id}/summary: totals over a time window. params may be nil.
@@ -76,7 +73,8 @@ func (s *ProfilesService) GetSummary(
 	params *GetProfileSummaryParams,
 	opts ...Option,
 ) (*ProfileSummaryEntity, error) {
-	return getJSON[ProfileSummaryEntity](ctx, s.client, get("v2", "profiles", profileID, "summary"), params, opts)
+	req := get("v2", "profiles", profileID, "summary").withParams(params)
+	return call[*ProfileSummaryEntity](ctx, s.client, req, opts)
 }
 
 // ListMatches calls GET /v2/profiles/{profile_id}/matches: one page of match history, most recent first. It needs the
@@ -87,7 +85,7 @@ func (s *ProfilesService) ListMatches(
 	params *GetProfileMatchesParams,
 	opts ...Option,
 ) ([]ProfileMatchEntity, error) {
-	return getList[ProfileMatchEntity](ctx, s.client, matchesPath(profileID), params, opts)
+	return call[[]ProfileMatchEntity](ctx, s.client, matchesRequest(profileID, params), opts)
 }
 
 // ListMatchesAll iterates a profile's whole match history, most recent first, passing the last match's id as before
@@ -107,8 +105,7 @@ func (s *ProfilesService) ListMatchesPager(
 	params *GetProfileMatchesParams,
 	opts ...Option,
 ) *Pager[[]ProfileMatchEntity, ProfileMatchEntity] {
-	req, err := matchesPath(profileID).withParams(params)
-	return newPager(s.client, req, err, opts, nextMatchesPage, identity[[]ProfileMatchEntity])
+	return newPager(s.client, matchesRequest(profileID, params), opts, nextMatchesPage, identity[[]ProfileMatchEntity])
 }
 
 // ListEncounters calls GET /v2/profiles/{profile_id}/encounters: profiles seen as teammates or opponents. It needs
@@ -119,8 +116,8 @@ func (s *ProfilesService) ListEncounters(
 	params *GetProfileEncountersParams,
 	opts ...Option,
 ) ([]EncounteredProfileEntity, error) {
-	req := get("v2", "profiles", profileID, "encounters")
-	return getList[EncounteredProfileEntity](ctx, s.client, req, params, opts)
+	req := get("v2", "profiles", profileID, "encounters").withParams(params)
+	return call[[]EncounteredProfileEntity](ctx, s.client, req, opts)
 }
 
 // ListMaps calls GET /v2/profiles/{profile_id}/maps: the record on each map. params may be nil.
@@ -130,7 +127,8 @@ func (s *ProfilesService) ListMaps(
 	params *GetProfileMapsParams,
 	opts ...Option,
 ) ([]ProfileMapStatsEntity, error) {
-	return getList[ProfileMapStatsEntity](ctx, s.client, get("v2", "profiles", profileID, "maps"), params, opts)
+	req := get("v2", "profiles", profileID, "maps").withParams(params)
+	return call[[]ProfileMapStatsEntity](ctx, s.client, req, opts)
 }
 
 // ListOperators calls GET /v2/profiles/{profile_id}/operators: the record on each operator. params may be nil.
@@ -140,8 +138,8 @@ func (s *ProfilesService) ListOperators(
 	params *GetProfileOperatorsParams,
 	opts ...Option,
 ) ([]ProfileOperatorStatsEntity, error) {
-	req := get("v2", "profiles", profileID, "operators")
-	return getList[ProfileOperatorStatsEntity](ctx, s.client, req, params, opts)
+	req := get("v2", "profiles", profileID, "operators").withParams(params)
+	return call[[]ProfileOperatorStatsEntity](ctx, s.client, req, opts)
 }
 
 // ListDatacenters calls GET /v2/profiles/{profile_id}/datacenters: matches played per datacenter in a season. params
@@ -152,8 +150,8 @@ func (s *ProfilesService) ListDatacenters(
 	params *GetProfileDatacentersParams,
 	opts ...Option,
 ) ([]DatacenterRecordEntity, error) {
-	req := get("v2", "profiles", profileID, "datacenters")
-	return getList[DatacenterRecordEntity](ctx, s.client, req, params, opts)
+	req := get("v2", "profiles", profileID, "datacenters").withParams(params)
+	return call[[]DatacenterRecordEntity](ctx, s.client, req, opts)
 }
 
 // ListSessions calls GET /v2/profiles/{profile_id}/sessions: this season's ranked play grouped into sessions.
@@ -162,19 +160,18 @@ func (s *ProfilesService) ListSessions(
 	profileID string,
 	opts ...Option,
 ) ([]RankedSeasonSessionEntity, error) {
-	return getList[RankedSeasonSessionEntity](ctx, s.client, get("v2", "profiles", profileID, "sessions"), nil, opts)
+	return call[[]RankedSeasonSessionEntity](ctx, s.client, get("v2", "profiles", profileID, "sessions"), opts)
 }
 
 // RequestUpdate calls POST /v2/profiles/{profile_id}/update: it queues a fresh fetch from Ubisoft and a recompute,
 // and returns once queued, not once done. It needs the profiles:update scope, and returns an error matching
 // [ErrConflict] inside the profile's cooldown.
 func (s *ProfilesService) RequestUpdate(ctx context.Context, profileID string, opts ...Option) error {
-	req := request{method: http.MethodPost, path: []string{"v2", "profiles", profileID, "update"}}
-	return s.client.do(ctx, req, nil, opts)
+	return s.client.do(ctx, newRequest(http.MethodPost, "v2", "profiles", profileID, "update"), nil, opts)
 }
 
-func matchesPath(profileID string) request {
-	return get("v2", "profiles", profileID, "matches")
+func matchesRequest(profileID string, params *GetProfileMatchesParams) request {
+	return get("v2", "profiles", profileID, "matches").withParams(params)
 }
 
 func identity[T any](v T) T {

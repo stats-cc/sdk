@@ -17,7 +17,7 @@ type WebhooksService struct {
 
 // List calls GET /v2/webhooks: the application's endpoints.
 func (s *WebhooksService) List(ctx context.Context, opts ...Option) ([]WebhookEntity, error) {
-	return getList[WebhookEntity](ctx, s.client, get("v2", "webhooks"), nil, opts)
+	return call[[]WebhookEntity](ctx, s.client, get("v2", "webhooks"), opts)
 }
 
 // Verify checks a webhook request's signature against one or more secrets, with the default 5 minute tolerance, and
@@ -63,8 +63,8 @@ func (s *WebhookProfilesService) ListPager(
 	params *ListWebhookProfilesParams,
 	opts ...Option,
 ) *WebhookProfilesPager {
-	req, err := webhookProfilesPath(webhookID).withParams(params)
-	return newPager(s.client, req, err, opts, nextWebhookProfilesPage, webhookProfilesOf)
+	req := webhookProfilesRequest(http.MethodGet, webhookID).withParams(params)
+	return newPager(s.client, req, opts, nextWebhookProfilesPage, webhookProfilesOf)
 }
 
 // Add calls PUT /v2/webhooks/{webhook_id}/profiles: it subscribes 1 to 100 profiles. Passing the application's
@@ -76,13 +76,8 @@ func (s *WebhookProfilesService) Add(
 	body WebhookProfilesBody,
 	opts ...Option,
 ) (*WebhookProfilesAddedEntity, error) {
-	req := webhookProfilesPath(webhookID)
-	req.method, req.body = http.MethodPut, body
-	var out WebhookProfilesAddedEntity
-	if err := s.client.do(ctx, req, &out, opts); err != nil {
-		return nil, err
-	}
-	return &out, nil
+	req := webhookProfilesRequest(http.MethodPut, webhookID).withBody(body)
+	return call[*WebhookProfilesAddedEntity](ctx, s.client, req, opts)
 }
 
 // Remove calls DELETE /v2/webhooks/{webhook_id}/profiles: it unsubscribes 1 to 100 profiles.
@@ -92,17 +87,12 @@ func (s *WebhookProfilesService) Remove(
 	body WebhookProfilesBody,
 	opts ...Option,
 ) (*WebhookProfilesRemovedEntity, error) {
-	req := webhookProfilesPath(webhookID)
-	req.method, req.body = http.MethodDelete, body
-	var out WebhookProfilesRemovedEntity
-	if err := s.client.do(ctx, req, &out, opts); err != nil {
-		return nil, err
-	}
-	return &out, nil
+	req := webhookProfilesRequest(http.MethodDelete, webhookID).withBody(body)
+	return call[*WebhookProfilesRemovedEntity](ctx, s.client, req, opts)
 }
 
-func webhookProfilesPath(webhookID WebhookID) request {
-	return get("v2", "webhooks", string(webhookID), "profiles")
+func webhookProfilesRequest(method string, webhookID WebhookID) request {
+	return newRequest(method, "v2", "webhooks", string(webhookID), "profiles")
 }
 
 func webhookProfilesOf(page *WebhookProfilesPageEntity) []WebhookProfileEntity {

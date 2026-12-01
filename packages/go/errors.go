@@ -1,10 +1,12 @@
 package statscc
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -107,7 +109,8 @@ func (k ErrorKind) Error() string {
 type APIError struct {
 	// Status is the HTTP status.
 	Status int
-	// Kind is the stable machine-readable code to branch on, such as unknown_profile.
+	// Kind is the stable machine-readable code to branch on, such as unknown_profile. A body without one gets
+	// unauthorized for a 401, rate_limited for a 429, internal for a 5xx and unknown otherwise.
 	Kind ErrorKind
 	// Message explains the error to a developer. It may change, and is not meant for end users.
 	Message string
@@ -128,6 +131,7 @@ type APIError struct {
 	Issues []ValidationIssue
 }
 
+// newAPIError reads the API's error body, falling back to the status for whatever it leaves out.
 func newAPIError(meta *ResponseMeta, body []byte) *APIError {
 	var parsed struct {
 		Kind      string            `json:"kind"`
@@ -166,6 +170,7 @@ func newAPIError(meta *ResponseMeta, body []byte) *APIError {
 	return e
 }
 
+// fallbackKind is the kind of a response whose body names none, such as a proxy's 502 page.
 func fallbackKind(status int) ErrorKind {
 	switch {
 	case status == http.StatusUnauthorized:
@@ -179,6 +184,7 @@ func fallbackKind(status int) ErrorKind {
 	}
 }
 
+// Error returns the status, kind, message and request id.
 func (e *APIError) Error() string {
 	text := fmt.Sprintf("statscc: %d %s: %s", e.Status, e.Kind, e.Message)
 	if e.RequestID != "" {
@@ -217,6 +223,55 @@ func (e *APIError) Is(target error) bool {
 	return false
 }
 
+// PathSegment is one segment of a validation issue's path: a key, or an index into a list, as in
+// ["body", "handles", 0, "ctHandle"].
+type PathSegment struct {
+	key     string
+	index   int
+	isIndex bool
+}
+
+// Key returns the segment as a key, and whether it is one.
+func (s PathSegment) Key() (string, bool) {
+	return s.key, !s.isIndex
+}
+
+// Index returns the segment as a list index, and whether it is one.
+func (s PathSegment) Index() (int, bool) {
+	return s.index, s.isIndex
+}
+
+// String returns the key, or the index in decimal.
+func (s PathSegment) String() string {
+	if s.isIndex {
+		return strconv.Itoa(s.index)
+	}
+	return s.key
+}
+
+// MarshalJSON writes a key as a JSON string and an index as a JSON number.
+func (s PathSegment) MarshalJSON() ([]byte, error) {
+	if s.isIndex {
+		return json.Marshal(s.index)
+	}
+	return json.Marshal(s.key)
+}
+
+// UnmarshalJSON reads a JSON string as a key and a JSON number as an index.
+func (s *PathSegment) UnmarshalJSON(data []byte) error {
+	data = bytes.TrimSpace(data)
+	if len(data) > 0 && data[0] == '"' {
+		*s = PathSegment{}
+		return json.Unmarshal(data, &s.key)
+	}
+	var index int
+	if err := json.Unmarshal(data, &index); err != nil {
+		return fmt.Errorf("a path segment is neither a string nor an integer: %s", data)
+	}
+	*s = PathSegment{index: index, isIndex: true}
+	return nil
+}
+
 // ConnectionError is a request that got no response, such as a DNS failure or a dropped connection, once retries
 // ran out. It matches [ErrConnection].
 type ConnectionError struct {
@@ -224,6 +279,7 @@ type ConnectionError struct {
 	Err error
 }
 
+// Error returns the transport's error, prefixed.
 func (e *ConnectionError) Error() string {
 	return "statscc: connection to the API failed: " + e.Err.Error()
 }
@@ -241,6 +297,7 @@ type TimeoutError struct {
 	Duration time.Duration
 }
 
+// Error says how long the attempt was allowed.
 func (e *TimeoutError) Error() string {
 	return fmt.Sprintf("statscc: request timed out after %s", e.Duration)
 }
@@ -261,6 +318,7 @@ type DecodeError struct {
 	Err error
 }
 
+// Error returns the status, request id and why decoding failed.
 func (e *DecodeError) Error() string {
 	return fmt.Sprintf("statscc: could not decode the %d response (request id %s): %v", e.Status, e.RequestID, e.Err)
 }
@@ -274,4 +332,5 @@ type ConfigError struct {
 	Message string
 }
 
+// Error says what is wrong.
 func (e *ConfigError) Error() string { return "statscc: invalid configuration: " + e.Message }

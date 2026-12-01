@@ -4,6 +4,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -17,19 +18,19 @@ const DefaultWebhookTolerance = 5 * time.Minute
 
 const webhookSecretPrefix = "whsec_"
 
-// Why a webhook request failed verification, matched with [errors.Is] on a [*WebhookVerificationError].
+// The reasons a webhook request fails verification, matched with [errors.Is] on a [*WebhookVerificationError].
 var (
-	// ErrWebhookMissingHeader: the request lacks webhook-id, webhook-timestamp or webhook-signature.
+	// ErrWebhookMissingHeader means the request lacks webhook-id, webhook-timestamp or webhook-signature.
 	ErrWebhookMissingHeader = errors.New("statscc: missing a webhook header")
-	// ErrWebhookInvalidTimestamp: webhook-timestamp is not a Unix timestamp in seconds.
+	// ErrWebhookInvalidTimestamp means webhook-timestamp is not a Unix timestamp in seconds.
 	ErrWebhookInvalidTimestamp = errors.New("statscc: the webhook-timestamp header is not a Unix timestamp")
-	// ErrWebhookTimestampTooOld: the timestamp is older than the tolerance allows.
+	// ErrWebhookTimestampTooOld means the timestamp is older than the tolerance allows.
 	ErrWebhookTimestampTooOld = errors.New("statscc: the webhook timestamp is too old")
-	// ErrWebhookTimestampTooNew: the timestamp is further in the future than the tolerance allows.
+	// ErrWebhookTimestampTooNew means the timestamp is further in the future than the tolerance allows.
 	ErrWebhookTimestampTooNew = errors.New("statscc: the webhook timestamp is in the future")
-	// ErrWebhookNoMatchingSignature: no v1 signature matches any secret.
+	// ErrWebhookNoMatchingSignature means no v1 signature matches any secret.
 	ErrWebhookNoMatchingSignature = errors.New("statscc: no webhook signature matches the secret")
-	// ErrWebhookInvalidPayload: the signature verified but the body is not a webhook event.
+	// ErrWebhookInvalidPayload means the signature verified but the body is not a webhook event.
 	ErrWebhookInvalidPayload = errors.New("statscc: the webhook body is not an event")
 )
 
@@ -44,6 +45,7 @@ type WebhookVerificationError struct {
 	Err error
 }
 
+// Error returns the reason, with the missing header or the decoding error when there is one.
 func (e *WebhookVerificationError) Error() string {
 	switch {
 	case e.Header != "":
@@ -108,7 +110,7 @@ func (w *Webhook) VerifyAt(payload []byte, header http.Header, now time.Time) (*
 		return nil, err
 	}
 	var event WebhookEvent
-	if err := event.UnmarshalJSON(payload); err != nil {
+	if err := json.Unmarshal(payload, &event); err != nil {
 		return nil, &WebhookVerificationError{Reason: ErrWebhookInvalidPayload, Err: err}
 	}
 	return &event, nil
@@ -174,6 +176,7 @@ func VerifyWebhook(payload []byte, header http.Header, secrets ...string) (*Webh
 	return webhook.Verify(payload, header)
 }
 
+// checkTimestamp refuses a webhook-timestamp that is not Unix seconds or lies outside tolerance of now.
 func checkTimestamp(value string, tolerance time.Duration, now time.Time) error {
 	seconds, err := strconv.ParseInt(value, 10, 64)
 	if err != nil || seconds < 0 || strings.HasPrefix(value, "+") {

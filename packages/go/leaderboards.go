@@ -36,7 +36,7 @@ func (s *LeaderboardsService) GetRankedAll(
 
 // GetRankedPager walks the ranked board a page at a time.
 func (s *LeaderboardsService) GetRankedPager(params GetRankedLeaderboardParams, opts ...Option) *LeaderboardPager {
-	return s.pager(get("v2", "leaderboards", "ranked"), params, opts)
+	return s.pager(get("v2", "leaderboards", "ranked").withParams(&params), opts)
 }
 
 // GetStandard calls GET /v2/leaderboards/standard: the standard board for a stat, platform and season.
@@ -62,7 +62,7 @@ func (s *LeaderboardsService) GetStandardPager(
 	params GetStandardLeaderboardParams,
 	opts ...Option,
 ) *LeaderboardPager {
-	return s.pager(get("v2", "leaderboards", "standard"), params, opts)
+	return s.pager(get("v2", "leaderboards", "standard").withParams(&params), opts)
 }
 
 // GetLevel calls GET /v2/leaderboards/level: profiles by level on a platform, across every season.
@@ -85,7 +85,7 @@ func (s *LeaderboardsService) GetLevelAll(
 
 // GetLevelPager walks the level board a page at a time.
 func (s *LeaderboardsService) GetLevelPager(params GetLevelLeaderboardParams, opts ...Option) *LeaderboardPager {
-	return s.pager(get("v2", "leaderboards", "level"), params, opts)
+	return s.pager(get("v2", "leaderboards", "level").withParams(&params), opts)
 }
 
 // GetMode calls GET /v2/leaderboards/modes/{mode}: a mode's board for a stat, platform and season.
@@ -114,7 +114,7 @@ func (s *LeaderboardsService) GetModePager(
 	params GetModeLeaderboardParams,
 	opts ...Option,
 ) *LeaderboardPager {
-	return s.pager(get("v2", "leaderboards", "modes", mode), params, opts)
+	return s.pager(get("v2", "leaderboards", "modes", mode).withParams(&params), opts)
 }
 
 // GetPlaylist calls GET /v2/leaderboards/playlists/{playlist}: a playlist's board for a stat, platform, region and
@@ -144,12 +144,11 @@ func (s *LeaderboardsService) GetPlaylistPager(
 	params GetPlaylistLeaderboardParams,
 	opts ...Option,
 ) *LeaderboardPager {
-	return s.pager(get("v2", "leaderboards", "playlists", playlist), params, opts)
+	return s.pager(get("v2", "leaderboards", "playlists", playlist).withParams(&params), opts)
 }
 
-func (s *LeaderboardsService) pager(req request, params any, opts []Option) *LeaderboardPager {
-	req, err := req.withParams(params)
-	return newPager(s.client, req, err, opts, nextLeaderboardPage, leaderboardEntries)
+func (s *LeaderboardsService) pager(req request, opts []Option) *LeaderboardPager {
+	return newPager(s.client, req, opts, nextLeaderboardPage, leaderboardEntries)
 }
 
 func nextLeaderboardPage(page *LeaderboardEntity, req request) (request, bool) {

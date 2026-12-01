@@ -13,5 +13,5 @@ func (s *BansService) GetTimeline(
 	params GetBanTimelineParams,
 	opts ...Option,
 ) (*BanTimelineEntity, error) {
-	return getJSON[BanTimelineEntity](ctx, s.client, get("v2", "bans", "timeline"), params, opts)
+	return call[*BanTimelineEntity](ctx, s.client, get("v2", "bans", "timeline").withParams(&params), opts)
 }

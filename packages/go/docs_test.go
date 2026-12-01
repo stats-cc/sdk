@@ -6,6 +6,7 @@ package statscc_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -236,7 +237,7 @@ func standInAPI(t *testing.T) *httptest.Server {
 			w.Header().Set("X-Quota-Limit", "100")
 			w.Header().Set("X-Quota-Remaining", "99")
 			w.Header().Set("X-Quota-Reset", "1800000000")
-			_ = jsonEncode(w, body)
+			_ = json.NewEncoder(w).Encode(body)
 			return
 		}
 		http.NotFound(w, r)

@@ -29,13 +29,12 @@ func (s *ItemsService) SearchAll(
 
 // SearchPager walks the items a search matches a page at a time.
 func (s *ItemsService) SearchPager(params *SearchItemsParams, opts ...Option) *ItemsPager {
-	req, err := get("v2", "items").withParams(params)
-	return newPager(s.client, req, err, opts, nextItemsPage, itemsOf)
+	return newPager(s.client, get("v2", "items").withParams(params), opts, nextItemsPage, itemsOf)
 }
 
 // Get calls GET /v2/items/{item_id}: one item by Ubisoft's id for it.
 func (s *ItemsService) Get(ctx context.Context, itemID string, opts ...Option) (*ItemEntity, error) {
-	return getJSON[ItemEntity](ctx, s.client, get("v2", "items", itemID), nil, opts)
+	return call[*ItemEntity](ctx, s.client, get("v2", "items", itemID), opts)
 }
 
 func nextItemsPage(page *ItemsEntity, req request) (request, bool) {

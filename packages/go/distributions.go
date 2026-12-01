@@ -13,5 +13,6 @@ func (s *DistributionsService) GetRanks(
 	params *GetRankDistributionParams,
 	opts ...Option,
 ) (*RankDistributionEntity, error) {
-	return getJSON[RankDistributionEntity](ctx, s.client, get("v2", "distributions", "ranks"), params, opts)
+	req := get("v2", "distributions", "ranks").withParams(params)
+	return call[*RankDistributionEntity](ctx, s.client, req, opts)
 }

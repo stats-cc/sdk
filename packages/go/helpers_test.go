@@ -99,23 +99,23 @@ func apiError(status int, kind string, header map[string]string) response {
 	return r
 }
 
-var (
-	documentOnce sync.Once
-	document     map[string]any
-)
+// readDocument reads the pinned OpenAPI document once for every test.
+var readDocument = sync.OnceValues(func() (map[string]any, error) {
+	text, err := os.ReadFile("../../openapi/siege.json")
+	if err != nil {
+		return nil, err
+	}
+	var document map[string]any
+	return document, json.Unmarshal(text, &document)
+})
 
 // openAPI returns the pinned OpenAPI document.
 func openAPI(t *testing.T) map[string]any {
 	t.Helper()
-	documentOnce.Do(func() {
-		text, err := os.ReadFile("../../openapi/siege.json")
-		if err != nil {
-			panic(err)
-		}
-		if err := json.Unmarshal(text, &document); err != nil {
-			panic(err)
-		}
-	})
+	document, err := readDocument()
+	if err != nil {
+		t.Fatal(err)
+	}
 	return document
 }
 
@@ -240,12 +240,4 @@ func example(t *testing.T, schema map[string]any, depth int) any {
 		return true
 	}
 	return nil
-}
-
-func httptestServer(handler http.Handler) *httptest.Server {
-	return httptest.NewServer(handler)
-}
-
-func jsonEncode(w io.Writer, body any) error {
-	return json.NewEncoder(w).Encode(body)
 }
