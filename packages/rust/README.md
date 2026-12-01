@@ -197,10 +197,13 @@ Responses to a key carry the application's rate bucket and its quota window clos
 latest response, or from one call:
 
 ```rust
+use std::time::SystemTime;
+
 statscc.profiles().get(id).await?;
 if let Some(last) = statscc.last_response() {
 	if let Some(quota) = last.quota {
-		println!("{} of {} left until {:?}", quota.remaining, quota.limit, quota.reset_at);
+		let wait = quota.reset_at.duration_since(SystemTime::now()).unwrap_or_default();
+		println!("{} of {} left, resets in {} s", quota.remaining, quota.limit, wait.as_secs());
 	}
 	if let Some(rate) = last.rate_limit {
 		println!("{} requests left in the bucket, full in {} s", rate.remaining, rate.reset);
