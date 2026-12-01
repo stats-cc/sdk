@@ -42,9 +42,8 @@ async fn main() -> statscc::Result<()> {
 }
 ```
 
-Parameters and response fields use the API's own `snake_case` names, so the
-[API reference](https://developers.stats.cc) reads the same as your code. Game concepts come back as slugs, which
-`statscc.config().get()` resolves to display names.
+Parameters and response fields use the API's own `snake_case` names, so the [API reference](https://developers.stats.cc)
+reads the same as your code. Game concepts come back as slugs, which `statscc.config().get()` resolves to display names.
 
 ## Configuration
 
@@ -65,17 +64,17 @@ let statscc = statscc::StatsCC::builder()
 ```
 
 `StatsCC::new("scc_...")` takes the API key, a secret key or a publishable one (`scc_pub_...`), and leaves every other
-option at its default. `StatsCC::from_env()` reads the key from `STATSCC_API_KEY` instead, and `StatsCC::builder()`
-sets any option, the key included, with the key read from `STATSCC_API_KEY` when `.api_key(...)` is not called.
+option at its default. `StatsCC::from_env()` reads the key from `STATSCC_API_KEY` instead, and `StatsCC::builder()` sets
+any option, the key included, with the key read from `STATSCC_API_KEY` when `.api_key(...)` is not called.
 
-Every route needs an API key. Webhook verification needs none, so call `.no_api_key()` for a client used only to
-verify webhooks, and it sends none even when `STATSCC_API_KEY` is set. `.http_client(reqwest::Client)` shares a connection
-pool or sets a proxy. A `StatsCC` is cheap to clone, and clones share one connection pool.
+Every route needs an API key. Webhook verification needs none, so call `.no_api_key()` for a client used only to verify
+webhooks, and it sends none even when `STATSCC_API_KEY` is set. `.http_client(reqwest::Client)` shares a connection pool
+or sets a proxy. A `StatsCC` is cheap to clone, and clones share one connection pool.
 
 ## Resources
 
-Every public operation is one method, grouped by resource. Path parameters are positional. A required query is the
-next argument, and an optional one goes through `.params(...)`. Query structs are named after the operation, such as
+Every public operation is one method, grouped by resource. Path parameters are positional. A required query is the next
+argument, and an optional one goes through `.params(...)`. Query structs are named after the operation, such as
 `GetProfileMatchesQuery`, in `statscc::types`.
 
 | Method                                           | Route                                         | Scope                 |
@@ -119,8 +118,7 @@ A `Vec` query field, such as `SearchItemsQuery::tags`, is sent once per item, so
 A request without a key returns `Error::Authentication`, and a key without the listed scope `Error::MissingScope`.
 Config takes a key with any scopes and never counts against the quota, and `config().get()` is not rate limited.
 `config().objects()` is, and a key it may not take, such as a revoked application's or one used outside its allowed
-addresses, returns `Error::PermissionDenied`. Webhook subscriptions need a secret key and never count against the
-quota.
+addresses, returns `Error::PermissionDenied`. Webhook subscriptions need a secret key and never count against the quota.
 
 ## Per-request options
 
@@ -143,8 +141,8 @@ let profile = statscc
 # }
 ```
 
-Dropping the future cancels the request and any retry still to come, so `tokio::time::timeout` or `tokio::select!`
-bound a whole call, retries included.
+Dropping the future cancels the request and any retry still to come, so `tokio::time::timeout` or `tokio::select!` bound
+a whole call, retries included.
 
 ## Errors
 
@@ -188,9 +186,9 @@ match statscc.profiles().get(id).await {
 | `Config`              | an invalid base URL, header or webhook secret                               |
 | `WebhookVerification` | a webhook request failed verification                                       |
 
-A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another.
-A sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under
-any such restriction `profiles().search` finds only the listed profiles, and `matches().list_recent` is refused.
+A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another. A
+sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under any
+such restriction `profiles().search` finds only the listed profiles, and `matches().list_recent` is refused.
 
 `error.kind()`, `error.status()` and `error.request_id()` read the same fields from any variant. Quote the request id
 when you contact support. It is `req_` and a ULID, such as `req_01jcq7w8zk5m3n4p6r8t0v2x4z`, the same value the
@@ -205,8 +203,8 @@ client waits as long as `Retry-After` asks, or backs off from 0.5 s to 8 s with 
 `429 quota_exceeded` is never retried: the quota lasts until its window resets, `error.retry_after` from now.
 
 The API answers `503 timeout` to a request it could not finish in 10 seconds, well inside the client's `timeout`, and
-the client retries it like any 5xx. A request answered with a 5xx or a 429 is not charged against the quota, so a
-retry costs only when it succeeds.
+the client retries it like any 5xx. A request answered with a 5xx or a 429 is not charged against the quota, so a retry
+costs only when it succeeds.
 
 ## Rate limits and quota
 
@@ -283,8 +281,8 @@ Each page is a request, and outside the webhook routes counts against the quota,
 ### Verifying requests
 
 stats.cc signs webhook requests by the [Standard Webhooks](https://www.standardwebhooks.com) specification. `Webhook`
-checks the signature against your endpoint's secret and the timestamp against a tolerance, then returns the typed
-event. Pass the raw body: a parsed and re-serialized one will not verify.
+checks the signature against your endpoint's secret and the timestamp against a tolerance, then returns the typed event.
+Pass the raw body: a parsed and re-serialized one will not verify.
 
 ```rust,no_run
 use axum::body::Bytes;
@@ -310,15 +308,15 @@ async fn handle(headers: HeaderMap, body: Bytes) -> StatusCode {
 ```
 
 `statscc.webhooks().verify(payload, headers, [secret])` does the same from a client. `verify` takes headers as an
-`http::HeaderMap` (axum, actix-web, hyper, reqwest), a `HashMap`, a `BTreeMap` or a
-slice of pairs, read case-insensitively. Requests older or newer than 5 minutes are refused, and `.tolerance(Duration)`
-changes that. Answer with a 2xx quickly and do slow work afterwards: a request that fails or takes longer than 10 s is
-retried, with the same `event.id`, so use it to skip duplicates. It is `evt_` and a ULID, such as
-`evt_01jcq7w8zk5m3n4p6r8t0v2x4z`, and the `webhook-id` header carries the same value.
+`http::HeaderMap` (axum, actix-web, hyper, reqwest), a `HashMap`, a `BTreeMap` or a slice of pairs, read
+case-insensitively. Requests older or newer than 5 minutes are refused, and `.tolerance(Duration)` changes that. Answer
+with a 2xx quickly and do slow work afterwards: a request that fails or takes longer than 10 s is retried, with the same
+`event.id`, so use it to skip duplicates. It is `evt_` and a ULID, such as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`, and the
+`webhook-id` header carries the same value.
 
 **Rolling a secret.** A roll keeps the old secret signing for the grace you choose, none, 1 hour or 24 hours, and until
-then each request carries one signature per valid secret, so a receiver holding either secret keeps verifying. To
-switch over without a gap, pass both:
+then each request carries one signature per valid secret, so a receiver holding either secret keeps verifying. To switch
+over without a gap, pass both:
 
 ```rust,no_run
 # use statscc::webhooks::Webhook;
@@ -359,13 +357,13 @@ statscc.webhooks().profiles().remove(&endpoint.id, body).await?;
 # }
 ```
 
-`add` and `remove` take 1 to 100 ids a call. Passing the application's subscription cap returns `Error::Conflict`
-with kind `subscription_limit_reached` and adds none. An endpoint the application does not own returns
-`Error::NotFound` with kind `unknown_webhook`.
+`add` and `remove` take 1 to 100 ids a call. Passing the application's subscription cap returns `Error::Conflict` with
+kind `subscription_limit_reached` and adds none. An endpoint the application does not own returns `Error::NotFound` with
+kind `unknown_webhook`.
 
-An endpoint's id is a `WebhookId`, `wh_` and a ULID such as `wh_01jcq7w8zk5m3n4p6r8t0v2x4z`. Build one you stored
-with `WebhookId::from(id)`. The SDK sends it as given, and anything else returns `Error::Validation` whose issue has
-kind `ValidationKind::InvalidId`.
+An endpoint's id is a `WebhookId`, `wh_` and a ULID such as `wh_01jcq7w8zk5m3n4p6r8t0v2x4z`. Build one you stored with
+`WebhookId::from(id)`. The SDK sends it as given, and anything else returns `Error::Validation` whose issue has kind
+`ValidationKind::InvalidId`.
 
 ## Types
 
@@ -379,9 +377,9 @@ belongs. Each derefs to its `String` and prints as it. `webhooks::WebhookEventId
 and match ids are UUIDs, as `String`s.
 
 Every enum is open, so a value the API adds later still decodes. A string enum, such as `SearchResultType`, has an
-`Unknown(String)` variant holding the value sent, and a tagged union, such as `ExternalBanEntity`, an `Unknown`
-variant. None is `#[non_exhaustive]`, so a `match` that names every known variant and `Unknown` stays exhaustive,
-and the compiler points at it when a release adds a variant.
+`Unknown(String)` variant holding the value sent, and a tagged union, such as `ExternalBanEntity`, an `Unknown` variant.
+None is `#[non_exhaustive]`, so a `match` that names every known variant and `Unknown` stays exhaustive, and the
+compiler points at it when a release adds a variant.
 
 The document describes the API's routes, not the requests stats.cc sends, so the webhook event bodies in
 `statscc::webhooks` are written by hand, to the shape the stats.cc webhooks service sends.

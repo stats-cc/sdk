@@ -12,10 +12,7 @@
 		"message": "Validation failure",
 		"issues": [
 			{
-				"path": [
-					"path",
-					"webhook_id"
-				],
+				"path": ["path", "webhook_id"],
 				"kind": "invalid_id",
 				"message": "Value must be wh_ followed by a 26-character ULID"
 			}
