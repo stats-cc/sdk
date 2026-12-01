@@ -53,7 +53,7 @@ supports Python 3.11 to 3.15.
 
 ```sh
 uv sync
-uv run python scripts/generate.py    # src/statscc/types/siege.py and params.py
+uv run python scripts/generate.py    # src/statscc/types/siege.py and params.py, --check to compare
 uv run pytest
 uv run ruff check --fix && uv run ruff format
 uv run mypy && uv run pyright
@@ -90,8 +90,8 @@ go vet ./...
 golangci-lint run
 ```
 
-Every generator takes `--check` (`bun run generate:check`, `go run -C codegen . --check`), which fails when the
-committed output is stale.
+Every generator takes `--check` (`bun run generate:check`, `uv run python scripts/generate.py --check`,
+`go run -C codegen . --check`), which fails when the committed output is stale.
 
 ## The OpenAPI document
 

@@ -53,7 +53,9 @@ bun run openapi:refresh
 
 Every generator takes `--check`, which fails when the committed output is stale. In TypeScript, `bun run lint` runs
 oxlint, both `tsc` projects and the style check, and `bun run style-check -- --fix` repairs what needs no judgment, such
-as a trailing period or a missing blank line.
+as a trailing period or a missing blank line. In Python, the steps after `uv sync --locked` are
+`uv run python scripts/generate.py --check`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`,
+`uv run pyright` and `uv run pytest`.
 
 ## Tests
 
