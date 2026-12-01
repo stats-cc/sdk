@@ -70,12 +70,12 @@ client = StatsCC(
 | `headers`         | none                                                                                            |
 | `http_client`     | a new `httpx.Client` (`httpx.AsyncClient` for `AsyncStatsCC`), for proxies or custom transports |
 
-The API key is the first positional argument, a secret key or a publishable one (`scc_pub_...`), and every other
-option is a keyword argument. Leave the key out and the client reads `STATSCC_API_KEY`, so `StatsCC()` and
+The API key is the first positional argument, a secret key or a publishable one (`scc_pub_...`), and every other option
+is a keyword argument. Leave the key out and the client reads `STATSCC_API_KEY`, so `StatsCC()` and
 `StatsCC(timeout=10.0)` both take it from the environment. `AsyncStatsCC` takes the same arguments.
 
-Use the client as a context manager, or call `close()` (`await client.close()` for async), to release its connections.
-A client you pass as `http_client` stays open.
+Use the client as a context manager, or call `close()` (`await client.close()` for async), to release its connections. A
+client you pass as `http_client` stays open.
 
 `with_options` returns a copy with some options changed, sharing the connection pool:
 
@@ -116,9 +116,9 @@ needs raises `MissingScopeError`. Config takes a key with any scopes and never c
 A list parameter, such as `tags`, is sent once per item, so `tags=["Y8S3,Y8S4", "rarity_legendary"]` asks for legendary
 items from either season.
 
-Responses are pydantic models from `statscc.types`, such as `FullProfileEntity` and `MatchDetailsEntity`. Slugs in
-them resolve against `client.config.get()`. A field the API adds before the SDK knows it lands in the model's
-`model_extra`, and a value outside the document, such as a new enum member, is kept as sent rather than refused.
+Responses are pydantic models from `statscc.types`, such as `FullProfileEntity` and `MatchDetailsEntity`. Slugs in them
+resolve against `client.config.get()`. A field the API adds before the SDK knows it lands in the model's `model_extra`,
+and a value outside the document, such as a new enum member, is kept as sent rather than refused.
 
 ## Per-request options
 
@@ -131,8 +131,8 @@ client.profiles.get(
 )
 ```
 
-To cancel an async call, cancel its task: `asyncio.timeout()` and `task.cancel()` stop the request and any retry
-still to come.
+To cancel an async call, cancel its task: `asyncio.timeout()` and `task.cancel()` stop the request and any retry still
+to come.
 
 ## Errors
 
@@ -155,9 +155,9 @@ Every error the SDK raises is a `StatsCCError`. A response outside 2xx raises an
 Any other status, such as `413 payload_too_large`, raises a plain `APIError`. A request that gets no response raises
 `APIConnectionError`, or `APITimeoutError`, its subclass, when it timed out.
 
-A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another.
-A sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under
-any such restriction `profiles.search` finds only the listed profiles, and `matches.list_recent` is refused.
+A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another. A
+sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under any
+such restriction `profiles.search` finds only the listed profiles, and `matches.list_recent` is refused.
 
 ```python
 import statscc
@@ -185,8 +185,8 @@ to 8 s, jittered down by up to a quarter. A `Retry-After` longer than `max_retry
 `429 quota_exceeded` is never retried, since it lasts until the quota resets, `error.retry_after` seconds from now.
 
 The API answers `503 timeout` to a request it could not finish in 10 seconds, well inside the client's `timeout`, and
-the client retries it like any 5xx. A request answered with a 5xx or a 429 is not charged against the quota, so a
-retry costs only when it succeeds.
+the client retries it like any 5xx. A request answered with a 5xx or a 429 is not charged against the quota, so a retry
+costs only when it succeeds.
 
 ```python
 client = StatsCC(max_retries=5, max_retry_delay=120.0)
@@ -195,8 +195,8 @@ client.matches.get(match_id, options={"max_retries": 0})
 
 ## Rate limits and quota
 
-`client.last_response` holds the latest response's `status`, `request_id`, `rate_limit` (`limit`, `remaining`,
-`reset` in seconds) and `quota` (`limit`, `remaining`, `reset_at`), each `None` when the response did not carry it:
+`client.last_response` holds the latest response's `status`, `request_id`, `rate_limit` (`limit`, `remaining`, `reset`
+in seconds) and `quota` (`limit`, `remaining`, `reset_at`), each `None` when the response did not carry it:
 
 ```python
 client.profiles.get(profile_id)
@@ -250,8 +250,8 @@ is `None`, sending no `cursor` for the first page.
 
 `verify` checks a webhook request's Standard Webhooks signature and returns the typed event, `MatchEndedEvent` or
 `ProfileUpdatedEvent`, or `UnknownWebhookEvent` for a type this version does not know yet. Pass the raw body as
-received, before any JSON parsing, the request headers, and the endpoint's signing secret. It needs no API key and
-makes no request.
+received, before any JSON parsing, the request headers, and the endpoint's signing secret. It needs no API key and makes
+no request.
 
 ```python
 from collections.abc import Mapping
@@ -278,13 +278,13 @@ def receive(body: bytes, headers: Mapping[str, str]) -> int:
     return 204
 ```
 
-Call it from any framework with the raw body: `receive(await request.body(), request.headers)` in FastAPI or
-Starlette, `receive(request.get_data(), request.headers)` in Flask, `receive(request.body, request.headers)` in Django.
+Call it from any framework with the raw body: `receive(await request.body(), request.headers)` in FastAPI or Starlette,
+`receive(request.get_data(), request.headers)` in Flask, `receive(request.body, request.headers)` in Django.
 
-The same function stands alone as `statscc.verify_webhook`, and takes any headers object with `items()`, such as
-Flask's or Django's, or a list of pairs. It refuses a request missing `webhook-id`, `webhook-timestamp` or
-`webhook-signature`, one whose timestamp is more than `tolerance` seconds (300 by default) from now, and one no
-signature matches. While rolling a secret, pass both, and a request verifies when any signature matches any secret:
+The same function stands alone as `statscc.verify_webhook`, and takes any headers object with `items()`, such as Flask's
+or Django's, or a list of pairs. It refuses a request missing `webhook-id`, `webhook-timestamp` or `webhook-signature`,
+one whose timestamp is more than `tolerance` seconds (300 by default) from now, and one no signature matches. While
+rolling a secret, pass both, and a request verifies when any signature matches any secret:
 
 ```python
 event = statscc.verify_webhook(body, headers, [new_secret, old_secret], tolerance=600)
@@ -313,9 +313,9 @@ for subscription in client.webhooks.profiles.list(endpoint_id):
 client.webhooks.profiles.remove(endpoint_id, profile_ids=[profile_id])
 ```
 
-`add` and `remove` take 1 to 100 ids a call. `add` raises `ConflictError` with kind `subscription_limit_reached`,
-adding none, when the application's cap would be passed. An endpoint the application does not own raises
-`NotFoundError` with kind `unknown_webhook`.
+`add` and `remove` take 1 to 100 ids a call. `add` raises `ConflictError` with kind `subscription_limit_reached`, adding
+none, when the application's cap would be passed. An endpoint the application does not own raises `NotFoundError` with
+kind `unknown_webhook`.
 
 An endpoint's id is `wh_` and a ULID, such as `wh_01jcq7w8zk5m3n4p6r8t0v2x4z`, typed `WebhookId`. Anything else raises a
 `ValidationError` whose issue has kind `invalid_id`.
@@ -328,8 +328,8 @@ that `Literal`, so a `match` over it can be exhaustive, and a value the API adds
 The package ships `py.typed`, and passes mypy and pyright in strict mode.
 
 Ids are strings. The ones the developer platform hands out are a prefix and a 26-character ULID, and each has a named
-alias in `statscc.types`: `RequestId` (`req_`), `WebhookId` (`wh_`) and `WebhookEventId` (`evt_`). Profile and match
-ids are UUIDs.
+alias in `statscc.types`: `RequestId` (`req_`), `WebhookId` (`wh_`) and `WebhookEventId` (`evt_`). Profile and match ids
+are UUIDs.
 
 ## Development
 
@@ -344,11 +344,11 @@ uv run mypy && uv run pyright
 uv run pytest
 ```
 
-`types/siege.py` and `types/params.py` are generated and never edited by hand: CI fails when they are stale. The
-webhook event bodies in `types/webhooks.py` are written by hand, since the OpenAPI document describes the API's routes,
-not the requests stats.cc sends. Tests answer with the document's examples and with responses captured from the API,
-in `tests/fixtures`, and every Python sample in this README runs in `tests/test_readme.py`. The style the code follows
-is `.agents/rules/python-style.md` at the repo root.
+`types/siege.py` and `types/params.py` are generated and never edited by hand: CI fails when they are stale. The webhook
+event bodies in `types/webhooks.py` are written by hand, since the OpenAPI document describes the API's routes, not the
+requests stats.cc sends. Tests answer with the document's examples and with responses captured from the API, in
+`tests/fixtures`, and every Python sample in this README runs in `tests/test_readme.py`. The style the code follows is
+`.agents/rules/python-style.md` at the repo root.
 
 ## License
 
