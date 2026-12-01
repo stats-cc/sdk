@@ -126,5 +126,7 @@ def test_quota_exceeded_error_carries_the_quota() -> None:
         FakeAPI([captured("quota-exceeded")]).client().config.get()
     assert caught.value.quota is not None
     assert caught.value.quota.remaining == 0
-    assert caught.value.retry_after == 6362
+    assert caught.value.quota.limit == 250
+    assert caught.value.retry_after == 4503
+    assert caught.value.request_id == "req_01m8swgp01fxjh2dqfsk398p6r"
     assert "QuotaExceededError(status=429, kind='quota_exceeded'" in repr(caught.value)

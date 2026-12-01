@@ -21,7 +21,7 @@ from statscc import (
 )
 from statscc.types import UnknownWebhookEvent
 
-from .helpers import webhook_body
+from .helpers import delivery, webhook_body
 
 NOW = datetime(2026, 11, 12, 20, 14, 3, tzinfo=UTC).timestamp()
 TIMESTAMP = str(int(NOW))
@@ -223,3 +223,33 @@ def test_leaves_level_unset_when_the_game_reported_none() -> None:
     event = verify_webhook(body, headers(secret, body, PROFILE_ID), secret, now=NOW)
     assert isinstance(event, ProfileUpdatedEvent)
     assert event.data.level is None
+
+
+@pytest.mark.parametrize("name", ["match-ended", "profile-updated"])
+def test_verifies_a_delivery_captured_from_the_webhooks_service(name: str) -> None:
+    sent = delivery(name)
+    now = float(sent["headers"]["webhook-timestamp"])
+    event = verify_webhook(sent["body"], sent["headers"], sent["secret"], now=now)
+    assert event.id == sent["headers"]["webhook-id"]
+    sent_body = json.loads(sent["body"])
+    assert event.type == sent_body["type"]
+    assert event.created_at == datetime.fromisoformat(sent_body["created_at"])
+    assert verify_signature(sent["body"], sent["headers"], sent["secret"], now=now) == sent["body"].encode()
+
+
+def test_leaves_rank_points_change_unset_in_a_captured_match_outside_ranked() -> None:
+    sent = delivery("match-ended")
+    event = verify_webhook(
+        sent["body"], sent["headers"], sent["secret"], now=float(sent["headers"]["webhook-timestamp"])
+    )
+    assert isinstance(event, MatchEndedEvent)
+    assert event.data.mode == "unranked-bomb"
+    assert [profile.rank_points_change for profile in event.data.profiles] == [None, None]
+    assert event.data.scores[event.data.profiles[0].team] == 4
+
+
+def test_refuses_a_captured_delivery_once_its_body_changes() -> None:
+    sent = delivery("profile-updated")
+    tampered = sent["body"].replace('"level":122', '"level":123')
+    with pytest.raises(WebhookVerificationError):
+        verify_webhook(tampered, sent["headers"], sent["secret"], now=float(sent["headers"]["webhook-timestamp"]))

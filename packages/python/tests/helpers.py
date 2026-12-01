@@ -65,6 +65,15 @@ def webhook_body(name: str) -> str:
     return (FIXTURES / "webhooks" / f"{name}.json").read_text(encoding="utf-8")
 
 
+def delivery(event: str) -> dict[str, Any]:
+    """A request the webhooks service delivered, captured from `fixtures/webhooks/delivery-<event>.json`.
+
+    It holds the headers, the raw body and the signing secret of the endpoint it went to.
+    """
+    loaded: dict[str, Any] = json.loads((FIXTURES / "webhooks" / f"delivery-{event}.json").read_text(encoding="utf-8"))
+    return loaded
+
+
 def json_response(body: object, headers: dict[str, str] | None = None) -> httpx.Response:
     return httpx.Response(200, json=body, headers=headers)
 
