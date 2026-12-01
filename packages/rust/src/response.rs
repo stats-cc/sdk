@@ -62,6 +62,7 @@ impl ResponseMeta {
         let request_id = header_str(&headers, "x-request-id").map(|id| RequestId(id.to_owned()));
         let rate_limit = read_rate_limit(&headers);
         let quota = read_quota(&headers);
+
         Self {
             status,
             headers,
@@ -69,6 +70,10 @@ impl ResponseMeta {
             rate_limit,
             quota,
         }
+    }
+
+    pub(crate) fn is_success(&self) -> bool {
+        (200..300).contains(&self.status)
     }
 }
 

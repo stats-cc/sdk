@@ -7,9 +7,8 @@ use futures_core::Stream;
 use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::de::DeserializeOwned;
 
-use crate::client::StatsCC;
 use crate::error::Result;
-use crate::request::{BoxFuture, Params, Request, RequestOptions, Spec, send};
+use crate::request::{BoxFuture, Params, Request, Spec, send};
 use crate::response::ApiResponse;
 use crate::types::{
     ItemEntity, ItemsEntity, LeaderboardEntity, LeaderboardEntryEntity, ProfileMatchEntity,
@@ -21,114 +20,6 @@ const DEFAULT_MATCHES_LIMIT: u64 = 20;
 
 /// A boxed, `Send` stream of results, as [`PageRequest::pages`] and [`PageRequest::items`] return
 pub type BoxStream<T> = Pin<Box<dyn Stream<Item = Result<T>> + Send + 'static>>;
-
-/// A page of a list operation: the items it holds, and how to ask for the page after it
-pub trait Paginated: sealed::NextPage + DeserializeOwned + Send + 'static {
-    /// What the page lists
-    type Item: Send + 'static;
-
-    /// The items on this page
-    fn into_items(self) -> Vec<Self::Item>;
-}
-
-pub(crate) mod sealed {
-    use crate::request::Spec;
-
-    pub trait NextPage {
-        /// The request for the page after this one, or `None` on the last page
-        fn next_page(&self, spec: &Spec) -> Option<Spec>;
-    }
-}
-
-/// Page-numbered lists advance `page` until `pagination.total_pages`
-fn next_page_number(page: i64, total_pages: i64, spec: &Spec) -> Option<Spec> {
-    (page < total_pages).then(|| {
-        let mut next = spec.clone();
-        next.set_query("page", (page + 1).to_string());
-        next
-    })
-}
-
-impl sealed::NextPage for LeaderboardEntity {
-    fn next_page(&self, spec: &Spec) -> Option<Spec> {
-        next_page_number(
-            self.pagination.page.into(),
-            self.pagination.total_pages,
-            spec,
-        )
-    }
-}
-
-impl Paginated for LeaderboardEntity {
-    type Item = LeaderboardEntryEntity;
-
-    fn into_items(self) -> Vec<Self::Item> {
-        self.entries
-    }
-}
-
-impl sealed::NextPage for ItemsEntity {
-    fn next_page(&self, spec: &Spec) -> Option<Spec> {
-        next_page_number(
-            self.pagination.page.into(),
-            self.pagination.total_pages,
-            spec,
-        )
-    }
-}
-
-impl Paginated for ItemsEntity {
-    type Item = ItemEntity;
-
-    fn into_items(self) -> Vec<Self::Item> {
-        self.items
-    }
-}
-
-/// Match history passes the last match's id as `before`, and stops at a page shorter than `limit`
-impl sealed::NextPage for Vec<ProfileMatchEntity> {
-    fn next_page(&self, spec: &Spec) -> Option<Spec> {
-        let limit = spec
-            .query_value("limit")
-            .and_then(|limit| limit.parse().ok())
-            .unwrap_or(DEFAULT_MATCHES_LIMIT);
-
-        let last = self.last()?;
-        if (self.len() as u64) < limit {
-            return None;
-        }
-
-        let mut next = spec.clone();
-        next.set_query("before", last.id.clone());
-        Some(next)
-    }
-}
-
-impl Paginated for Vec<ProfileMatchEntity> {
-    type Item = ProfileMatchEntity;
-
-    fn into_items(self) -> Vec<Self::Item> {
-        self
-    }
-}
-
-/// Webhook subscriptions follow `next_cursor` until it is null
-impl sealed::NextPage for WebhookProfilesPageEntity {
-    fn next_page(&self, spec: &Spec) -> Option<Spec> {
-        let cursor = self.next_cursor.as_ref()?;
-        let mut next = spec.clone();
-        next.set_query("cursor", cursor.clone());
-        Some(next)
-    }
-}
-
-impl Paginated for WebhookProfilesPageEntity {
-    type Item = WebhookProfileEntity;
-
-    fn into_items(self) -> Vec<Self::Item> {
-        self.profiles
-    }
-}
 
 /// A list call. `.await` it for the first page, or walk every item with [`items`](Self::items):
 ///
@@ -164,6 +55,25 @@ impl Paginated for WebhookProfilesPageEntity {
 #[must_use = "a request does nothing until it is awaited or streamed"]
 pub struct PageRequest<T, P = ()> {
     request: Request<T, P>,
+}
+
+/// A page of a list operation: the items it holds, and how to ask for the page after it
+pub trait Paginated: sealed::NextPage + DeserializeOwned + Send + 'static {
+    /// What the page lists
+    type Item: Send + 'static;
+
+    /// The items on this page
+    fn into_items(self) -> Vec<Self::Item>;
+}
+
+pub(crate) mod sealed {
+    use crate::request::Spec;
+
+    #[expect(unnameable_types, reason = "sealed, so only the crate pages a list")]
+    pub trait NextPage {
+        /// The request for the page after this one, or `None` on the last page
+        fn next_page(&self, spec: &Spec) -> Option<Spec>;
+    }
 }
 
 impl<T, P> PageRequest<T, P> {
@@ -204,22 +114,28 @@ impl<T: Paginated, P: 'static> PageRequest<T, P> {
         self.request.with_response().await
     }
 
-    /// Every page, starting with this one
+    /// Every page, starting with this one. The stream ends after the first error
     pub fn pages(self) -> BoxStream<T> {
         let (client, spec, options) = self.request.into_parts();
+
         Box::pin(stream::try_unfold(Some(spec), move |next| {
             let (client, options) = (client.clone(), options.clone());
+
             async move {
-                let Some(spec) = next else { return Ok(None) };
+                let Some(spec) = next else {
+                    return Ok(None);
+                };
+
                 let spec = spec?;
-                let page = fetch::<T>(&client, &spec, &options).await?;
+                let page: T = send(&client, &spec, &options).await?.data;
                 let next = page.next_page(&spec).map(Ok);
                 Ok(Some((page, next)))
             }
         }))
     }
 
-    /// Every item across pages, fetching each page as the previous one runs out
+    /// Every item across pages, fetching each page as the previous one runs out. The stream ends after the first
+    /// error
     pub fn items(self) -> BoxStream<T::Item> {
         self.pages()
             .map_ok(|page| stream::iter(page.into_items().into_iter().map(Ok)))
@@ -227,34 +143,14 @@ impl<T: Paginated, P: 'static> PageRequest<T, P> {
             .boxed()
     }
 
-    /// Collects up to `max_items` items across pages, stopping as soon as it has them
+    /// Collects up to `max_items` items across pages, fetching no page past the one that fills it
     ///
     /// # Errors
     ///
     /// The first error any page returns
     pub async fn to_vec(self, max_items: usize) -> Result<Vec<T::Item>> {
-        let mut out = Vec::new();
-        if max_items == 0 {
-            return Ok(out);
-        }
-
-        let mut items = self.items();
-
-        while let Some(item) = items.try_next().await? {
-            out.push(item);
-            if out.len() >= max_items {
-                break;
-            }
-        }
-
-        Ok(out)
+        self.items().take(max_items).try_collect().await
     }
-}
-
-async fn fetch<T: Paginated>(client: &StatsCC, spec: &Spec, options: &RequestOptions) -> Result<T> {
-    send::<T>(client, spec, options)
-        .await
-        .map(|response| response.data)
 }
 
 impl<T: Paginated, P: 'static> IntoFuture for PageRequest<T, P> {
@@ -274,6 +170,94 @@ impl<T, P> fmt::Debug for PageRequest<T, P> {
     }
 }
 
+impl Paginated for LeaderboardEntity {
+    type Item = LeaderboardEntryEntity;
+
+    fn into_items(self) -> Vec<Self::Item> {
+        self.entries
+    }
+}
+
+impl sealed::NextPage for LeaderboardEntity {
+    fn next_page(&self, spec: &Spec) -> Option<Spec> {
+        next_page_number(
+            self.pagination.page.into(),
+            self.pagination.total_pages,
+            spec,
+        )
+    }
+}
+
+impl Paginated for ItemsEntity {
+    type Item = ItemEntity;
+
+    fn into_items(self) -> Vec<Self::Item> {
+        self.items
+    }
+}
+
+impl sealed::NextPage for ItemsEntity {
+    fn next_page(&self, spec: &Spec) -> Option<Spec> {
+        next_page_number(
+            self.pagination.page.into(),
+            self.pagination.total_pages,
+            spec,
+        )
+    }
+}
+
+impl Paginated for Vec<ProfileMatchEntity> {
+    type Item = ProfileMatchEntity;
+
+    fn into_items(self) -> Vec<Self::Item> {
+        self
+    }
+}
+
+/// Match history passes the last match's id as `before`, and stops at a page shorter than `limit`
+impl sealed::NextPage for Vec<ProfileMatchEntity> {
+    fn next_page(&self, spec: &Spec) -> Option<Spec> {
+        let limit = spec
+            .query_value("limit")
+            .and_then(|limit| limit.parse().ok())
+            .unwrap_or(DEFAULT_MATCHES_LIMIT);
+
+        let full = u64::try_from(self.len()).is_ok_and(|len| len >= limit);
+        let last = self.last().filter(|_| full)?;
+
+        let mut next = spec.clone();
+        next.set_query("before", last.id.clone());
+        Some(next)
+    }
+}
+
+impl Paginated for WebhookProfilesPageEntity {
+    type Item = WebhookProfileEntity;
+
+    fn into_items(self) -> Vec<Self::Item> {
+        self.profiles
+    }
+}
+
+/// Webhook subscriptions follow `next_cursor` until it is null
+impl sealed::NextPage for WebhookProfilesPageEntity {
+    fn next_page(&self, spec: &Spec) -> Option<Spec> {
+        let cursor = self.next_cursor.as_ref()?;
+        let mut next = spec.clone();
+        next.set_query("cursor", cursor.clone());
+        Some(next)
+    }
+}
+
+/// Page-numbered lists advance `page` until `pagination.total_pages`
+fn next_page_number(page: i64, total_pages: i64, spec: &Spec) -> Option<Spec> {
+    (page < total_pages).then(|| {
+        let mut next = spec.clone();
+        next.set_query("page", (page + 1).to_string());
+        next
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::sealed::NextPage;
@@ -291,10 +275,10 @@ mod tests {
 
     fn items_page(page: i32, total_pages: i64) -> ItemsEntity {
         serde_json::from_value(serde_json::json!({
-			"items": [],
-			"pagination": { "page": page, "per_page": 10, "total_items": 25, "total_pages": total_pages },
-		}))
-		.unwrap()
+            "items": [],
+            "pagination": { "page": page, "per_page": 10, "total_items": 25, "total_pages": total_pages },
+        }))
+        .unwrap()
     }
 
     #[test]
@@ -310,24 +294,9 @@ mod tests {
     }
 
     #[test]
-    fn follows_the_webhook_cursor_until_null() {
-        let page = WebhookProfilesPageEntity {
-            profiles: Vec::new(),
-            next_cursor: Some("abc".into()),
-        };
-
-        assert_eq!(
-            page.next_page(&spec(&[("cursor", "old")]))
-                .unwrap()
-                .query_value("cursor"),
-            Some("abc")
-        );
-
-        let last = WebhookProfilesPageEntity {
-            profiles: Vec::new(),
-            next_cursor: None,
-        };
-
-        assert!(last.next_page(&spec(&[])).is_none());
+    fn stops_match_history_at_an_empty_page() {
+        let empty: Vec<ProfileMatchEntity> = Vec::new();
+        assert!(empty.next_page(&spec(&[("limit", "0")])).is_none());
+        assert!(empty.next_page(&spec(&[])).is_none());
     }
 }

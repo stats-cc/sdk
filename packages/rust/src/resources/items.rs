@@ -21,7 +21,7 @@ impl<'a> Items<'a> {
     /// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
     /// use statscc::types::SearchItemsQuery;
     ///
-    /// let query = SearchItemsQuery { tags: vec!["black-ice".into()], ..Default::default() };
+    /// let query = SearchItemsQuery { tags: vec!["rarity_legendary".into()], ..Default::default() };
     /// let items = statscc.items().search().params(query).to_vec(250).await?;
     /// # Ok(())
     /// # }
@@ -31,6 +31,14 @@ impl<'a> Items<'a> {
     }
 
     /// `GET /v2/items/{item_id}`: one item by Ubisoft's id for it
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
+    /// let item = statscc.items().get("c733b8f9-d464-1b93-ba92-765ed981ae5c").await?;
+    /// println!("{} ({})", item.name, item.type_);
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn get(&self, item_id: &str) -> Request<ItemEntity> {
         Request::new(self.client, Ok(Spec::get(["v2", "items", item_id])))
     }

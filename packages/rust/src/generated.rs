@@ -33,11 +33,11 @@ so a reader fills the gaps with zero*/
 pub enum BanTimelineInterval {
     Day,
     Minute,
-    /// A value this version of the SDK does not know, as the API sent it.
+    /// A value this version of the SDK does not know, as the API sent it
     Unknown(::std::string::String),
 }
 impl BanTimelineInterval {
-    /// The value as the API sends it.
+    /// The value as the API sends it
     pub fn as_str(&self) -> &str {
         match self {
             Self::Day => "day",
@@ -484,11 +484,11 @@ are left out. Absent when no such match is known*/
 pub enum EncounteredProfileType {
     Team,
     Enemy,
-    /// A value this version of the SDK does not know, as the API sent it.
+    /// A value this version of the SDK does not know, as the API sent it
     Unknown(::std::string::String),
 }
 impl EncounteredProfileType {
-    /// The value as the API sends it.
+    /// The value as the API sends it
     pub fn as_str(&self) -> &str {
         match self {
             Self::Team => "team",
@@ -594,7 +594,7 @@ pub enum ExternalBanEntity {
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         source: ::std::option::Option<::std::string::String>,
     },
-    /// A variant this version of the SDK does not know.
+    /// A variant this version of the SDK does not know
     #[serde(other)]
     Unknown,
 }
@@ -770,14 +770,14 @@ pub struct GadgetEntity {
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub small_thumbnail: ::std::option::Option<i64>,
 }
-///Query parameters of `GET /v2/bans/timeline` (`get_ban_timeline`).
+///Query parameters of `GET /v2/bans/timeline` (`get_ban_timeline`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct GetBanTimelineQuery {
     /**`day` counts every ban ever recorded per UTC day, and `minute` counts the last 24 hours per
 minute*/
     pub interval: BanTimelineInterval,
 }
-///Query parameters of `GET /v2/leaderboards/level` (`get_level_leaderboard`).
+///Query parameters of `GET /v2/leaderboards/level` (`get_level_leaderboard`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct GetLevelLeaderboardQuery {
     ///Page to read, from 1. Defaults to 1. A page past the last answers an empty list
@@ -789,7 +789,7 @@ pub struct GetLevelLeaderboardQuery {
     ///Platform family to rank within, `pc` or `console`, or `all` to combine every platform
     pub platform: ::std::string::String,
 }
-///Query parameters of `GET /v2/leaderboards/modes/{mode}` (`get_mode_leaderboard`).
+///Query parameters of `GET /v2/leaderboards/modes/{mode}` (`get_mode_leaderboard`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct GetModeLeaderboardQuery {
     ///Page to read, from 1. Defaults to 1. A page past the last answers an empty list
@@ -808,7 +808,7 @@ pub struct GetModeLeaderboardQuery {
 (headshot percentage)*/
     pub stat: ::std::string::String,
 }
-///Query parameters of `GET /v2/leaderboards/playlists/{playlist}` (`get_playlist_leaderboard`).
+///Query parameters of `GET /v2/leaderboards/playlists/{playlist}` (`get_playlist_leaderboard`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct GetPlaylistLeaderboardQuery {
     ///Page to read, from 1. Defaults to 1. A page past the last answers an empty list
@@ -830,21 +830,21 @@ pub struct GetPlaylistLeaderboardQuery {
 `leaderboard_stats` in `GET /v2/config`*/
     pub stat: ::std::string::String,
 }
-///Query parameters of `GET /v2/profiles/{platform_slug}/{username}` (`get_profile_by_username`).
+///Query parameters of `GET /v2/profiles/{platform_slug}/{username}` (`get_profile_by_username`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileByUsernameQuery {
     ///Count this request as a profile view. Leave false for automated lookups
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub increment_views: ::std::option::Option<bool>,
 }
-///Query parameters of `GET /v2/profiles/vanity/{name}` (`get_profile_by_vanity`).
+///Query parameters of `GET /v2/profiles/vanity/{name}` (`get_profile_by_vanity`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileByVanityQuery {
     ///Count this request as a profile view. Leave false for automated lookups
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub increment_views: ::std::option::Option<bool>,
 }
-///Query parameters of `GET /v2/profiles/{profile_id}/datacenters` (`get_profile_datacenters`).
+///Query parameters of `GET /v2/profiles/{profile_id}/datacenters` (`get_profile_datacenters`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileDatacentersQuery {
     /**Season slug to scope the breakdown to, as listed under `seasons` in the config endpoint.
@@ -852,7 +852,7 @@ Defaults to the current season*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub season: ::std::option::Option<::std::string::String>,
 }
-///Query parameters of `GET /v2/profiles/{profile_id}/encounters` (`get_profile_encounters`).
+///Query parameters of `GET /v2/profiles/{profile_id}/encounters` (`get_profile_encounters`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileEncountersQuery {
     ///Profiles to return, from 1 to 100. Defaults to 20
@@ -871,7 +871,7 @@ the last 90 days*/
     #[serde(rename = "type", skip_serializing_if = "::std::option::Option::is_none")]
     pub type_: ::std::option::Option<EncounteredProfileType>,
 }
-///Query parameters of `GET /v2/profiles/{profile_id}/maps` (`get_profile_maps`).
+///Query parameters of `GET /v2/profiles/{profile_id}/maps` (`get_profile_maps`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileMapsQuery {
     /**Playlist slug to scope to, as listed under `playlists` in the config endpoint. Defaults
@@ -883,7 +883,7 @@ every season*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub season: ::std::option::Option<::std::string::String>,
 }
-///Query parameters of `GET /v2/profiles/{profile_id}/matches` (`get_profile_matches`).
+///Query parameters of `GET /v2/profiles/{profile_id}/matches` (`get_profile_matches`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileMatchesQuery {
     ///Return matches newer than this match id, for polling since the last one you saw
@@ -910,7 +910,7 @@ every season*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub season: ::std::option::Option<::std::string::String>,
 }
-///Query parameters of `GET /v2/profiles/{profile_id}/operators` (`get_profile_operators`).
+///Query parameters of `GET /v2/profiles/{profile_id}/operators` (`get_profile_operators`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileOperatorsQuery {
     ///Map slug to scope to, as listed under `maps` in the config endpoint
@@ -925,14 +925,14 @@ every season*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub season: ::std::option::Option<::std::string::String>,
 }
-///Query parameters of `GET /v2/profiles/{profile_id}` (`get_profile`).
+///Query parameters of `GET /v2/profiles/{profile_id}` (`get_profile`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileQuery {
     ///Count this request as a profile view. Leave false for automated lookups
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub increment_views: ::std::option::Option<bool>,
 }
-///Query parameters of `GET /v2/profiles/{profile_id}/summary` (`get_profile_summary`).
+///Query parameters of `GET /v2/profiles/{profile_id}/summary` (`get_profile_summary`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileSummaryQuery {
     /**End of the window to aggregate over, exclusive, floored to the hour. Defaults to 24
@@ -948,7 +948,7 @@ hours before `end_date`*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub start_date: ::std::option::Option<::std::string::String>,
 }
-///Query parameters of `GET /v2/distributions/ranks` (`get_rank_distribution`).
+///Query parameters of `GET /v2/distributions/ranks` (`get_rank_distribution`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetRankDistributionQuery {
     /**`pc` or `console` to count one platform family, or `all` to count every platform together.
@@ -959,7 +959,7 @@ Defaults to `all`*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub season: ::std::option::Option<::std::string::String>,
 }
-///Query parameters of `GET /v2/leaderboards/ranked` (`get_ranked_leaderboard`).
+///Query parameters of `GET /v2/leaderboards/ranked` (`get_ranked_leaderboard`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct GetRankedLeaderboardQuery {
     ///Page to read, from 1. Defaults to 1. A page past the last answers an empty list
@@ -977,7 +977,7 @@ pub struct GetRankedLeaderboardQuery {
 `kills` or `deaths`*/
     pub stat: ::std::string::String,
 }
-///Query parameters of `GET /v2/leaderboards/standard` (`get_standard_leaderboard`).
+///Query parameters of `GET /v2/leaderboards/standard` (`get_standard_leaderboard`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct GetStandardLeaderboardQuery {
     ///Page to read, from 1. Defaults to 1. A page past the last answers an empty list
@@ -1223,7 +1223,7 @@ profile*/
     ///Matches won in the session
     pub wins: i32,
 }
-///Query parameters of `GET /v2/webhooks/{webhook_id}/profiles` (`list_webhook_profiles`).
+///Query parameters of `GET /v2/webhooks/{webhook_id}/profiles` (`list_webhook_profiles`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct ListWebhookProfilesQuery {
     ///The `next_cursor` of the page before. Unset reads the first page
@@ -1244,6 +1244,11 @@ pub struct ListWebhookProfilesQuery {
 )]
 #[serde(transparent)]
 pub struct LocalizedString(pub ::std::string::String);
+impl ::std::convert::From<&str> for LocalizedString {
+    fn from(value: &str) -> Self {
+        Self(value.to_owned())
+    }
+}
 impl ::std::ops::Deref for LocalizedString {
     type Target = ::std::string::String;
     fn deref(&self) -> &::std::string::String {
@@ -2079,6 +2084,11 @@ pub struct RegionEntity {
 )]
 #[serde(transparent)]
 pub struct RequestId(pub ::std::string::String);
+impl ::std::convert::From<&str> for RequestId {
+    fn from(value: &str) -> Self {
+        Self(value.to_owned())
+    }
+}
 impl ::std::ops::Deref for RequestId {
     type Target = ::std::string::String;
     fn deref(&self) -> &::std::string::String {
@@ -2117,7 +2127,7 @@ pub struct RoundEndReasonEntity {
     ///Key this entry is stored under, and the value other responses refer to it by
     pub slug: ::std::string::String,
 }
-///Query parameters of `GET /v2/items` (`search_items`).
+///Query parameters of `GET /v2/items` (`search_items`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct SearchItemsQuery {
     ///`asc` or `desc`. Defaults to `asc`
@@ -2153,11 +2163,11 @@ from either season*/
 pub enum SearchItemsQueryDirection {
     Asc,
     Desc,
-    /// A value this version of the SDK does not know, as the API sent it.
+    /// A value this version of the SDK does not know, as the API sent it
     Unknown(::std::string::String),
 }
 impl SearchItemsQueryDirection {
-    /// The value as the API sends it.
+    /// The value as the API sends it
     pub fn as_str(&self) -> &str {
         match self {
             Self::Asc => "asc",
@@ -2217,11 +2227,11 @@ Defaults to `name`*/
 pub enum SearchItemsQuerySort {
     Name,
     FirstListed,
-    /// A value this version of the SDK does not know, as the API sent it.
+    /// A value this version of the SDK does not know, as the API sent it
     Unknown(::std::string::String),
 }
 impl SearchItemsQuerySort {
-    /// The value as the API sends it.
+    /// The value as the API sends it
     pub fn as_str(&self) -> &str {
         match self {
             Self::Name => "name",
@@ -2288,7 +2298,7 @@ when none is set or the profile does not hold `customization`*/
     #[serde(rename = "type")]
     pub type_: SearchResultType,
 }
-///Query parameters of `GET /v2/profiles/search` (`search_profiles`).
+///Query parameters of `GET /v2/profiles/search` (`search_profiles`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct SearchProfilesQuery {
     /**Ask Ubisoft for the username directly when it is not already known to stats.cc. Slower, so
@@ -2311,11 +2321,11 @@ use it only when a search for a known-good username comes back empty*/
 pub enum SearchResultType {
     Username,
     Alias,
-    /// A value this version of the SDK does not know, as the API sent it.
+    /// A value this version of the SDK does not know, as the API sent it
     Unknown(::std::string::String),
 }
 impl SearchResultType {
-    /// The value as the API sends it.
+    /// The value as the API sends it
     pub fn as_str(&self) -> &str {
         match self {
             Self::Username => "username",
@@ -2514,11 +2524,11 @@ pub enum ValidationKind {
     InvalidVariant,
     InvalidSlug,
     InvalidValue,
-    /// A value this version of the SDK does not know, as the API sent it.
+    /// A value this version of the SDK does not know, as the API sent it
     Unknown(::std::string::String),
 }
 impl ValidationKind {
-    /// The value as the API sends it.
+    /// The value as the API sends it
     pub fn as_str(&self) -> &str {
         match self {
             Self::InvalidType => "invalid_type",
@@ -2668,6 +2678,11 @@ off*/
 )]
 #[serde(transparent)]
 pub struct WebhookId(pub ::std::string::String);
+impl ::std::convert::From<&str> for WebhookId {
+    fn from(value: &str) -> Self {
+        Self(value.to_owned())
+    }
+}
 impl ::std::ops::Deref for WebhookId {
     type Target = ::std::string::String;
     fn deref(&self) -> &::std::string::String {

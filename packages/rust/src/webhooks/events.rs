@@ -1,5 +1,5 @@
 //! The OpenAPI document describes the API's routes, not the requests stats.cc sends to a webhook endpoint, so these
-//! bodies are written by hand from `docs/planning/developer-platform/SPEC.md` §10 in stats-cc-backend
+//! bodies are written by hand to the shape the stats.cc webhooks service sends
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;

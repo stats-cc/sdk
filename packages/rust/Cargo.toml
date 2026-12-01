@@ -1,22 +1,3 @@
-[workspace]
-members = [".", "codegen"]
-resolver = "3"
-
-[workspace.package]
-edition = "2024"
-license = "MIT"
-repository = "https://github.com/stats-cc/sdk"
-rust-version = "1.88"
-
-[workspace.lints.rust]
-missing_docs = "warn"
-unsafe_code = "forbid"
-
-[workspace.lints.clippy]
-expect_used = "warn"
-unwrap_used = "warn"
-panic = "warn"
-
 [package]
 name = "statscc"
 version = "0.1.0"
@@ -32,26 +13,70 @@ repository.workspace = true
 rust-version.workspace = true
 include = ["src/**", "README.md", "LICENSE", "Cargo.toml"]
 
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
 [lints]
 workspace = true
 
+[features]
+default = ["rustls-tls"]
+# TLS through rustls with the Mozilla root certificates bundled in
+rustls-tls = ["reqwest/rustls-tls"]
+# TLS through the platform's own library: SChannel, Security.framework or OpenSSL
+native-tls = ["reqwest/native-tls"]
+
 [dependencies]
-base64 = "0.22"
+base64 = { workspace = true }
 fastrand = "2"
 futures-core = "0.3"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
-hmac = "0.12"
+hmac = { workspace = true }
 http = "1"
 httpdate = "1"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "http2", "charset"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "http2", "charset"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-sha2 = "0.10"
+serde_json = { workspace = true }
+sha2 = { workspace = true }
 thiserror = "2"
 tokio = { version = "1", features = ["time"] }
 url = "2"
 
 [dev-dependencies]
+axum = { version = "0.8", default-features = false }
+futures = "0.3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 wiremock = "0.6"
-futures = "0.3"
+
+[workspace]
+members = [".", "codegen"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/stats-cc/sdk"
+rust-version = "1.88"
+
+[workspace.dependencies]
+base64 = "0.22"
+hmac = "0.12"
+serde_json = "1"
+sha2 = "0.10"
+
+[workspace.lints.rust]
+missing_debug_implementations = "deny"
+missing_docs = "deny"
+unnameable_types = "deny"
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+expect_used = "deny"
+panic = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"

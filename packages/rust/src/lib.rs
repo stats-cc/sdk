@@ -30,8 +30,20 @@
 //!
 //! [`webhooks::Webhook`] verifies the Standard Webhooks signature of a request stats.cc sent and returns the typed
 //! [`webhooks::WebhookEvent`]
+//!
+//! # Features
+//!
+//! - `rustls-tls`, on by default: TLS through rustls with the Mozilla root certificates bundled in
+//! - `native-tls`: TLS through the platform's own library, SChannel, Security.framework or OpenSSL
+//!
+//! With neither, the client reaches only `http` base URLs, unless [`ClientBuilder::http_client`] is given a `reqwest`
+//! client that has TLS of its own
 
-#![cfg_attr(docsrs, feature(doc_cfg))]
+pub use client::{ClientBuilder, DEFAULT_BASE_URL, StatsCC};
+pub use error::{ApiError, BoxError, Error, Result};
+pub use pagination::{BoxStream, PageRequest, Paginated};
+pub use request::{BoxFuture, ConfigParams, Params, Request};
+pub use response::{ApiResponse, Quota, RateLimit, ResponseMeta};
 
 mod client;
 mod error;
@@ -45,17 +57,27 @@ pub mod webhooks;
 
 /// Every schema of the API, generated from `openapi/siege.json`, plus one `<Operation>Query` struct per operation
 /// that takes query parameters
-#[rustfmt::skip]
-#[allow(missing_docs, rustdoc::broken_intra_doc_links, rustdoc::invalid_html_tags, rustdoc::bare_urls, clippy::all, clippy::pedantic, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#[allow(
+    missing_docs,
+    missing_debug_implementations,
+    rustdoc::broken_intra_doc_links,
+    rustdoc::invalid_html_tags,
+    rustdoc::bare_urls,
+    clippy::all,
+    clippy::pedantic,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "generated from the OpenAPI document, whose descriptions are not written as rustdoc"
+)]
 pub mod types {
-	include!("generated.rs");
+    include!("generated.rs");
 }
-
-pub use client::{ClientBuilder, DEFAULT_BASE_URL, StatsCC};
-pub use error::{ApiError, Error, Result};
-pub use pagination::{PageRequest, Paginated};
-pub use request::{ConfigParams, Params, Request};
-pub use response::{ApiResponse, Quota, RateLimit, ResponseMeta};
 
 /// The crate version, sent in the `user-agent` header
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Compiles every Rust sample in the README as a doc test, so a renamed method cannot leave one stale
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

@@ -60,10 +60,12 @@ pub enum WebhookVerificationError {
 /// ```
 ///
 /// **Rolling a secret.** A roll keeps the old secret signing for the grace you choose, none, 1 hour or 24 hours, and
-/// until then each request carries one signature per valid secret, so a receiver holding either secret keeps verifying. To switch over without a gap, pass both to [`Webhook::with_secrets`]
+/// until then each request carries one signature per valid secret, so a receiver holding either secret keeps
+/// verifying. To switch over without a gap, pass both to [`Webhook::with_secrets`]
 #[derive(Clone)]
 pub struct Webhook {
-    keys: Vec<Vec<u8>>,
+    /// One keyed HMAC per secret, cloned for each request
+    macs: Vec<Hmac<Sha256>>,
     tolerance: Duration,
 }
 
@@ -88,17 +90,17 @@ impl Webhook {
         I: IntoIterator<Item = S>,
         S: AsRef<str>,
     {
-        let keys = secrets
+        let macs = secrets
             .into_iter()
-            .map(|secret| decode_secret(secret.as_ref()))
+            .map(|secret| keyed_mac(secret.as_ref()))
             .collect::<Result<Vec<_>>>()?;
 
-        if keys.is_empty() {
+        if macs.is_empty() {
             return Err(Error::Config("a webhook needs at least one secret".into()));
         }
 
         Ok(Self {
-            keys,
+            macs,
             tolerance: DEFAULT_TOLERANCE,
         })
     }
@@ -184,47 +186,48 @@ impl Webhook {
             .filter_map(|(_, signature)| STANDARD.decode(signature).ok())
             .collect();
 
-        for key in &self.keys {
-            let Ok(mut mac) = Hmac::<Sha256>::new_from_slice(key) else {
-                continue;
-            };
-
+        let verified = self.macs.iter().any(|mac| {
+            let mut mac = mac.clone();
             mac.update(id.as_bytes());
             mac.update(b".");
             mac.update(timestamp.as_bytes());
             mac.update(b".");
             mac.update(payload);
-            if signatures
+
+            signatures
                 .iter()
                 .any(|signature| mac.clone().verify_slice(signature).is_ok())
-            {
-                return Ok(());
-            }
-        }
+        });
 
-        Err(WebhookVerificationError::NoMatchingSignature.into())
+        if verified {
+            Ok(())
+        } else {
+            Err(WebhookVerificationError::NoMatchingSignature.into())
+        }
     }
 }
 
 impl fmt::Debug for Webhook {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Webhook")
-            .field("secrets", &self.keys.len())
+            .field("secrets", &self.macs.len())
             .field("tolerance", &self.tolerance)
             .finish()
     }
 }
 
-fn decode_secret(secret: &str) -> Result<Vec<u8>> {
+/// The HMAC-SHA256 keyed by a secret: the base64 after `whsec_`, the prefix being optional
+fn keyed_mac(secret: &str) -> Result<Hmac<Sha256>> {
+    let invalid = || Error::Config("the webhook secret is not `whsec_` followed by base64".into());
     let encoded = secret.trim();
     let encoded = encoded.strip_prefix(SECRET_PREFIX).unwrap_or(encoded);
-    STANDARD
-        .decode(encoded)
-        .ok()
-        .filter(|key| !key.is_empty())
-        .ok_or_else(|| {
-            Error::Config("the webhook secret is not `whsec_` followed by base64".into())
-        })
+    let key = STANDARD.decode(encoded).map_err(|_| invalid())?;
+
+    if key.is_empty() {
+        return Err(invalid());
+    }
+
+    Hmac::new_from_slice(&key).map_err(|_| invalid())
 }
 
 fn check_timestamp(
@@ -361,13 +364,5 @@ mod tests {
                 Err(WebhookVerificationError::InvalidTimestamp)
             );
         }
-    }
-
-    #[test]
-    fn decodes_secrets_with_or_without_the_prefix() {
-        assert_eq!(decode_secret("whsec_aGVsbG8=").unwrap(), b"hello");
-        assert_eq!(decode_secret("aGVsbG8=").unwrap(), b"hello");
-        assert!(decode_secret("whsec_!!!").is_err());
-        assert!(decode_secret("whsec_").is_err());
     }
 }

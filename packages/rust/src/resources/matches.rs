@@ -4,7 +4,7 @@ use crate::StatsCC;
 use crate::request::{Request, Spec};
 use crate::types::{BatchMatchesBody, MatchDetailsEntity, MinimalMatchEntity};
 
-/// Matches. Needs the `matches` scope
+/// Matches. Needs a key with the `matches` scope
 #[derive(Clone, Copy, Debug)]
 pub struct Matches<'a> {
     client: &'a StatsCC,
@@ -28,7 +28,18 @@ impl<'a> Matches<'a> {
         Request::new(self.client, Ok(Spec::get(["v2", "matches", match_id])))
     }
 
-    /// `POST /v2/matches/batch`: a minimal view of up to 10 matches. Counts once against the quota, whatever the number of ids
+    /// `POST /v2/matches/batch`: a minimal view of up to 10 matches. Counts once against the quota, whatever the
+    /// number of ids
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
+    /// use statscc::types::BatchMatchesBody;
+    ///
+    /// let body = BatchMatchesBody { match_ids: vec!["7d1faf77-1b21-4ad3-b6df-3368e087a9f4".into()] };
+    /// let found = statscc.matches().batch(body).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn batch(&self, body: BatchMatchesBody) -> Request<Vec<MinimalMatchEntity>> {
         Request::new(
             self.client,
@@ -36,7 +47,15 @@ impl<'a> Matches<'a> {
         )
     }
 
-    /// `GET /v2/matches/recent`: the most recent ranked and quick match games
+    /// `GET /v2/matches/recent`: the most recent ranked and quick match games. Refused to an application restricted
+    /// to certain profiles
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
+    /// let recent = statscc.matches().list_recent().await?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn list_recent(&self) -> Request<Vec<MatchDetailsEntity>> {
         Request::new(self.client, Ok(Spec::get(["v2", "matches", "recent"])))
     }

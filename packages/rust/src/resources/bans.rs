@@ -19,7 +19,8 @@ impl<'a> Bans<'a> {
     /// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
     /// use statscc::types::{BanTimelineInterval, GetBanTimelineQuery};
     ///
-    /// let timeline = statscc.bans().get_timeline(GetBanTimelineQuery { interval: BanTimelineInterval::Day }).await?;
+    /// let query = GetBanTimelineQuery { interval: BanTimelineInterval::Day };
+    /// let timeline = statscc.bans().get_timeline(query).await?;
     /// # Ok(())
     /// # }
     /// ```

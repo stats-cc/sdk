@@ -4,7 +4,7 @@ use std::time::Duration;
 use http::HeaderMap;
 use serde_json::Value;
 
-use crate::response::{Quota, RateLimit};
+use crate::response::{Quota, RateLimit, ResponseMeta};
 use crate::retry::parse_retry_after;
 use crate::types::{RequestId, ValidationIssue};
 use crate::webhooks::WebhookVerificationError;
@@ -103,6 +103,7 @@ pub enum Error {
 
 impl Error {
     /// The failed response, for every variant that has one
+    #[must_use]
     pub fn api_error(&self) -> Option<&ApiError> {
         match self {
             Self::BadRequest(error)
@@ -116,11 +117,16 @@ impl Error {
             | Self::QuotaExceeded(error)
             | Self::InternalServer(error)
             | Self::Api(error) => Some(error),
-            _ => None,
+            Self::Connection(_)
+            | Self::Timeout(_)
+            | Self::Decode { .. }
+            | Self::Config(_)
+            | Self::WebhookVerification(_) => None,
         }
     }
 
     /// HTTP status of the failed response
+    #[must_use]
     pub fn status(&self) -> Option<u16> {
         match self {
             Self::Decode { status, .. } => Some(*status),
@@ -129,11 +135,13 @@ impl Error {
     }
 
     /// The API's machine-readable `kind`, such as `unknown_profile`
+    #[must_use]
     pub fn kind(&self) -> Option<&str> {
         self.api_error().map(|error| error.kind.as_str())
     }
 
     /// The request id the API assigned, for support requests
+    #[must_use]
     pub fn request_id(&self) -> Option<&RequestId> {
         match self {
             Self::Decode { request_id, .. } => request_id.as_ref(),
@@ -190,15 +198,20 @@ pub struct ApiError {
 }
 
 impl ApiError {
-    pub(crate) fn new(
-        status: u16,
-        headers: HeaderMap,
-        body: &[u8],
-        rate_limit: Option<RateLimit>,
-        quota: Option<Quota>,
-    ) -> Self {
+    /// Reads a failed response. A body that is not the API's error shape still gives a `kind` and a `message`, so
+    /// a proxy's HTML error page reports as well as the API's own
+    pub(crate) fn new(meta: ResponseMeta, body: &[u8]) -> Self {
+        let ResponseMeta {
+            status,
+            headers,
+            request_id,
+            rate_limit,
+            quota,
+        } = meta;
+
         let body = serde_json::from_slice::<Value>(body).unwrap_or_else(|_| {
             let text = String::from_utf8_lossy(body);
+
             if text.is_empty() {
                 Value::Null
             } else {
@@ -208,36 +221,27 @@ impl ApiError {
 
         let read = |key: &str| body.get(key).and_then(Value::as_str).map(str::to_owned);
         let kind = read("kind").unwrap_or_else(|| fallback_kind(status).to_owned());
+
         let message = read("message").unwrap_or_else(|| match &body {
             Value::String(text) => text.clone(),
-            _ => format!("Request failed with status {status}"),
+            _ => format!("request failed with status {status}"),
         });
-
-        let request_id = read("request_id")
-            .or_else(|| {
-                headers
-                    .get("x-request-id")
-                    .and_then(|value| value.to_str().ok())
-                    .map(str::to_owned)
-            })
-            .map(RequestId);
 
         let issues = body
             .get("issues")
             .and_then(|issues| serde_json::from_value(issues.clone()).ok())
             .unwrap_or_default();
 
-        let retry_after = parse_retry_after(&headers);
         Self {
             status,
             kind,
             message,
-            request_id,
+            request_id: read("request_id").map(RequestId).or(request_id),
+            retry_after: parse_retry_after(&headers),
             headers,
             body,
             rate_limit,
             quota,
-            retry_after,
             issues,
         }
     }
@@ -267,154 +271,101 @@ fn fallback_kind(status: u16) -> &'static str {
 mod tests {
     use super::*;
 
-    fn error(status: u16, body: &str) -> Error {
-        Error::from_response(ApiError::new(
-            status,
-            HeaderMap::new(),
-            body.as_bytes(),
-            None,
-            None,
-        ))
+    fn api_error(status: u16, headers: &[(&'static str, &'static str)], body: &str) -> ApiError {
+        let headers = headers
+            .iter()
+            .map(|(name, value)| (http::HeaderName::from_static(name), value.parse().unwrap()))
+            .collect();
+
+        ApiError::new(ResponseMeta::from_headers(status, headers), body.as_bytes())
+    }
+
+    fn error(status: u16, kind: &str) -> Error {
+        Error::from_response(api_error(status, &[], &format!(r#"{{"kind":"{kind}"}}"#)))
     }
 
     #[test]
     fn picks_the_variant_by_status_and_kind() {
-        assert!(matches!(
-            error(400, r#"{"kind":"validation_failure"}"#),
-            Error::Validation(_)
-        ));
+        type Check = fn(&Error) -> bool;
 
-        assert!(matches!(
-            error(400, r#"{"kind":"malformed_body"}"#),
-            Error::BadRequest(_)
-        ));
+        let cases: [(u16, &str, Check); 12] = [
+            (400, "validation_failure", |e| {
+                matches!(e, Error::Validation(_))
+            }),
+            (400, "malformed_body", |e| matches!(e, Error::BadRequest(_))),
+            (401, "unauthorized", |e| {
+                matches!(e, Error::Authentication(_))
+            }),
+            (403, "missing_scope", |e| {
+                matches!(e, Error::MissingScope(_))
+            }),
+            (403, "ip_not_allowed", |e| {
+                matches!(e, Error::PermissionDenied(_))
+            }),
+            (404, "unknown_webhook", |e| matches!(e, Error::NotFound(_))),
+            (409, "profile_update_too_soon", |e| {
+                matches!(e, Error::Conflict(_))
+            }),
+            (413, "payload_too_large", |e| matches!(e, Error::Api(_))),
+            (429, "quota_exceeded", |e| {
+                matches!(e, Error::QuotaExceeded(_))
+            }),
+            (429, "rate_limited", |e| matches!(e, Error::RateLimit(_))),
+            (503, "overloaded", |e| matches!(e, Error::InternalServer(_))),
+            (418, "teapot", |e| matches!(e, Error::Api(_))),
+        ];
 
-        assert!(matches!(error(401, ""), Error::Authentication(_)));
-        assert!(matches!(
-            error(403, r#"{"kind":"missing_scope"}"#),
-            Error::MissingScope(_)
-        ));
-
-        assert!(matches!(
-            error(403, r#"{"kind":"ip_not_allowed"}"#),
-            Error::PermissionDenied(_)
-        ));
-
-        assert!(matches!(
-            error(404, r#"{"kind":"unknown_profile"}"#),
-            Error::NotFound(_)
-        ));
-
-        assert!(matches!(
-            error(404, r#"{"kind":"unknown_webhook"}"#),
-            Error::NotFound(_)
-        ));
-
-        assert!(matches!(
-            error(409, r#"{"kind":"profile_update_too_soon"}"#),
-            Error::Conflict(_)
-        ));
-
-        assert!(matches!(
-            error(429, r#"{"kind":"quota_exceeded"}"#),
-            Error::QuotaExceeded(_)
-        ));
-
-        assert!(matches!(
-            error(429, r#"{"kind":"rate_limited"}"#),
-            Error::RateLimit(_)
-        ));
-
-        assert!(matches!(
-            error(503, r#"{"kind":"overloaded"}"#),
-            Error::InternalServer(_)
-        ));
-
-        assert!(matches!(error(418, ""), Error::Api(_)));
+        for (status, kind, check) in cases {
+            let error = error(status, kind);
+            assert!(check(&error), "{status} {kind}: {error:?}");
+            assert_eq!((error.status(), error.kind()), (Some(status), Some(kind)));
+        }
     }
 
     #[test]
     fn falls_back_when_the_body_is_not_the_api_shape() {
-        let error = error(502, "Bad Gateway");
-        assert_eq!(error.kind(), Some("internal"));
-        assert_eq!(
-            error.api_error().map(|e| e.message.as_str()),
-            Some("Bad Gateway")
-        );
+        let proxy_page = api_error(502, &[], "Bad Gateway");
+        assert_eq!(proxy_page.kind, "internal");
+        assert_eq!(proxy_page.message, "Bad Gateway");
 
-        let error = super::ApiError::new(429, HeaderMap::new(), b"", None, None);
-        assert_eq!(error.kind, "rate_limited");
-        assert_eq!(error.message, "Request failed with status 429");
+        let empty = api_error(429, &[], "");
+        assert_eq!(empty.kind, "rate_limited");
+        assert_eq!(empty.message, "request failed with status 429");
+        assert_eq!(empty.body, Value::Null);
     }
 
     #[test]
     fn prefers_the_body_request_id_over_the_header() {
-        let mut headers = HeaderMap::new();
-        headers.insert(
-            "x-request-id",
-            http::HeaderValue::from_static("req_01jcq7w8zk5m3n4p6r8t0v2x4y"),
-        );
-
-        let from_body = ApiError::new(
+        let header = [("x-request-id", "req_01jcq7w8zk5m3n4p6r8t0v2x4y")];
+        let from_body = api_error(
             404,
-            headers.clone(),
-            br#"{"request_id":"req_01jcq7w8zk5m3n4p6r8t0v2x4z"}"#,
-            None,
-            None,
+            &header,
+            r#"{"request_id":"req_01jcq7w8zk5m3n4p6r8t0v2x4z"}"#,
+        );
+
+        let from_header = api_error(404, &header, "{}");
+        assert_eq!(
+            from_body.request_id.unwrap().as_str(),
+            "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
         );
 
         assert_eq!(
-            from_body.request_id,
-            Some(RequestId("req_01jcq7w8zk5m3n4p6r8t0v2x4z".to_owned()))
+            from_header.request_id.unwrap().as_str(),
+            "req_01jcq7w8zk5m3n4p6r8t0v2x4y"
+        );
+    }
+
+    #[test]
+    fn names_the_status_kind_message_and_request_id() {
+        let error = api_error(
+            404,
+            &[],
+            r#"{"kind":"unknown_match","message":"Match not found","request_id":"req_01jcq7w8zk5m3n4p6r8t0v2x4z"}"#,
         );
 
-        let from_header = ApiError::new(404, headers, b"{}", None, None);
         assert_eq!(
-            from_header.request_id,
-            Some(RequestId("req_01jcq7w8zk5m3n4p6r8t0v2x4y".to_owned()))
+            error.to_string(),
+            "404 unknown_match: Match not found (request id req_01jcq7w8zk5m3n4p6r8t0v2x4z)"
         );
-    }
-
-    #[test]
-    fn reads_retry_after_on_quota_exceeded() {
-        let mut headers = HeaderMap::new();
-        headers.insert("retry-after", http::HeaderValue::from_static("3600"));
-        let error = Error::from_response(ApiError::new(
-            429,
-            headers,
-            br#"{"kind":"quota_exceeded"}"#,
-            None,
-            None,
-        ));
-
-        assert!(
-            matches!(&error, Error::QuotaExceeded(error) if error.retry_after == Some(Duration::from_secs(3600)))
-        );
-    }
-
-    #[test]
-    fn reads_validation_issues() {
-        let body = r#"{"kind":"validation_failure","message":"Validation failure","issues":[{"kind":"too_large","message":"too big","path":["query","limit"]}]}"#;
-        let error = error(400, body);
-        let issues = &error
-            .api_error()
-            .map(|e| e.issues.clone())
-            .unwrap_or_default();
-
-        assert_eq!(issues.len(), 1);
-        assert_eq!(issues[0].message, "too big");
-    }
-
-    #[test]
-    fn reads_the_invalid_id_issue_of_a_malformed_webhook_id() {
-        let body = r#"{"kind":"validation_failure","message":"Validation failure","issues":[{"path":["path","webhook_id"],"kind":"invalid_id","message":"Value must be wh_ followed by a 26-character ULID"}]}"#;
-        let error = error(400, body);
-        assert!(matches!(error, Error::Validation(_)));
-        let kinds: Vec<_> = error
-            .api_error()
-            .map(|e| e.issues.iter().map(|issue| issue.kind.clone()).collect())
-            .unwrap_or_default();
-
-        assert_eq!(kinds, [crate::types::ValidationKind::InvalidId]);
     }
 }

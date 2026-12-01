@@ -12,7 +12,7 @@ use crate::types::{
     RankedSeasonSessionEntity, SearchProfileEntity, SearchProfilesQuery,
 };
 
-/// Profiles: lookups, search, and each profile's stats and history. Needs the `profiles` scope
+/// Profiles: lookups, search, and each profile's stats and history. Needs a key with the `profiles` scope
 #[derive(Clone, Copy, Debug)]
 pub struct Profiles<'a> {
     client: &'a StatsCC,
@@ -21,12 +21,6 @@ pub struct Profiles<'a> {
 impl<'a> Profiles<'a> {
     pub(crate) fn new(client: &'a StatsCC) -> Self {
         Self { client }
-    }
-
-    fn get_path<T, P>(&self, profile_id: &str, rest: &[&str]) -> Request<T, P> {
-        let mut path = vec!["v2", "profiles", profile_id];
-        path.extend_from_slice(rest);
-        Request::new(self.client, Ok(Spec::get(path)))
     }
 
     /// `GET /v2/profiles/{profile_id}`: the full profile
@@ -39,7 +33,7 @@ impl<'a> Profiles<'a> {
     /// # }
     /// ```
     pub fn get(&self, profile_id: &str) -> Request<FullProfileEntity, GetProfileQuery> {
-        self.get_path(profile_id, &[])
+        self.profile_route(profile_id, &[])
     }
 
     /// `GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform, a slug
@@ -63,6 +57,13 @@ impl<'a> Profiles<'a> {
     }
 
     /// `GET /v2/profiles/vanity/{name}`: the full profile by the vanity name its owner set
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
+    /// let profile = statscc.profiles().get_by_vanity("nordwind").await?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn get_by_vanity(&self, name: &str) -> Request<FullProfileEntity, GetProfileByVanityQuery> {
         Request::new(
             self.client,
@@ -70,7 +71,8 @@ impl<'a> Profiles<'a> {
         )
     }
 
-    /// `GET /v2/profiles/search`: profiles whose username or a past alias matches
+    /// `GET /v2/profiles/search`: profiles whose username or a past alias matches. An application restricted to
+    /// certain profiles finds only those
     ///
     /// ```no_run
     /// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
@@ -94,7 +96,18 @@ impl<'a> Profiles<'a> {
         )
     }
 
-    /// `POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once against the quota, whatever the number of ids
+    /// `POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once against the quota, whatever the number
+    /// of ids
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
+    /// use statscc::types::BatchProfilesBody;
+    ///
+    /// let body = BatchProfilesBody { profile_ids: vec!["f67508fb-fd32-414e-8c8c-e1dff7b2eb92".into()] };
+    /// let profiles = statscc.profiles().batch(body).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn batch(&self, body: BatchProfilesBody) -> Request<Vec<FullProfileEntity>> {
         Request::new(
             self.client,
@@ -103,11 +116,21 @@ impl<'a> Profiles<'a> {
     }
 
     /// `GET /v2/profiles/{profile_id}/summary`: totals over a time window
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
+    /// use statscc::types::GetProfileSummaryQuery;
+    ///
+    /// let query = GetProfileSummaryQuery { playlist: Some("ranked".into()), ..Default::default() };
+    /// let summary = statscc.profiles().get_summary(id).params(query).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn get_summary(
         &self,
         profile_id: &str,
     ) -> Request<ProfileSummaryEntity, GetProfileSummaryQuery> {
-        self.get_path(profile_id, &["summary"])
+        self.profile_route(profile_id, &["summary"])
     }
 
     /// `GET /v2/profiles/{profile_id}/matches`: match history, most recent first. Needs the `matches` scope too
@@ -132,49 +155,98 @@ impl<'a> Profiles<'a> {
         &self,
         profile_id: &str,
     ) -> PageRequest<Vec<ProfileMatchEntity>, GetProfileMatchesQuery> {
-        PageRequest::new(self.get_path(profile_id, &["matches"]))
+        PageRequest::new(self.profile_route(profile_id, &["matches"]))
     }
 
-    /// `GET /v2/profiles/{profile_id}/encounters`: profiles seen as teammates or opponents. Needs `matches` too
+    /// `GET /v2/profiles/{profile_id}/encounters`: profiles seen as teammates or opponents. Needs the `matches` scope
+    /// too
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
+    /// use statscc::types::GetProfileEncountersQuery;
+    ///
+    /// let query = GetProfileEncountersQuery { limit: Some(10), ..Default::default() };
+    /// let encounters = statscc.profiles().list_encounters(id).params(query).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn list_encounters(
         &self,
         profile_id: &str,
     ) -> Request<Vec<EncounteredProfileEntity>, GetProfileEncountersQuery> {
-        self.get_path(profile_id, &["encounters"])
+        self.profile_route(profile_id, &["encounters"])
     }
 
     /// `GET /v2/profiles/{profile_id}/maps`: the record on each map
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
+    /// let maps = statscc.profiles().list_maps(id).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn list_maps(
         &self,
         profile_id: &str,
     ) -> Request<Vec<ProfileMapStatsEntity>, GetProfileMapsQuery> {
-        self.get_path(profile_id, &["maps"])
+        self.profile_route(profile_id, &["maps"])
     }
 
     /// `GET /v2/profiles/{profile_id}/operators`: the record on each operator
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
+    /// use statscc::types::GetProfileOperatorsQuery;
+    ///
+    /// let query = GetProfileOperatorsQuery { map: Some("club-house".into()), ..Default::default() };
+    /// let operators = statscc.profiles().list_operators(id).params(query).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn list_operators(
         &self,
         profile_id: &str,
     ) -> Request<Vec<ProfileOperatorStatsEntity>, GetProfileOperatorsQuery> {
-        self.get_path(profile_id, &["operators"])
+        self.profile_route(profile_id, &["operators"])
     }
 
     /// `GET /v2/profiles/{profile_id}/datacenters`: matches played per datacenter in a season
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
+    /// let datacenters = statscc.profiles().list_datacenters(id).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn list_datacenters(
         &self,
         profile_id: &str,
     ) -> Request<Vec<DatacenterRecordEntity>, GetProfileDatacentersQuery> {
-        self.get_path(profile_id, &["datacenters"])
+        self.profile_route(profile_id, &["datacenters"])
     }
 
     /// `GET /v2/profiles/{profile_id}/sessions`: this season's ranked play grouped into sessions
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
+    /// let sessions = statscc.profiles().list_sessions(id).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn list_sessions(&self, profile_id: &str) -> Request<Vec<RankedSeasonSessionEntity>> {
-        self.get_path(profile_id, &["sessions"])
+        self.profile_route(profile_id, &["sessions"])
     }
 
     /// `POST /v2/profiles/{profile_id}/update`: queues a fresh fetch from Ubisoft and a recompute. Resolves once
-    /// queued, not once done. Needs the `profiles:update` scope, and returns [`Error::Conflict`](crate::Error::Conflict)
-    /// inside the profile's cooldown
+    /// queued, not once done. Needs the `profiles:update` scope, and returns
+    /// [`Error::Conflict`](crate::Error::Conflict) inside the profile's cooldown
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
+    /// statscc.profiles().request_update(id).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn request_update(&self, profile_id: &str) -> Request<()> {
         Request::new(
             self.client,
@@ -183,5 +255,14 @@ impl<'a> Profiles<'a> {
                 ["v2", "profiles", profile_id, "update"],
             )),
         )
+    }
+
+    /// A `GET` of `/v2/profiles/{profile_id}` followed by `rest`
+    fn profile_route<T, P>(&self, profile_id: &str, rest: &[&str]) -> Request<T, P> {
+        let path = ["v2", "profiles", profile_id]
+            .into_iter()
+            .chain(rest.iter().copied());
+
+        Request::new(self.client, Ok(Spec::get(path)))
     }
 }

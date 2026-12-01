@@ -17,21 +17,39 @@ pub struct Webhooks<'a> {
     client: &'a StatsCC,
 }
 
+/// Profile subscriptions of a webhook endpoint, named by the [`WebhookId`] that [`Webhooks::list`] gives it. No call
+/// counts against the quota. An id of another form returns [`Error::Validation`](crate::Error::Validation) with
+/// an `invalid_id` issue
+#[derive(Clone, Copy, Debug)]
+pub struct WebhookProfiles<'a> {
+    client: &'a StatsCC,
+}
+
 impl<'a> Webhooks<'a> {
     pub(crate) fn new(client: &'a StatsCC) -> Self {
         Self { client }
     }
 
+    /// `GET /v2/webhooks`: the application's endpoints
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
+    /// for endpoint in statscc.webhooks().list().await? {
+    ///     println!("{} {} {}", endpoint.id, endpoint.url, endpoint.subscriptions);
+    /// }
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn list(&self) -> Request<Vec<WebhookEntity>> {
+        Request::new(self.client, Ok(Spec::get(["v2", "webhooks"])))
+    }
+
     /// Profile subscriptions of an endpoint
+    #[must_use]
     pub fn profiles(&self) -> WebhookProfiles<'a> {
         WebhookProfiles {
             client: self.client,
         }
-    }
-
-    /// `GET /v2/webhooks`: the application's endpoints
-    pub fn list(&self) -> Request<Vec<WebhookEntity>> {
-        Request::new(self.client, Ok(Spec::get(["v2", "webhooks"])))
     }
 
     /// Verifies a webhook request by its Standard Webhooks signature against one or more secrets, with the default
@@ -63,14 +81,6 @@ impl<'a> Webhooks<'a> {
     }
 }
 
-/// Profile subscriptions of a webhook endpoint, named by the [`WebhookId`] that [`Webhooks::list`] gives it. No call
-/// counts against the quota. An id of another form returns [`Error::Validation`](crate::Error::Validation) with
-/// an `invalid_id` issue
-#[derive(Clone, Copy, Debug)]
-pub struct WebhookProfiles<'a> {
-    client: &'a StatsCC,
-}
-
 impl WebhookProfiles<'_> {
     /// `GET /v2/webhooks/{webhook_id}/profiles`: a page of subscribed profiles, ordered by profile id. Stream
     /// [`items`](PageRequest::items) to follow `next_cursor` through every page
@@ -79,7 +89,7 @@ impl WebhookProfiles<'_> {
     /// use futures::TryStreamExt;
     ///
     /// # async fn run(statscc: statscc::StatsCC, webhook_id: &statscc::types::WebhookId) -> statscc::Result<()> {
-    /// let subscriptions = statscc.webhooks().profiles().list(webhook_id).items().try_collect::<Vec<_>>().await?;
+    /// let subscriptions: Vec<_> = statscc.webhooks().profiles().list(webhook_id).items().try_collect().await?;
     /// # Ok(())
     /// # }
     /// ```
@@ -89,12 +99,7 @@ impl WebhookProfiles<'_> {
     ) -> PageRequest<WebhookProfilesPageEntity, ListWebhookProfilesQuery> {
         PageRequest::new(Request::new(
             self.client,
-            Ok(Spec::get([
-                "v2",
-                "webhooks",
-                webhook_id.as_str(),
-                "profiles",
-            ])),
+            Ok(Spec::get(profiles_path(webhook_id))),
         ))
     }
 
@@ -121,15 +126,22 @@ impl WebhookProfiles<'_> {
     ) -> Request<WebhookProfilesAddedEntity> {
         Request::new(
             self.client,
-            Spec::new(
-                Method::PUT,
-                ["v2", "webhooks", webhook_id.as_str(), "profiles"],
-            )
-            .json(&body),
+            Spec::new(Method::PUT, profiles_path(webhook_id)).json(&body),
         )
     }
 
     /// `DELETE /v2/webhooks/{webhook_id}/profiles`: unsubscribes 1 to 100 profiles
+    ///
+    /// ```no_run
+    /// use statscc::types::{WebhookId, WebhookProfilesBody};
+    ///
+    /// # async fn run(statscc: statscc::StatsCC, webhook_id: &WebhookId, profile_id: &str) -> statscc::Result<()> {
+    /// let body = WebhookProfilesBody { profile_ids: vec![profile_id.to_owned()] };
+    /// let removed = statscc.webhooks().profiles().remove(webhook_id, body).await?;
+    /// println!("{} removed", removed.removed);
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn remove(
         &self,
         webhook_id: &WebhookId,
@@ -137,17 +149,11 @@ impl WebhookProfiles<'_> {
     ) -> Request<WebhookProfilesRemovedEntity> {
         Request::new(
             self.client,
-            Spec::new(
-                Method::DELETE,
-                ["v2", "webhooks", webhook_id.as_str(), "profiles"],
-            )
-            .json(&body),
+            Spec::new(Method::DELETE, profiles_path(webhook_id)).json(&body),
         )
     }
 }
 
-impl From<&str> for WebhookId {
-    fn from(value: &str) -> Self {
-        Self(value.to_owned())
-    }
+fn profiles_path(webhook_id: &WebhookId) -> [&str; 4] {
+    ["v2", "webhooks", webhook_id.as_str(), "profiles"]
 }
