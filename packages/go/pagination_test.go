@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"reflect"
 	"strconv"
@@ -21,10 +22,7 @@ func leaderboardPage(t *testing.T, page int, positions ...int) map[string]any {
 	entry := exampleResponse(t, "get_ranked_leaderboard").(map[string]any)["entries"].([]any)[0].(map[string]any)
 	var entries []any
 	for _, position := range positions {
-		copied := map[string]any{}
-		for key, value := range entry {
-			copied[key] = value
-		}
+		copied := maps.Clone(entry)
 		copied["position"] = position
 		entries = append(entries, copied)
 	}
@@ -172,10 +170,7 @@ func matchesPage(t *testing.T, first, count int) response {
 	match := exampleResponse(t, "get_profile_matches").([]any)[0].(map[string]any)
 	var page []any
 	for i := first; i < first+count; i++ {
-		copied := map[string]any{}
-		for key, value := range match {
-			copied[key] = value
-		}
+		copied := maps.Clone(match)
 		copied["id"] = fmt.Sprintf("match-%d", i)
 		page = append(page, copied)
 	}

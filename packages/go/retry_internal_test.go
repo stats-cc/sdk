@@ -34,7 +34,9 @@ func TestBacksOffExponentiallyUpToEightSeconds(t *testing.T) {
 	for attempt := 1; attempt <= 6; attempt++ {
 		delays = append(delays, retryDelay(attempt, nil, 0, now))
 	}
-	want := []time.Duration{500 * time.Millisecond, time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 8 * time.Second}
+	want := []time.Duration{
+		500 * time.Millisecond, time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 8 * time.Second,
+	}
 	if !reflect.DeepEqual(delays, want) {
 		t.Errorf("delays %v", delays)
 	}

@@ -132,7 +132,8 @@ func buildURL(baseURL string, req request) (string, error) {
 		return "", &ConfigError{Message: "the base URL does not parse as a URL"}
 	}
 	if (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
-		return "", &ConfigError{Message: fmt.Sprintf("the base URL %q is not an absolute http or https URL", base.Redacted())}
+		message := fmt.Sprintf("the base URL %q is not an absolute http or https URL", base.Redacted())
+		return "", &ConfigError{Message: message}
 	}
 	var path strings.Builder
 	path.WriteString(base.EscapedPath())

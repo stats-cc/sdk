@@ -15,9 +15,10 @@ const maxWebhookBody = 1 << 20
 // stats.cc retries the event later with the same ID. Answer quickly: a request that takes longer than 10 seconds is
 // retried.
 //
-//	http.Handle("POST /webhooks/statscc", webhook.Handler(func(ctx context.Context, event *statscc.WebhookEvent) error {
+//	handler := webhook.Handler(func(ctx context.Context, event *statscc.WebhookEvent) error {
 //		return queue.Push(ctx, event)
-//	}))
+//	})
+//	http.Handle("POST /webhooks/statscc", handler)
 func (w *Webhook) Handler(handle func(ctx context.Context, event *WebhookEvent) error) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		payload, err := io.ReadAll(http.MaxBytesReader(rw, r.Body, maxWebhookBody))

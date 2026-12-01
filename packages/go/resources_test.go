@@ -19,6 +19,8 @@ const (
 	testProfile = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92"
 	testMatch   = "7d1faf77-1b21-4ad3-b6df-3368e087a9f4"
 	testWebhook = statscc.WebhookID("wh_01jcq7w8zk5m3n4p6r8t0v2x4z")
+
+	webhookProfilesPath = "/v2/webhooks/" + string(testWebhook) + "/profiles"
 )
 
 // resourceCase is one operation: how the SDK calls it, and the request it must send.
@@ -37,7 +39,7 @@ func discard[T any](_ T, err error) error { return err }
 // documentCases holds every operation in openapi/siege.json.
 func documentCases() []resourceCase {
 	profileBody := statscc.WebhookProfilesBody{ProfileIDs: []string{testProfile}}
-	start := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	start := time.Date(2026, 11, 1, 1, 0, 0, 0, time.FixedZone("CET", 3600))
 	return []resourceCase{
 		{
 			operation: "get_config", method: "GET", path: "/v2/config", header: map[string]string{"X-Locale": "fr"},
@@ -53,7 +55,8 @@ func documentCases() []resourceCase {
 			operation: "get_profile", method: "GET", path: "/v2/profiles/" + testProfile,
 			query: map[string][]string{"increment_views": {"false"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				return discard(c.Profiles.Get(ctx, testProfile, &statscc.GetProfileParams{IncrementViews: statscc.Ptr(false)}))
+				params := &statscc.GetProfileParams{IncrementViews: statscc.Ptr(false)}
+				return discard(c.Profiles.Get(ctx, testProfile, params))
 			},
 		},
 		{
@@ -72,7 +75,11 @@ func documentCases() []resourceCase {
 			operation: "search_profiles", method: "GET", path: "/v2/profiles/search",
 			query: map[string][]string{"username": {"nordwind"}, "platform": {"pc"}, "limit": {"5"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				params := statscc.SearchProfilesParams{Username: "nordwind", Platform: "pc", Limit: statscc.Ptr[int32](5)}
+				params := statscc.SearchProfilesParams{
+					Username: "nordwind",
+					Platform: "pc",
+					Limit:    statscc.Ptr[int32](5),
+				}
 				return discard(c.Profiles.Search(ctx, params))
 			},
 		},
@@ -85,7 +92,7 @@ func documentCases() []resourceCase {
 		},
 		{
 			operation: "get_profile_summary", method: "GET", path: "/v2/profiles/" + testProfile + "/summary",
-			query: map[string][]string{"playlist": {"ranked"}, "start_date": {"2026-11-01T00:00:00Z"}},
+			query: map[string][]string{"playlist": {"ranked"}, "start_date": {"2026-11-01T01:00:00+01:00"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
 				params := &statscc.GetProfileSummaryParams{Playlist: statscc.Ptr("ranked"), StartDate: &start}
 				return discard(c.Profiles.GetSummary(ctx, testProfile, params))
@@ -170,7 +177,8 @@ func documentCases() []resourceCase {
 			operation: "get_standard_leaderboard", method: "GET", path: "/v2/leaderboards/standard",
 			query: map[string][]string{"stat": {"kd"}, "platform": {"xbox"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				return discard(c.Leaderboards.GetStandard(ctx, statscc.GetStandardLeaderboardParams{Stat: "kd", Platform: "xbox"}))
+				params := statscc.GetStandardLeaderboardParams{Stat: "kd", Platform: "xbox"}
+				return discard(c.Leaderboards.GetStandard(ctx, params))
 			},
 		},
 		{
@@ -201,7 +209,8 @@ func documentCases() []resourceCase {
 			operation: "get_rank_distribution", method: "GET", path: "/v2/distributions/ranks",
 			query: map[string][]string{"platform": {"pc"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				return discard(c.Distributions.GetRanks(ctx, &statscc.GetRankDistributionParams{Platform: statscc.Ptr("pc")}))
+				params := &statscc.GetRankDistributionParams{Platform: statscc.Ptr("pc")}
+				return discard(c.Distributions.GetRanks(ctx, params))
 			},
 		},
 		{
@@ -232,7 +241,7 @@ func documentCases() []resourceCase {
 			call: func(ctx context.Context, c *statscc.Client) error { return discard(c.Webhooks.List(ctx)) },
 		},
 		{
-			operation: "list_webhook_profiles", method: "GET", path: "/v2/webhooks/" + string(testWebhook) + "/profiles",
+			operation: "list_webhook_profiles", method: "GET", path: webhookProfilesPath,
 			query: map[string][]string{"cursor": {"abc"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
 				params := &statscc.ListWebhookProfilesParams{Cursor: statscc.Ptr("abc")}
@@ -240,14 +249,14 @@ func documentCases() []resourceCase {
 			},
 		},
 		{
-			operation: "add_webhook_profiles", method: "PUT", path: "/v2/webhooks/" + string(testWebhook) + "/profiles",
+			operation: "add_webhook_profiles", method: "PUT", path: webhookProfilesPath,
 			body: `{"profile_ids":["` + testProfile + `"]}`,
 			call: func(ctx context.Context, c *statscc.Client) error {
 				return discard(c.Webhooks.Profiles.Add(ctx, testWebhook, profileBody))
 			},
 		},
 		{
-			operation: "remove_webhook_profiles", method: "DELETE", path: "/v2/webhooks/" + string(testWebhook) + "/profiles",
+			operation: "remove_webhook_profiles", method: "DELETE", path: webhookProfilesPath,
 			body: `{"profile_ids":["` + testProfile + `"]}`,
 			call: func(ctx context.Context, c *statscc.Client) error {
 				return discard(c.Webhooks.Profiles.Remove(ctx, testWebhook, profileBody))
@@ -456,7 +465,8 @@ type roundTripper func(*http.Request) (*http.Response, error)
 func (f roundTripper) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestReportsAnUndecodableSuccessBody(t *testing.T) {
-	s := newServer(t, response{status: http.StatusOK, body: "not json", header: map[string]string{"x-request-id": testRequestID}})
+	header := map[string]string{"x-request-id": testRequestID}
+	s := newServer(t, response{status: http.StatusOK, body: "not json", header: header})
 	_, err := s.client().Profiles.Get(context.Background(), testProfile, nil)
 	var decodeErr *statscc.DecodeError
 	if !errors.As(err, &decodeErr) || decodeErr.Status != http.StatusOK || decodeErr.RequestID != testRequestID {

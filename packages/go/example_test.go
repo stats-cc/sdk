@@ -192,8 +192,9 @@ func ExampleWebhookProfilesService_Add() {
 
 // ExampleWebhook_Verify runs: it signs a request the way stats.cc does and verifies it.
 func ExampleWebhook_Verify() {
-	payload := []byte(`{"id":"evt_01jcq7w8zk5m3n4p6r8t0v2x4z","type":"profile.updated","created_at":"2026-11-12T20:14:03Z",` +
-		`"data":{"profile_id":"f67508fb-fd32-414e-8c8c-e1dff7b2eb92","username":"Nordwind","platform":"pc",` +
+	payload := []byte(`{"id":"evt_01jcq7w8zk5m3n4p6r8t0v2x4z","type":"profile.updated",` +
+		`"created_at":"2026-11-12T20:14:03Z","data":{"profile_id":"f67508fb-fd32-414e-8c8c-e1dff7b2eb92",` +
+		`"username":"Nordwind","platform":"pc",` +
 		`"ranks":[{"playlist":"ranked","rank":"champion","rank_points":5120}],"updated_at":"2026-11-12T20:14:00Z"}}`)
 	header := http.Header{}
 	header.Set("webhook-id", "evt_01jcq7w8zk5m3n4p6r8t0v2x4z")

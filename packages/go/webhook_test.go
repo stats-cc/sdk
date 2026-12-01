@@ -226,7 +226,8 @@ func TestIgnoresSignatureVersionsItDoesNotKnow(t *testing.T) {
 func TestAcceptsASecretWithoutThePrefix(t *testing.T) {
 	secret := secretFor(1)
 	body := []byte(matchEvent)
-	if _, err := mustWebhook(t, strings.TrimPrefix(secret, "whsec_")).VerifyAt(body, signedHeader(body, secret), at); err != nil {
+	webhook := mustWebhook(t, strings.TrimPrefix(secret, "whsec_"))
+	if _, err := webhook.VerifyAt(body, signedHeader(body, secret), at); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -9,7 +9,8 @@ import (
 
 func TestAStringEnumKeepsAValueItDoesNotKnow(t *testing.T) {
 	var known, unknown statscc.SearchResultType
-	if err := json.Unmarshal([]byte(`"alias"`), &known); err != nil || known != statscc.SearchResultTypeAlias || !known.Valid() {
+	err := json.Unmarshal([]byte(`"alias"`), &known)
+	if err != nil || known != statscc.SearchResultTypeAlias || !known.Valid() {
 		t.Errorf("known %q %v", known, err)
 	}
 	if err := json.Unmarshal([]byte(`"vanity"`), &unknown); err != nil || unknown != "vanity" || unknown.Valid() {
@@ -31,13 +32,15 @@ func TestAResponseWithANewEnumValueStillDecodes(t *testing.T) {
 
 func TestAnExternalBanFromAProviderItDoesNotKnowStillDecodes(t *testing.T) {
 	var known, unknown statscc.ExternalBanEntity
-	if err := json.Unmarshal([]byte(`{"provider": "reputation", "reason": "cheating", "created_at": "2025-05-20T08:30:00Z", "source": null}`), &known); err != nil {
+	body := `{"provider": "reputation", "reason": "cheating", "created_at": "2025-05-20T08:30:00Z", "source": null}`
+	if err := json.Unmarshal([]byte(body), &known); err != nil {
 		t.Fatal(err)
 	}
 	if known.Provider != "reputation" || known.Source != nil {
 		t.Errorf("known %+v", known)
 	}
-	if err := json.Unmarshal([]byte(`{"provider": "fairfight", "reason": "aimbot", "created_at": "2025-05-20T08:30:00Z"}`), &unknown); err != nil {
+	body = `{"provider": "fairfight", "reason": "aimbot", "created_at": "2025-05-20T08:30:00Z"}`
+	if err := json.Unmarshal([]byte(body), &unknown); err != nil {
 		t.Fatal(err)
 	}
 	if unknown.Provider != "fairfight" || unknown.Reason != "aimbot" {
@@ -57,7 +60,8 @@ func TestALeaderboardValueIsACountOrARate(t *testing.T) {
 
 func TestAWebhookIDIsTheStringTheAPISent(t *testing.T) {
 	var endpoint statscc.WebhookEntity
-	body := `{"id": "wh_01jcq7w8zk5m3n4p6r8t0v2x4z", "url": "https://example.com/hook", "events": ["match.ended"], "status": "enabled", "subscriptions": 3}`
+	body := `{"id": "wh_01jcq7w8zk5m3n4p6r8t0v2x4z", "url": "https://example.com/hook", "events": ["match.ended"],` +
+		` "status": "enabled", "subscriptions": 3}`
 	if err := json.Unmarshal([]byte(body), &endpoint); err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +69,8 @@ func TestAWebhookIDIsTheStringTheAPISent(t *testing.T) {
 		t.Errorf("id %q", endpoint.ID)
 	}
 	var odd statscc.WebhookEntity
-	if err := json.Unmarshal([]byte(`{"id": "WH_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"}`), &odd); err != nil || odd.ID != "WH_01JCQ7W8ZK5M3N4P6R8T0V2X4Z" {
+	err := json.Unmarshal([]byte(`{"id": "WH_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"}`), &odd)
+	if err != nil || odd.ID != "WH_01JCQ7W8ZK5M3N4P6R8T0V2X4Z" {
 		t.Errorf("an id in another form: %q %v", odd.ID, err)
 	}
 }
