@@ -68,7 +68,7 @@ function sortKeys(value) {
 	if (value === null || typeof value !== "object") return value;
 	return Object.fromEntries(
 		Object.keys(value)
-			.sort()
+			.toSorted()
 			.map((key) => [key, sortKeys(value[key])]),
 	);
 }

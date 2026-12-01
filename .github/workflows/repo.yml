@@ -14,14 +14,23 @@ concurrency:
 
 jobs:
     check:
-        name: format, openapi
+        name: format, lint, typos, agent files, workflows, openapi
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v5
             - uses: oven-sh/setup-bun@v2
               with:
                   bun-version: 1.4.2
+            - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+              with:
+                  tool: typos@1.50.2
             - run: bun install --frozen-lockfile
             - run: bun run format:check
+            - run: bun run lint
+            - run: bun run typos:check
+            - run: bun run agents:check
+            - run: bun run actionlint:check
             - name: openapi/siege.json is an OpenAPI 3 document
-              run: node -e 'const d = JSON.parse(require("fs").readFileSync("openapi/siege.json", "utf8")); if (!String(d.openapi).startsWith("3.") || !d.paths) process.exit(1)'
+              run: >-
+                  node -e 'const d = JSON.parse(require("fs").readFileSync("openapi/siege.json", "utf8")); if
+                  (!String(d.openapi).startsWith("3.") || !d.paths) process.exit(1)'
