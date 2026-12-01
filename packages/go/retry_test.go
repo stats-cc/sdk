@@ -84,6 +84,17 @@ func TestReturnsAtOnceWhenRetryAfterIsPastTheMaxRetryDelay(t *testing.T) {
 	}
 }
 
+func TestBacksOffEvenWhenTheMaxRetryDelayIsShorterThanTheBackoff(t *testing.T) {
+	s := newServer(t, apiError(503, "overloaded", nil), documented(t, "list_webhooks"))
+	client := s.client(statscc.WithMaxRetryDelay(time.Millisecond))
+	if _, err := client.Webhooks.List(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.received()) != 2 {
+		t.Errorf("%d requests", len(s.received()))
+	}
+}
+
 func TestDoesNotRetryClientErrors(t *testing.T) {
 	for _, kind := range []string{"unknown_profile", "missing_scope"} {
 		status := map[string]int{"unknown_profile": 404, "missing_scope": 403}[kind]

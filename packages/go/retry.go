@@ -27,17 +27,18 @@ func isRetryableStatus(status int, kind ErrorKind) bool {
 }
 
 // retryDelay is the wait before retry number attempt (from 1): Retry-After when the response sent one, otherwise
-// exponential backoff from 0.5 s to 8 s, jittered down by up to a quarter. random is in [0, 1).
-func retryDelay(attempt int, header http.Header, random float64, now time.Time) time.Duration {
+// exponential backoff from 0.5 s to 8 s, jittered down by up to a quarter. random is in [0, 1). asked reports that the
+// server set the wait, the only kind held to the maximum retry delay.
+func retryDelay(attempt int, header http.Header, random float64, now time.Time) (delay time.Duration, asked bool) {
 	if retryAfter, ok := parseRetryAfter(header, now); ok {
-		return retryAfter
+		return retryAfter, true
 	}
 	backoff := maxBackoff
 	if attempt < 6 {
 		backoff = min(initialRetryDelay<<max(attempt-1, 0), maxBackoff)
 	}
 	random = math.Min(math.Max(random, 0), 1)
-	return time.Duration(float64(backoff) * (1 - random*0.25))
+	return time.Duration(float64(backoff) * (1 - random*0.25)), false
 }
 
 // parseRetryAfter reads Retry-After as a number of seconds or an HTTP date, never negative.

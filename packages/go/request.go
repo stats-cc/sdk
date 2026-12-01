@@ -103,7 +103,7 @@ func (c *Client) do(ctx context.Context, req request, out any, opts []Option) er
 			if attempt > s.maxRetries {
 				return err
 			}
-			delay = retryDelay(attempt, nil, rand.Float64(), time.Now())
+			delay, _ = retryDelay(attempt, nil, rand.Float64(), time.Now())
 		} else {
 			meta := newResponseMeta(r.status, r.header)
 			c.recordResponse(meta)
@@ -114,8 +114,10 @@ func (c *Client) do(ctx context.Context, req request, out any, opts []Option) er
 				return decode(meta, r.body, out)
 			}
 			apiErr := newAPIError(meta, r.body)
-			delay = retryDelay(attempt, r.header, rand.Float64(), time.Now())
-			if attempt > s.maxRetries || !isRetryableStatus(r.status, apiErr.Kind) || delay > s.maxRetryDelay {
+			var asked bool
+			delay, asked = retryDelay(attempt, r.header, rand.Float64(), time.Now())
+			tooLong := asked && delay > s.maxRetryDelay
+			if attempt > s.maxRetries || !isRetryableStatus(r.status, apiErr.Kind) || tooLong {
 				return apiErr
 			}
 		}

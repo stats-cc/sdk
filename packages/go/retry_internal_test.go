@@ -32,7 +32,8 @@ func TestBacksOffExponentiallyUpToEightSeconds(t *testing.T) {
 	now := time.Now()
 	var delays []time.Duration
 	for attempt := 1; attempt <= 6; attempt++ {
-		delays = append(delays, retryDelay(attempt, nil, 0, now))
+		delay, _ := retryDelay(attempt, nil, 0, now)
+		delays = append(delays, delay)
 	}
 	want := []time.Duration{
 		500 * time.Millisecond, time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 8 * time.Second,
@@ -40,17 +41,17 @@ func TestBacksOffExponentiallyUpToEightSeconds(t *testing.T) {
 	if !reflect.DeepEqual(delays, want) {
 		t.Errorf("delays %v", delays)
 	}
-	if got := retryDelay(40, nil, 0, now); got != maxBackoff {
+	if got, _ := retryDelay(40, nil, 0, now); got != maxBackoff {
 		t.Errorf("attempt 40: %v", got)
 	}
 }
 
 func TestJittersDownByAtMostAQuarter(t *testing.T) {
 	now := time.Now()
-	if got := retryDelay(1, nil, 0.999999, now); got.Round(time.Millisecond) != 375*time.Millisecond {
+	if got, _ := retryDelay(1, nil, 0.999999, now); got.Round(time.Millisecond) != 375*time.Millisecond {
 		t.Errorf("got %v", got)
 	}
-	if got := retryDelay(3, nil, 0.5, now); got != 1750*time.Millisecond {
+	if got, _ := retryDelay(3, nil, 0.5, now); got != 1750*time.Millisecond {
 		t.Errorf("got %v", got)
 	}
 }
@@ -62,7 +63,7 @@ func retryAfter(value string) http.Header {
 func TestHonorsRetryAfterSeconds(t *testing.T) {
 	now := time.Now()
 	for value, want := range map[string]time.Duration{"3": 3 * time.Second, "0.25": 250 * time.Millisecond, "-4": 0} {
-		if got := retryDelay(1, retryAfter(value), 0.5, now); got != want {
+		if got, _ := retryDelay(1, retryAfter(value), 0.5, now); got != want {
 			t.Errorf("%s: %v", value, got)
 		}
 	}
@@ -80,10 +81,10 @@ func TestHonorsRetryAfterDates(t *testing.T) {
 
 func TestFallsBackToBackoffOnAnUnreadableRetryAfter(t *testing.T) {
 	now := time.Now()
-	if got := retryDelay(2, retryAfter("soon"), 0, now); got != time.Second {
+	if got, _ := retryDelay(2, retryAfter("soon"), 0, now); got != time.Second {
 		t.Errorf("got %v", got)
 	}
-	if got := retryDelay(2, http.Header{}, 0, now); got != time.Second {
+	if got, _ := retryDelay(2, http.Header{}, 0, now); got != time.Second {
 		t.Errorf("got %v", got)
 	}
 }
