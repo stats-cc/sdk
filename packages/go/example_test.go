@@ -15,7 +15,6 @@ import (
 
 // Placeholders the examples refer to.
 var (
-	id         = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92"
 	profileID  = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92"
 	matchID    = "7d1faf77-1b21-4ad3-b6df-3368e087a9f4"
 	webhookID  = statscc.WebhookID("wh_01jcq7w8zk5m3n4p6r8t0v2x4z")
@@ -59,7 +58,7 @@ func ExampleProfilesService_Get() {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 
-	profile, err := client.Profiles.Get(ctx, id, &statscc.GetProfileParams{IncrementViews: statscc.Ptr(false)},
+	profile, err := client.Profiles.Get(ctx, profileID, &statscc.GetProfileParams{IncrementViews: statscc.Ptr(false)},
 		statscc.WithTimeout(5*time.Second),
 		statscc.WithMaxRetries(0),
 		statscc.WithHeader("x-app-version", appVersion),
@@ -71,7 +70,7 @@ func ExampleAPIError() {
 	ctx := context.Background()
 	client := statscc.NewClient("scc_...")
 
-	profile, err := client.Profiles.Get(ctx, id, nil)
+	profile, err := client.Profiles.Get(ctx, profileID, nil)
 	var apiErr *statscc.APIError
 	switch {
 	case err == nil:
@@ -95,7 +94,7 @@ func ExampleClient_LastResponse() {
 	ctx := context.Background()
 	client := statscc.NewClient("scc_...")
 
-	if _, err := client.Profiles.Get(ctx, id, nil); err != nil {
+	if _, err := client.Profiles.Get(ctx, profileID, nil); err != nil {
 		log.Fatal(err)
 	}
 	if last := client.LastResponse(); last != nil {
@@ -108,7 +107,7 @@ func ExampleClient_LastResponse() {
 	}
 
 	var meta statscc.ResponseMeta
-	profile, err := client.Profiles.Get(ctx, id, nil, statscc.WithResponse(&meta))
+	profile, err := client.Profiles.Get(ctx, profileID, nil, statscc.WithResponse(&meta))
 	_, _ = profile, err
 }
 

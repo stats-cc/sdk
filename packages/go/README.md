@@ -146,7 +146,7 @@ cancels the call and any retry still to come, and its deadline bounds the whole 
 ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 defer cancel()
 
-profile, err := client.Profiles.Get(ctx, id, &statscc.GetProfileParams{IncrementViews: statscc.Ptr(false)},
+profile, err := client.Profiles.Get(ctx, profileID, &statscc.GetProfileParams{IncrementViews: statscc.Ptr(false)},
 	statscc.WithTimeout(5*time.Second),
 	statscc.WithMaxRetries(0),
 	statscc.WithHeader("x-app-version", appVersion),
@@ -164,7 +164,7 @@ headers, body, and the rate-limit and quota state it disclosed. Match its class 
 read its fields with `errors.As`:
 
 ```go
-profile, err := client.Profiles.Get(ctx, id, nil)
+profile, err := client.Profiles.Get(ctx, profileID, nil)
 var apiErr *statscc.APIError
 switch {
 case err == nil:
@@ -230,7 +230,7 @@ Responses to a key carry the application's rate bucket and its quota window clos
 latest response, or from one call with `statscc.WithResponse`:
 
 ```go
-if _, err := client.Profiles.Get(ctx, id, nil); err != nil {
+if _, err := client.Profiles.Get(ctx, profileID, nil); err != nil {
 	log.Fatal(err)
 }
 if last := client.LastResponse(); last != nil {
@@ -243,7 +243,7 @@ if last := client.LastResponse(); last != nil {
 }
 
 var meta statscc.ResponseMeta
-profile, err := client.Profiles.Get(ctx, id, nil, statscc.WithResponse(&meta))
+profile, err := client.Profiles.Get(ctx, profileID, nil, statscc.WithResponse(&meta))
 ```
 
 `WithResponse` fills `meta` whether the call succeeds or returns an `*APIError`. With calls in flight at once, prefer
@@ -395,8 +395,8 @@ value the API adds later as it was sent, so a `switch` keeps a `default` branch 
 a known one. A leaderboard's `Value` is a `float64`, which holds a count and a rate alike. A validation issue's path is
 a slice of `PathSegment`, each a key or an index.
 
-The document describes the API's routes, not the requests stats.cc sends, so the webhook event bodies are written by
-hand from the developer platform spec.
+The document describes the API's routes, not the requests stats.cc sends, so the webhook event types are written by
+hand.
 
 ## Development
 
@@ -406,11 +406,15 @@ go run -C codegen . --check              # the generated types match openapi/sie
 gofmt -l .
 go vet ./...
 golangci-lint run
-go test ./...
+go test -race ./...
 ```
 
 The generator is its own module in `codegen/`, so oapi-codegen never reaches the SDK's own `go.mod`. After refreshing
-`openapi/siege.json`, run `go generate` and commit the document and `generated.go` together.
+`openapi/siege.json`, run `go generate` and commit the document and `generated.go` together. `generated.go` is never
+edited by hand: change `codegen/` instead. CI runs these checks on the latest Go and the tests on every Go release from
+1.23, the oldest the module supports. The style the code follows is in
+[`.agents/rules/go-style.md`](../../.agents/rules/go-style.md), and how it is tested in
+[`.agents/rules/testing.md`](../../.agents/rules/testing.md).
 
 ## License
 
