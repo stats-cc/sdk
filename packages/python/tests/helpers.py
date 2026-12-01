@@ -1,25 +1,48 @@
+"""The stand-in API the tests run the real client against, and the captured responses it answers with."""
+
 from __future__ import annotations
 
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import httpx
 
 from statscc import AsyncStatsCC, StatsCC
 
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
 Handler = Callable[[httpx.Request], httpx.Response]
 
 
 @dataclass
-class MockAPI:
-    """An httpx transport that records every request and answers from a handler or a queue of responses."""
+class FakeAPI:
+    """Stands in for the Siege API below the client, through the `httpx.MockTransport` a client takes as `http_client`.
+
+    Each request the client sends is recorded and answered from `answer`: a handler, or a queue of responses served in
+    order.
+    """
 
     answer: Handler | Sequence[httpx.Response]
-    requests: list[httpx.Request] = field(default_factory=list)
+    requests: list[httpx.Request] = field(default_factory=list[httpx.Request])
 
-    def handle(self, request: httpx.Request) -> httpx.Response:
+    @property
+    def last(self) -> httpx.Request:
+        return self.requests[-1]
+
+    @property
+    def transport(self) -> httpx.MockTransport:
+        return httpx.MockTransport(self._handle)
+
+    def client(self, api_key: str | None = "scc_test", **options: Any) -> StatsCC:
+        return StatsCC(api_key, http_client=httpx.Client(transport=self.transport), **options)
+
+    def async_client(self, api_key: str | None = "scc_test", **options: Any) -> AsyncStatsCC:
+        return AsyncStatsCC(api_key, http_client=httpx.AsyncClient(transport=self.transport), **options)
+
+    def _handle(self, request: httpx.Request) -> httpx.Response:
         request.read()
         self.requests.append(request)
         if callable(self.answer):
@@ -29,52 +52,22 @@ class MockAPI:
             raise AssertionError(f"no response queued for request {index + 1}")
         return self.answer[index]
 
-    def client(self, api_key: str | None = "scc_test", **options: Any) -> StatsCC:
-        return StatsCC(api_key, http_client=httpx.Client(transport=httpx.MockTransport(self.handle)), **options)
 
-    def async_client(self, api_key: str | None = "scc_test", **options: Any) -> AsyncStatsCC:
-        return AsyncStatsCC(
-            api_key, http_client=httpx.AsyncClient(transport=httpx.MockTransport(self.handle)), **options
-        )
-
-    @property
-    def last(self) -> httpx.Request:
-        return self.requests[-1]
+def captured(name: str, **headers: str) -> httpx.Response:
+    """A response captured from the API, from `fixtures/responses/<name>.json`, with any header overridden."""
+    recorded = json.loads((FIXTURES / "responses" / f"{name}.json").read_text(encoding="utf-8"))
+    merged = {**recorded["headers"], **{key.replace("_", "-"): value for key, value in headers.items()}}
+    return httpx.Response(recorded["status"], json=recorded["body"], headers=merged)
 
 
-def json_response(body: object, status: int = 200, headers: dict[str, str] | None = None) -> httpx.Response:
-    return httpx.Response(status, json=body, headers=headers)
+def webhook_body(name: str) -> str:
+    """A webhook request body the stats.cc webhooks service pins, from `fixtures/webhooks/<name>.json`."""
+    return (FIXTURES / "webhooks" / f"{name}.json").read_text(encoding="utf-8")
 
 
-REQUEST_ID = "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
-"""The `request_id` every `api_error` body carries."""
-
-
-def api_error(status: int, kind: str, headers: dict[str, str] | None = None, **extra: object) -> httpx.Response:
-    return json_response(
-        {"kind": kind, "message": f"{kind} message", "request_id": REQUEST_ID, **extra}, status, headers
-    )
+def json_response(body: object, headers: dict[str, str] | None = None) -> httpx.Response:
+    return httpx.Response(200, json=body, headers=headers)
 
 
 def body_of(request: httpx.Request) -> object:
     return json.loads(request.content) if request.content else None
-
-
-class Sleeps:
-    """Records the waits between attempts instead of sleeping."""
-
-    def __init__(self) -> None:
-        self.calls: list[float] = []
-
-    def __call__(self, seconds: float) -> None:
-        self.calls.append(seconds)
-
-    async def async_sleep(self, seconds: float) -> None:
-        self.calls.append(seconds)
-
-
-def record_sleeps(client: StatsCC | AsyncStatsCC) -> Sleeps:
-    sleeps = Sleeps()
-    transport: Any = client._transport  # pyright: ignore[reportPrivateUsage]
-    transport.sleep = sleeps.async_sleep if isinstance(client, AsyncStatsCC) else sleeps
-    return sleeps

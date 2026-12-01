@@ -1,14 +1,13 @@
-"""Webhook event types.
+"""The bodies of the requests stats.cc sends to a webhook endpoint.
 
-The OpenAPI document describes the API's routes, not the requests stats.cc sends to a webhook endpoint, so these are
-written by hand from the developer platform spec in stats-cc-backend, docs/planning/developer-platform/SPEC.md §10.
-The webhook subscription routes' models are generated, in `siege`.
+The OpenAPI document describes the API's routes, not these requests, so they are written by hand, and the samples the
+tests verify pin their shape. The webhook subscription routes' models are generated, in `siege`.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -117,7 +116,7 @@ class UnknownWebhookEvent(_Model):
     """The same value as the `webhook-id` header, so a retry repeats it."""
     type: str
     created_at: datetime
-    data: dict[str, Any]
+    data: dict[str, object]
 
 
 WebhookEvent = MatchEndedEvent | ProfileUpdatedEvent | UnknownWebhookEvent

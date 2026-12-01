@@ -17,17 +17,17 @@ import pydantic
 
 T = TypeVar("T")
 
-log = logging.getLogger("statscc")
+_log = logging.getLogger("statscc")
 
 
 def parse(model: type[T], data: object) -> T:
     """Build `model` from a JSON value."""
-    return cast("T", construct(model, data))
+    return cast("T", _construct(model, data))
 
 
 def parse_list(model: type[T], data: object) -> list[T]:
     """Build a list of `model` from a JSON array."""
-    return cast("list[T]", construct(list[model], data))  # type: ignore[valid-type]
+    return cast("list[T]", _construct(list[model], data))  # type: ignore[valid-type]
 
 
 def as_object(value: object) -> dict[str, object] | None:
@@ -35,12 +35,12 @@ def as_object(value: object) -> dict[str, object] | None:
     return cast("dict[str, object]", value) if isinstance(value, dict) else None
 
 
-def construct(annotation: Any, value: object) -> Any:
+def _construct(annotation: Any, value: object) -> Any:
     """Validate `value` as `annotation`, falling back to a field-by-field build when it does not validate."""
     try:
         return _adapter(annotation).validate_python(value)
-    except pydantic.ValidationError as error:
-        log.debug("response does not match the OpenAPI document", extra={"type": repr(annotation), "err": error})
+    except pydantic.ValidationError as err:
+        _log.debug("response does not match the OpenAPI document", extra={"type": repr(annotation), "err": err})
         return _loose(annotation, value)
 
 
@@ -79,11 +79,11 @@ def _loose(annotation: Any, value: object) -> Any:
 
     if origin is list and isinstance(value, list):
         item = args[0] if args else Any
-        return [construct(item, entry) for entry in cast("list[object]", value)]
+        return [_construct(item, entry) for entry in cast("list[object]", value)]
 
     if origin is dict and isinstance(value, dict):
         item = args[1] if len(args) == 2 else Any
-        return {key: construct(item, entry) for key, entry in cast("dict[str, object]", value).items()}
+        return {key: _construct(item, entry) for key, entry in cast("dict[str, object]", value).items()}
 
     if _is_model(annotation) and isinstance(value, dict):
         model = cast("type[pydantic.BaseModel]", annotation)
@@ -94,7 +94,7 @@ def _loose(annotation: Any, value: object) -> Any:
         for name, info in model.model_fields.items():
             key = info.alias or name
             if key in raw:
-                fields[name] = construct(hints.get(name, info.annotation), raw[key])
+                fields[name] = _construct(hints.get(name, info.annotation), raw[key])
                 consumed.add(key)
         extra = {key: entry for key, entry in raw.items() if key not in consumed}
         return model.model_construct(_fields_set=set(fields), **fields, **extra)

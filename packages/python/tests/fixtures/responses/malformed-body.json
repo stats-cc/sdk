@@ -1,0 +1,18 @@
+{
+	"status": 400,
+	"headers": {
+		"content-type": "application/json",
+		"ratelimit-limit": "2",
+		"ratelimit-remaining": "1",
+		"ratelimit-reset": "1",
+		"x-quota-limit": "250",
+		"x-quota-remaining": "153",
+		"x-quota-reset": "1796169600",
+		"x-request-id": "req_01m8stqrba2hkggkxzqc98spdx"
+	},
+	"body": {
+		"kind": "malformed_body",
+		"message": "Request body is malformed",
+		"request_id": "req_01m8stqrba2hkggkxzqc98spdx"
+	}
+}

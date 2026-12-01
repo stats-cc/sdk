@@ -1,4 +1,4 @@
-"""Standard Webhooks signature verification, as the developer platform spec's §10 describes it."""
+"""Verifying a webhook request by its Standard Webhooks signature, and reading the event it carries."""
 
 from __future__ import annotations
 
@@ -16,9 +16,7 @@ from ._exceptions import WebhookVerificationError
 from ._models import as_object, parse
 from .types.webhooks import MatchEndedEvent, ProfileUpdatedEvent, UnknownWebhookEvent, WebhookEvent
 
-__all__ = ["DEFAULT_TOLERANCE", "WebhookHeaders", "verify_signature", "verify_webhook"]
-
-SECRET_PREFIX = "whsec_"
+_SIGNING_KEY_PREFIX = "whsec_"
 DEFAULT_TOLERANCE = 300
 """Seconds the `webhook-timestamp` may differ from now in either direction."""
 
@@ -85,20 +83,19 @@ def verify_signature(
     The same checks as `verify_webhook`, without parsing the body: for a body that is not a stats.cc event, such as
     the Standard Webhooks reference vector.
     """
+    body = _to_bytes(payload)
+    secrets = [secret] if isinstance(secret, str) else list(secret)
+    if not secrets:
+        raise ValueError("Webhook verification needs at least one secret")
+    keys = [_secret_key(value) for value in secrets]
+
     found = _read_headers(headers)
     message_id = found.get("webhook-id")
     timestamp = found.get("webhook-timestamp")
     signature_header = found.get("webhook-signature")
     if not message_id or not timestamp or signature_header is None:
         raise WebhookVerificationError("Missing webhook-id, webhook-timestamp or webhook-signature header")
-
     _check_timestamp(timestamp, tolerance, now)
-
-    body = _to_bytes(payload)
-    secrets = [secret] if isinstance(secret, str) else list(secret)
-    if not secrets:
-        raise ValueError("verify_webhook needs at least one secret")
-    keys = [_secret_key(value) for value in secrets]
 
     signed = f"{message_id}.{timestamp}.".encode() + body
     signatures = [
@@ -142,7 +139,7 @@ def _check_timestamp(value: str, tolerance: float, now: float | datetime | None)
 
 
 def _secret_key(secret: str) -> bytes:
-    encoded = secret.removeprefix(SECRET_PREFIX)
+    encoded = secret.removeprefix(_SIGNING_KEY_PREFIX)
     try:
         return base64.b64decode(encoded, validate=True)
     except (binascii.Error, ValueError):

@@ -1,52 +1,52 @@
+"""Which failed attempts are retried, and how long to wait before the next one."""
+
 from __future__ import annotations
 
-import math
 import random
-import time
 from collections.abc import Callable
-from email.utils import parsedate_to_datetime
 
-import httpx
+from ._exceptions import APIConnectionError, APIError
+from ._response import parse_retry_after
 
-INITIAL_DELAY = 0.5
-MAX_BACKOFF = 8.0
+_INITIAL_BACKOFF = 0.5
+_MAX_BACKOFF = 8.0
 
 
-def is_retryable_status(status: int, kind: str | None) -> bool:
+def retry_wait(
+    error: APIError | APIConnectionError,
+    attempt: int,
+    *,
+    max_retries: int,
+    max_retry_delay: float,
+) -> float | None:
+    """Seconds to wait before retrying the attempt that failed with `error`, or `None` to raise it.
+
+    `attempt` counts from 0. A `Retry-After` the response sent is waited out, unless it is longer than
+    `max_retry_delay`. Otherwise the wait is `backoff`.
+    """
+    if attempt >= max_retries:
+        return None
+    if isinstance(error, APIConnectionError):
+        return backoff(attempt + 1)
+    if not _is_retryable_status(error.status, error.kind):
+        return None
+    retry_after = parse_retry_after(error.headers)
+    if retry_after is None:
+        return backoff(attempt + 1)
+    return retry_after if retry_after <= max_retry_delay else None
+
+
+def _is_retryable_status(status: int, kind: str) -> bool:
     """Whether a failed response is worth retrying: a 429 other than `quota_exceeded`, or any 5xx."""
     if status == 429:
         return kind != "quota_exceeded"
     return status >= 500
 
 
-def retry_delay(attempt: int, headers: httpx.Headers | None, rand: Callable[[], float] | None = None) -> float:
-    """Seconds to wait before retry number `attempt`, from 1.
+def backoff(retry: int, rand: Callable[[], float] = random.random) -> float:
+    """Seconds to wait before retry number `retry`, from 1: 0.5 s doubling up to 8 s, jittered down by up to a quarter.
 
-    `Retry-After` when the response sent one, otherwise exponential backoff from 0.5 s to 8 s, jittered down by up to
-    a quarter.
+    `rand` returns a number in [0, 1), and decides the jitter.
     """
-    if headers is not None:
-        retry_after = parse_retry_after(headers)
-        if retry_after is not None:
-            return retry_after
-    backoff = min(INITIAL_DELAY * 2.0 ** (attempt - 1), MAX_BACKOFF)
-    return backoff * (1 - (rand or random.random)() * 0.25)
-
-
-def parse_retry_after(headers: httpx.Headers, now: float | None = None) -> float | None:
-    """Seconds from `Retry-After`, sent as a number of seconds or as an HTTP date."""
-    value = headers.get("retry-after")
-    if value is None or value.strip() == "":
-        return None
-    try:
-        seconds = float(value)
-    except ValueError:
-        pass
-    else:
-        return max(0.0, seconds) if math.isfinite(seconds) else None
-    try:
-        date = parsedate_to_datetime(value)
-    except (TypeError, ValueError):
-        return None
-    current = time.time() if now is None else now
-    return max(0.0, date.timestamp() - current)
+    delay = min(_INITIAL_BACKOFF * 2.0 ** (retry - 1), _MAX_BACKOFF)
+    return delay * (1 - rand() * 0.25)

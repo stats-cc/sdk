@@ -1,3 +1,5 @@
+"""The `profiles` resource: lookups, search, and each profile's stats and history."""
+
 from __future__ import annotations
 
 from functools import cached_property
@@ -7,7 +9,6 @@ from typing_extensions import Unpack
 from .._models import parse, parse_list
 from .._pagination import AsyncPaginator, PageRules, Query, SyncPage
 from .._resource import AsyncAPIResource, SyncAPIResource, async_with_response, with_response
-from .._response import ResponseMeta
 from .._transport import segment
 from .._types import RequestOptions
 from ..types.params import (
@@ -53,7 +54,7 @@ def _next_matches(page: list[ProfileMatchEntity], query: Query) -> Query | None:
 
 
 _MATCH_RULES: PageRules[list[ProfileMatchEntity], ProfileMatchEntity] = PageRules(
-    items=lambda page: page, next_query=_next_matches
+    parse=lambda data: parse_list(ProfileMatchEntity, data), items=lambda page: page, next_query=_next_matches
 )
 
 
@@ -119,14 +120,7 @@ class Profiles(SyncAPIResource):
         Returns one page. Iterating it walks back through history, passing the last match's id as `before`, until a
         page comes back short.
         """
-        path = f"/v2/profiles/{segment(profile_id)}/matches"
-
-        def fetch(query: Query) -> tuple[list[ProfileMatchEntity], ResponseMeta]:
-            raw = self._request("GET", path, query=query, options=options)
-            return parse_list(ProfileMatchEntity, raw.data), raw.meta
-
-        data, response = fetch(params)
-        return SyncPage(data, response, params, fetch, _MATCH_RULES)
+        return self._page(f"/v2/profiles/{segment(profile_id)}/matches", params, _MATCH_RULES, options)
 
     def list_encounters(
         self, profile_id: str, *, options: RequestOptions | None = None, **params: Unpack[GetProfileEncountersParams]
@@ -240,13 +234,7 @@ class AsyncProfiles(AsyncAPIResource):
         `await` for one page, or `async for` to walk back through history, passing the last match's id as `before`,
         until a page comes back short.
         """
-        path = f"/v2/profiles/{segment(profile_id)}/matches"
-
-        async def fetch(query: Query) -> tuple[list[ProfileMatchEntity], ResponseMeta]:
-            raw = await self._request("GET", path, query=query, options=options)
-            return parse_list(ProfileMatchEntity, raw.data), raw.meta
-
-        return AsyncPaginator(params, fetch, _MATCH_RULES)
+        return self._paginator(f"/v2/profiles/{segment(profile_id)}/matches", params, _MATCH_RULES, options)
 
     async def list_encounters(
         self, profile_id: str, *, options: RequestOptions | None = None, **params: Unpack[GetProfileEncountersParams]

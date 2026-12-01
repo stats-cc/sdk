@@ -1,3 +1,5 @@
+"""The `items` resource: marketplace items."""
+
 from __future__ import annotations
 
 from functools import cached_property
@@ -5,33 +7,29 @@ from functools import cached_property
 from typing_extensions import Unpack
 
 from .._models import parse
-from .._pagination import AsyncPaginator, PageRules, Query, SyncPage, next_page_number
+from .._pagination import AsyncPaginator, PageRules, SyncPage, next_page_number
 from .._resource import AsyncAPIResource, SyncAPIResource, async_with_response, with_response
-from .._response import ResponseMeta
 from .._transport import segment
 from .._types import RequestOptions
 from ..types.params import SearchItemsParams
 from ..types.siege import ItemEntity, ItemsEntity
 
-__all__ = ["AsyncItems", "AsyncItemsWithResponse", "Items", "ItemsWithResponse"]
+__all__ = ["AsyncItems", "AsyncItemsWithResponse", "Items", "ItemsPage", "ItemsWithResponse"]
 
-_RULES: PageRules[ItemsEntity, ItemEntity] = PageRules(items=lambda page: page.items, next_query=next_page_number)
+ItemsPage = SyncPage[ItemsEntity, ItemEntity]
+"""A page of items. Iterate it to walk every item across pages."""
+
+_RULES: PageRules[ItemsEntity, ItemEntity] = PageRules(
+    parse=lambda data: parse(ItemsEntity, data), items=lambda page: page.items, next_query=next_page_number
+)
 
 
 class Items(SyncAPIResource):
     """Marketplace items. Need a key with the `items` scope."""
 
-    def search(
-        self, *, options: RequestOptions | None = None, **params: Unpack[SearchItemsParams]
-    ) -> SyncPage[ItemsEntity, ItemEntity]:
+    def search(self, *, options: RequestOptions | None = None, **params: Unpack[SearchItemsParams]) -> ItemsPage:
         """`GET /v2/items`: a page of items by name, type and tag. Iterate the page to walk every item."""
-
-        def fetch(query: Query) -> tuple[ItemsEntity, ResponseMeta]:
-            raw = self._request("GET", "/v2/items", query=query, options=options)
-            return parse(ItemsEntity, raw.data), raw.meta
-
-        data, response = fetch(params)
-        return SyncPage(data, response, params, fetch, _RULES)
+        return self._page("/v2/items", params, _RULES, options)
 
     def get(self, item_id: str, *, options: RequestOptions | None = None) -> ItemEntity:
         """`GET /v2/items/{item_id}`: one item by Ubisoft's id for it."""
@@ -51,12 +49,7 @@ class AsyncItems(AsyncAPIResource):
         self, *, options: RequestOptions | None = None, **params: Unpack[SearchItemsParams]
     ) -> AsyncPaginator[ItemsEntity, ItemEntity]:
         """`GET /v2/items`: `await` for a page of items by name, type and tag, or `async for` to walk every item."""
-
-        async def fetch(query: Query) -> tuple[ItemsEntity, ResponseMeta]:
-            raw = await self._request("GET", "/v2/items", query=query, options=options)
-            return parse(ItemsEntity, raw.data), raw.meta
-
-        return AsyncPaginator(params, fetch, _RULES)
+        return self._paginator("/v2/items", params, _RULES, options)
 
     async def get(self, item_id: str, *, options: RequestOptions | None = None) -> ItemEntity:
         """`GET /v2/items/{item_id}`: one item by Ubisoft's id for it."""

@@ -1,3 +1,5 @@
+"""The `config` resource: the game concepts every other response refers to by slug."""
+
 from __future__ import annotations
 
 from functools import cached_property

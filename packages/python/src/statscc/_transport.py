@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from collections.abc import Callable, Generator, Mapping
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -17,13 +17,13 @@ import httpx
 
 from ._exceptions import APIConnectionError, APIError, APITimeoutError, StatsCCError, make_api_error
 from ._response import ResponseMeta
-from ._retry import is_retryable_status, retry_delay
+from ._retry import retry_wait
 from ._types import RequestOptions, Timeout
 from ._version import __version__
 
 Method = Literal["GET", "POST", "PUT", "DELETE"]
 
-USER_AGENT = f"stats-cc-sdk-python/{__version__}"
+_USER_AGENT = f"stats-cc-sdk-python/{__version__}"
 
 _captured: ContextVar[list[ResponseMeta] | None] = ContextVar("statscc_captured", default=None)
 
@@ -32,7 +32,7 @@ _captured: ContextVar[list[ResponseMeta] | None] = ContextVar("statscc_captured"
 class Settings:
     """What a client resolved from its options."""
 
-    api_key: str | None
+    api_key: str | None = field(repr=False)
     base_url: str
     timeout: Timeout
     max_retries: int
@@ -64,7 +64,7 @@ class RawResponse:
 class ResponseState:
     """The latest response a client received, shared by the client and every copy made with `with_options`."""
 
-    last: ResponseMeta | None = field(default=None)
+    last: ResponseMeta | None = None
 
 
 @dataclass(frozen=True)
@@ -72,10 +72,90 @@ class _Prepared:
     method: Method
     url: str
     params: httpx.QueryParams
-    headers: dict[str, str]
-    content: bytes | None
+    headers: dict[str, str] = field(repr=False)
+    content: bytes | None = field(repr=False)
     timeout: httpx.Timeout
     max_retries: int
+
+
+class SyncTransport:
+    """Sends requests over an `httpx.Client`, retrying as the client's settings say."""
+
+    def __init__(self, http: httpx.Client, settings: Settings, state: ResponseState) -> None:
+        self._http = http
+        self._settings = settings
+        self._state = state
+
+    def request(self, spec: RequestSpec, options: RequestOptions | None = None) -> RawResponse:
+        """Send a request, retrying a 429, a 5xx, a timeout or a connection failure."""
+        prepared = _prepare(self._settings, spec, options)
+        attempt = 0
+        while True:
+            error: APIError | APIConnectionError
+            try:
+                response = self._http.request(
+                    prepared.method,
+                    prepared.url,
+                    params=prepared.params,
+                    headers=prepared.headers,
+                    content=prepared.content,
+                    timeout=prepared.timeout,
+                )
+            except httpx.TransportError as failure:
+                error = _connection_error(failure)
+            else:
+                result = _read_response(response, self._state)
+                if isinstance(result, RawResponse):
+                    return result
+                error = result
+
+            wait = retry_wait(
+                error, attempt, max_retries=prepared.max_retries, max_retry_delay=self._settings.max_retry_delay
+            )
+            if wait is None:
+                raise error
+            time.sleep(wait)
+            attempt += 1
+
+
+class AsyncTransport:
+    """Sends requests over an `httpx.AsyncClient`, retrying as the client's settings say."""
+
+    def __init__(self, http: httpx.AsyncClient, settings: Settings, state: ResponseState) -> None:
+        self._http = http
+        self._settings = settings
+        self._state = state
+
+    async def request(self, spec: RequestSpec, options: RequestOptions | None = None) -> RawResponse:
+        """Send a request, retrying a 429, a 5xx, a timeout or a connection failure."""
+        prepared = _prepare(self._settings, spec, options)
+        attempt = 0
+        while True:
+            error: APIError | APIConnectionError
+            try:
+                response = await self._http.request(
+                    prepared.method,
+                    prepared.url,
+                    params=prepared.params,
+                    headers=prepared.headers,
+                    content=prepared.content,
+                    timeout=prepared.timeout,
+                )
+            except httpx.TransportError as failure:
+                error = _connection_error(failure)
+            else:
+                result = _read_response(response, self._state)
+                if isinstance(result, RawResponse):
+                    return result
+                error = result
+
+            wait = retry_wait(
+                error, attempt, max_retries=prepared.max_retries, max_retry_delay=self._settings.max_retry_delay
+            )
+            if wait is None:
+                raise error
+            await asyncio.sleep(wait)
+            attempt += 1
 
 
 def segment(value: str | int) -> str:
@@ -95,8 +175,9 @@ def capture_responses() -> Generator[list[ResponseMeta], None, None]:
 
 
 def _prepare(settings: Settings, spec: RequestSpec, options: RequestOptions | None) -> _Prepared:
+    """Resolve a call into what `httpx` sends, the request's options winning over the call's and the client's."""
     options = options or {}
-    headers: dict[str, str] = {"accept": "application/json", "user-agent": USER_AGENT}
+    headers: dict[str, str] = {"accept": "application/json", "user-agent": _USER_AGENT}
     if settings.api_key is not None:
         headers["x-api-key"] = settings.api_key
     if spec.has_body:
@@ -136,7 +217,34 @@ def _scalar(value: object) -> str:
     return str(value)
 
 
+def _connection_error(failure: httpx.TransportError) -> APIConnectionError:
+    error: APIConnectionError
+    if isinstance(failure, httpx.TimeoutException):
+        error = APITimeoutError("Request timed out")
+    else:
+        error = APIConnectionError("Connection to the API failed")
+    error.__cause__ = failure
+    return error
+
+
+def _read_response(response: httpx.Response, state: ResponseState) -> RawResponse | APIError:
+    """Record what the response said, then return its data, or the error a failed response stands for."""
+    meta = ResponseMeta.from_response(response)
+    state.last = meta
+    if response.is_success:
+        captured = _captured.get()
+        if captured is not None:
+            captured.append(meta)
+        return RawResponse(data=_read_body(response), meta=meta)
+    try:
+        body = _read_body(response)
+    except StatsCCError:
+        body = None
+    return make_api_error(response.status_code, response.headers, body, meta.rate_limit, meta.quota)
+
+
 def _read_body(response: httpx.Response) -> object:
+    """The parsed JSON body, the text of a body that is not JSON, or `None` for an empty one."""
     if response.status_code == 204 or not response.content:
         return None
     text = response.text
@@ -148,125 +256,3 @@ def _read_body(response: httpx.Response) -> object:
         if response.is_success:
             raise StatsCCError(f"The API answered {response.status_code} with a body that is not JSON") from None
         return text
-
-
-class _Outcome:
-    """What one attempt came to: data to return, an error to raise, or a delay before the next attempt."""
-
-    def __init__(self, result: RawResponse | None = None, error: Exception | None = None, delay: float = 0.0):
-        self.result = result
-        self.error = error
-        self.delay = delay
-
-
-def _judge_response(
-    response: httpx.Response,
-    attempt: int,
-    prepared: _Prepared,
-    settings: Settings,
-    state: ResponseState,
-) -> _Outcome:
-    meta = ResponseMeta.from_response(response)
-    state.last = meta
-    if response.is_success:
-        captured = _captured.get()
-        if captured is not None:
-            captured.append(meta)
-        return _Outcome(result=RawResponse(data=_read_body(response), meta=meta))
-    try:
-        body = _read_body(response)
-    except StatsCCError:
-        body = None
-    error: APIError = make_api_error(response.status_code, response.headers, body, meta.rate_limit, meta.quota)
-    if attempt >= prepared.max_retries or not is_retryable_status(error.status, error.kind):
-        return _Outcome(error=error)
-    delay = retry_delay(attempt + 1, response.headers)
-    if delay > settings.max_retry_delay:
-        return _Outcome(error=error)
-    return _Outcome(delay=delay)
-
-
-def _judge_failure(failure: httpx.TransportError, attempt: int, prepared: _Prepared) -> _Outcome:
-    error: APIConnectionError
-    if isinstance(failure, httpx.TimeoutException):
-        error = APITimeoutError("Request timed out")
-    else:
-        error = APIConnectionError("Connection to the API failed")
-    error.__cause__ = failure
-    if attempt >= prepared.max_retries:
-        return _Outcome(error=error)
-    return _Outcome(delay=retry_delay(attempt + 1, None))
-
-
-class SyncTransport:
-    """Sends requests over an `httpx.Client`, retrying as the client's settings say."""
-
-    sleep: Callable[[float], None] = staticmethod(time.sleep)
-
-    def __init__(self, http: httpx.Client, settings: Settings, state: ResponseState) -> None:
-        self.http = http
-        self.settings = settings
-        self.state = state
-
-    def request(self, spec: RequestSpec, options: RequestOptions | None = None) -> RawResponse:
-        """Send a request, retrying a 429, a 5xx, a timeout or a connection failure."""
-        prepared = _prepare(self.settings, spec, options)
-        attempt = 0
-        while True:
-            try:
-                response = self.http.request(
-                    prepared.method,
-                    prepared.url,
-                    params=prepared.params,
-                    headers=prepared.headers,
-                    content=prepared.content,
-                    timeout=prepared.timeout,
-                )
-            except httpx.TransportError as failure:
-                outcome = _judge_failure(failure, attempt, prepared)
-            else:
-                outcome = _judge_response(response, attempt, prepared, self.settings, self.state)
-            if outcome.result is not None:
-                return outcome.result
-            if outcome.error is not None:
-                raise outcome.error
-            self.sleep(outcome.delay)
-            attempt += 1
-
-
-class AsyncTransport:
-    """Sends requests over an `httpx.AsyncClient`, retrying as the client's settings say."""
-
-    def __init__(self, http: httpx.AsyncClient, settings: Settings, state: ResponseState) -> None:
-        self.http = http
-        self.settings = settings
-        self.state = state
-
-    async def sleep(self, seconds: float) -> None:
-        """Wait between attempts."""
-        await asyncio.sleep(seconds)
-
-    async def request(self, spec: RequestSpec, options: RequestOptions | None = None) -> RawResponse:
-        """Send a request, retrying a 429, a 5xx, a timeout or a connection failure."""
-        prepared = _prepare(self.settings, spec, options)
-        attempt = 0
-        while True:
-            try:
-                response = await self.http.request(
-                    prepared.method,
-                    prepared.url,
-                    params=prepared.params,
-                    headers=prepared.headers,
-                    content=prepared.content,
-                    timeout=prepared.timeout,
-                )
-            except httpx.TransportError as failure:
-                outcome = _judge_failure(failure, attempt, prepared)
-            else:
-                outcome = _judge_response(response, attempt, prepared, self.settings, self.state)
-            if outcome.result is not None:
-                return outcome.result
-            if outcome.error is not None:
-                raise outcome.error
-            await self.sleep(outcome.delay)
-            attempt += 1

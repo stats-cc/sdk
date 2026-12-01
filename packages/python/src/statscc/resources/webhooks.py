@@ -1,3 +1,5 @@
+"""The `webhooks` resource: endpoints, their profile subscriptions, and verification of their requests."""
+
 from __future__ import annotations
 
 import builtins
@@ -6,9 +8,8 @@ from datetime import datetime
 from functools import cached_property
 
 from .._models import parse, parse_list
-from .._pagination import AsyncPaginator, PageRules, Query, SyncPage
+from .._pagination import AsyncPaginator, PageRules, SyncPage
 from .._resource import AsyncAPIResource, SyncAPIResource, async_with_response, with_response
-from .._response import ResponseMeta
 from .._transport import AsyncTransport, SyncTransport, segment
 from .._types import RequestOptions
 from .._webhooks import DEFAULT_TOLERANCE, Payload, WebhookHeaders, verify_signature, verify_webhook
@@ -38,6 +39,7 @@ WebhookProfileListPage = SyncPage[WebhookProfilesPageEntity, WebhookProfileEntit
 """A page of an endpoint's subscribed profiles. Iterate it to follow `next_cursor` through every page."""
 
 _RULES: PageRules[WebhookProfilesPageEntity, WebhookProfileEntity] = PageRules(
+    parse=lambda data: parse(WebhookProfilesPageEntity, data),
     items=lambda page: page.profiles,
     next_query=lambda page, query: None if page.next_cursor is None else {**query, "cursor": page.next_cursor},
 )
@@ -126,15 +128,7 @@ class WebhookProfiles(SyncAPIResource):
         self, webhook_id: WebhookId, *, cursor: str | None = None, options: RequestOptions | None = None
     ) -> WebhookProfileListPage:
         """`GET /v2/webhooks/{webhook_id}/profiles`: a page of subscribed profiles. Iterate it to walk them all."""
-        path = f"/v2/webhooks/{segment(webhook_id)}/profiles"
-
-        def fetch(query: Query) -> tuple[WebhookProfilesPageEntity, ResponseMeta]:
-            raw = self._request("GET", path, query=query, options=options)
-            return parse(WebhookProfilesPageEntity, raw.data), raw.meta
-
-        query: Query = {"cursor": cursor}
-        data, response = fetch(query)
-        return SyncPage(data, response, query, fetch, _RULES)
+        return self._page(f"/v2/webhooks/{segment(webhook_id)}/profiles", {"cursor": cursor}, _RULES, options)
 
     def add(
         self, webhook_id: WebhookId, *, profile_ids: Sequence[str], options: RequestOptions | None = None
@@ -169,13 +163,7 @@ class AsyncWebhookProfiles(AsyncAPIResource):
         self, webhook_id: WebhookId, *, cursor: str | None = None, options: RequestOptions | None = None
     ) -> AsyncPaginator[WebhookProfilesPageEntity, WebhookProfileEntity]:
         """`GET /v2/webhooks/{webhook_id}/profiles`: `await` for a page of subscribed profiles, or `async for` all."""
-        path = f"/v2/webhooks/{segment(webhook_id)}/profiles"
-
-        async def fetch(query: Query) -> tuple[WebhookProfilesPageEntity, ResponseMeta]:
-            raw = await self._request("GET", path, query=query, options=options)
-            return parse(WebhookProfilesPageEntity, raw.data), raw.meta
-
-        return AsyncPaginator({"cursor": cursor}, fetch, _RULES)
+        return self._paginator(f"/v2/webhooks/{segment(webhook_id)}/profiles", {"cursor": cursor}, _RULES, options)
 
     async def add(
         self, webhook_id: WebhookId, *, profile_ids: Sequence[str], options: RequestOptions | None = None

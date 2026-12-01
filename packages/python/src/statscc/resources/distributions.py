@@ -1,3 +1,5 @@
+"""The `distributions` resource: how ranked players spread across the ranks."""
+
 from __future__ import annotations
 
 from functools import cached_property

@@ -21,49 +21,15 @@ from statscc import (
 )
 from statscc.types import UnknownWebhookEvent
 
+from .helpers import webhook_body
+
 NOW = datetime(2026, 11, 12, 20, 14, 3, tzinfo=UTC).timestamp()
 TIMESTAMP = str(int(NOW))
-ID = "evt_01jcq7w8zk5m3n4p6r8t0v2x4z"
 
-MATCH_EVENT = {
-    "id": ID,
-    "type": "match.ended",
-    "created_at": "2026-11-12T20:14:03Z",
-    "data": {
-        "match_id": "7d1faf77-1b21-4ad3-b6df-3368e087a9f4",
-        "season": "system-override",
-        "mode": "ranked-bomb",
-        "map": "club-house",
-        "started_at": "2026-11-12T19:40:00Z",
-        "ended_at": "2026-11-12T20:13:00Z",
-        "scores": [4, 2],
-        "profiles": [
-            {
-                "profile_id": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
-                "team": 0,
-                "result": "win",
-                "kills": 9,
-                "deaths": 4,
-                "rank_points_change": 24,
-            }
-        ],
-    },
-}
-BODY = json.dumps(MATCH_EVENT)
-
-PROFILE_EVENT = {
-    "id": ID,
-    "type": "profile.updated",
-    "created_at": "2026-11-12T20:14:03Z",
-    "data": {
-        "profile_id": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
-        "username": "Nordwind",
-        "platform": "pc",
-        "level": 312,
-        "ranks": [{"playlist": "ranked", "rank": "champion", "rank_points": 5200}],
-        "updated_at": "2026-11-12T20:14:00Z",
-    },
-}
+BODY = webhook_body("match-ended")
+PROFILE_BODY = webhook_body("profile-updated")
+ID = json.loads(BODY)["id"]
+PROFILE_ID = json.loads(PROFILE_BODY)["id"]
 
 
 def new_secret() -> str:
@@ -77,12 +43,12 @@ def signature(secret: str, body: str, message_id: str = ID, timestamp: str = TIM
     return "v1," + base64.b64encode(digest).decode()
 
 
-def headers(secret: str | list[str], body: str = BODY, **overrides: str) -> dict[str, str]:
+def headers(secret: str | list[str], body: str = BODY, message_id: str = ID, **overrides: str) -> dict[str, str]:
     signing = [secret] if isinstance(secret, str) else secret
     return {
-        "webhook-id": ID,
+        "webhook-id": message_id,
         "webhook-timestamp": TIMESTAMP,
-        "webhook-signature": " ".join(signature(s, body) for s in signing),
+        "webhook-signature": " ".join(signature(s, body, message_id) for s in signing),
         "content-type": "application/json",
         **{key.replace("_", "-"): value for key, value in overrides.items()},
     }
@@ -92,18 +58,20 @@ def test_returns_the_typed_event_for_a_valid_request() -> None:
     secret = new_secret()
     event = verify_webhook(BODY, headers(secret), secret, now=NOW)
     assert isinstance(event, MatchEndedEvent)
+    assert event.id == ID
     assert event.data.scores == [4, 2]
-    assert event.data.profiles[0].rank_points_change == 24
+    assert event.data.profiles[0].rank_points_change == 46
+    assert event.data.profiles[1].rank_points_change is None
     assert event.created_at == datetime(2026, 11, 12, 20, 14, 3, tzinfo=UTC)
 
 
 def test_returns_profile_updated_events() -> None:
     secret = new_secret()
-    body = json.dumps(PROFILE_EVENT)
-    event = verify_webhook(body, headers(secret, body), secret, now=NOW)
+    event = verify_webhook(PROFILE_BODY, headers(secret, PROFILE_BODY, PROFILE_ID), secret, now=NOW)
     assert isinstance(event, ProfileUpdatedEvent)
     assert event.type == "profile.updated"
-    assert event.data.ranks[0].rank == "champion"
+    assert event.data.level == 312
+    assert [rank.playlist for rank in event.data.ranks] == ["ranked", "legend-division"]
 
 
 def test_passes_the_standard_webhooks_reference_vector() -> None:
@@ -144,10 +112,9 @@ def test_accepts_a_secret_without_the_whsec_prefix() -> None:
     assert verify_webhook(BODY, headers(secret), secret.removeprefix("whsec_"), now=NOW).id == ID
 
 
-@pytest.mark.parametrize("encode", [str.encode, lambda s: bytearray(s.encode()), lambda s: memoryview(s.encode())])
-def test_takes_the_body_as_bytes(encode: object) -> None:
+@pytest.mark.parametrize("payload", [BODY.encode(), bytearray(BODY.encode()), memoryview(BODY.encode())])
+def test_takes_the_body_as_bytes(payload: bytes | bytearray | memoryview) -> None:
     secret = new_secret()
-    payload = encode(BODY)  # type: ignore[operator]
     assert verify_webhook(payload, headers(secret), secret, now=NOW).id == ID
 
 
@@ -160,17 +127,17 @@ def test_takes_headers_in_any_case_and_shape() -> None:
 
 
 @pytest.mark.parametrize(
-    ("label", "payload", "overrides"),
+    ("payload", "overrides"),
     [
-        ("a tampered body", BODY.replace('"kills": 9', '"kills": 90'), {}),
-        ("a changed id", BODY, {"webhook_id": "evt_01jcq7w8zk5m3n4p6r8t0v2x4y"}),
-        ("a changed timestamp", BODY, {"webhook_timestamp": str(int(NOW) + 1)}),
-        ("an empty signature", BODY, {"webhook_signature": ""}),
-        ("a malformed signature", BODY, {"webhook_signature": "v1"}),
-        ("a non-ascii signature", BODY, {"webhook_signature": "v1,ü"}),
+        pytest.param(BODY.replace('"kills": 3', '"kills": 30'), {}, id="a tampered body"),
+        pytest.param(BODY, {"webhook_id": "evt_01jcq7w8zk5m3n4p6r8t0v2x4y"}, id="a changed id"),
+        pytest.param(BODY, {"webhook_timestamp": str(int(NOW) + 1)}, id="a changed timestamp"),
+        pytest.param(BODY, {"webhook_signature": ""}, id="an empty signature"),
+        pytest.param(BODY, {"webhook_signature": "v1"}, id="a malformed signature"),
+        pytest.param(BODY, {"webhook_signature": "v1,ü"}, id="a non-ascii signature"),
     ],
 )
-def test_rejects(label: str, payload: str, overrides: dict[str, str]) -> None:
+def test_rejects(payload: str, overrides: dict[str, str]) -> None:
     secret = new_secret()
     with pytest.raises(WebhookVerificationError):
         verify_webhook(payload, headers(secret, **overrides), secret, now=NOW)
@@ -215,7 +182,7 @@ def test_rejects_a_body_that_is_not_json_once_the_signature_matches() -> None:
 def test_refuses_a_parsed_object_in_place_of_the_raw_body() -> None:
     secret = new_secret()
     with pytest.raises(TypeError):
-        verify_webhook(MATCH_EVENT, headers(secret), secret, now=NOW)  # type: ignore[arg-type]
+        verify_webhook(json.loads(BODY), headers(secret), secret, now=NOW)
 
 
 def test_refuses_a_secret_that_is_not_base64_and_an_empty_secret_list() -> None:
@@ -250,8 +217,9 @@ def test_returns_an_event_of_a_type_it_does_not_know_rather_than_refusing_it() -
 
 def test_leaves_level_unset_when_the_game_reported_none() -> None:
     secret = new_secret()
-    data = {key: value for key, value in PROFILE_EVENT["data"].items() if key != "level"}  # type: ignore[attr-defined]
-    body = json.dumps({**PROFILE_EVENT, "data": data})
-    event = verify_webhook(body, headers(secret, body), secret, now=NOW)
+    event_body = json.loads(PROFILE_BODY)
+    del event_body["data"]["level"]
+    body = json.dumps(event_body)
+    event = verify_webhook(body, headers(secret, body, PROFILE_ID), secret, now=NOW)
     assert isinstance(event, ProfileUpdatedEvent)
     assert event.data.level is None

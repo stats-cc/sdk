@@ -6,21 +6,22 @@ from importlib.metadata import version
 import httpx
 import pytest
 
-from statscc import AsyncStatsCC, Quota, RateLimit, StatsCC, __version__
+from statscc import AsyncStatsCC, Quota, RateLimit, StatsCC, StatsCCError, __version__
 
-from .helpers import MockAPI, json_response
+from .document import example_body
+from .helpers import FakeAPI, captured, json_response
 
 PROFILE = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92"
 
-STATE_HEADERS = {
-    "x-request-id": "req_01jcq7w8zk5m3n4p6r8t0v2x4z",
-    "ratelimit-limit": "50",
-    "ratelimit-remaining": "49",
-    "ratelimit-reset": "1",
-    "x-quota-limit": "50000",
-    "x-quota-remaining": "41234",
-    "x-quota-reset": "1767225600",
-}
+
+def config() -> httpx.Response:
+    return json_response(example_body("get_config"))
+
+
+def with_state(operation: str) -> httpx.Response:
+    """The operation's documented body under the rate-limit and quota headers of a captured response."""
+    state = captured("unknown-profile-with-quota").headers
+    return json_response(example_body(operation), dict(state))
 
 
 def test_version_matches_the_package_metadata() -> None:
@@ -30,8 +31,8 @@ def test_version_matches_the_package_metadata() -> None:
 def test_reads_the_key_and_base_url_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("STATSCC_API_KEY", "scc_env")
     monkeypatch.setenv("STATSCC_BASE_URL", "http://localhost:17000/")
-    api = MockAPI(lambda _: json_response({}))
-    client = StatsCC(http_client=httpx.Client(transport=httpx.MockTransport(api.handle)))
+    api = FakeAPI(lambda _: config())
+    client = StatsCC(http_client=httpx.Client(transport=api.transport))
     client.config.get()
     assert str(api.last.url) == "http://localhost:17000/v2/config"
     assert api.last.headers["x-api-key"] == "scc_env"
@@ -47,21 +48,21 @@ def test_defaults_to_production_and_no_key(monkeypatch: pytest.MonkeyPatch) -> N
 
 def test_sends_the_positional_key_over_the_environments(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("STATSCC_API_KEY", "scc_env")
-    api = MockAPI(lambda _: json_response({}))
-    StatsCC("scc_pub_test", http_client=httpx.Client(transport=httpx.MockTransport(api.handle))).config.get()
+    api = FakeAPI(lambda _: config())
+    StatsCC("scc_pub_test", http_client=httpx.Client(transport=api.transport)).config.get()
     assert api.last.headers["x-api-key"] == "scc_pub_test"
     assert AsyncStatsCC("scc_pub_test").api_key == "scc_pub_test"
 
 
 def test_sends_no_key_when_the_key_is_none_whatever_the_environment_says(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("STATSCC_API_KEY", "scc_env")
-    api = MockAPI(lambda _: json_response({}))
+    api = FakeAPI(lambda _: config())
     api.client(None).config.get()
     assert "x-api-key" not in api.last.headers
 
 
 def test_merges_client_resource_and_request_headers_later_ones_winning() -> None:
-    api = MockAPI(lambda _: json_response({}))
+    api = FakeAPI(lambda _: config())
     client = api.client(headers={"X-Team": "a", "x-locale": "de"})
     client.config.get(locale="fr", options={"headers": {"x-team": "b", "x-drop": None}})
     headers = api.last.headers
@@ -73,7 +74,7 @@ def test_merges_client_resource_and_request_headers_later_ones_winning() -> None
 
 
 def test_passes_the_timeout_to_each_attempt() -> None:
-    api = MockAPI(lambda _: json_response({}))
+    api = FakeAPI(lambda _: config())
     client = api.client(timeout=12.0)
     client.config.get()
     assert api.last.extensions["timeout"] == httpx.Timeout(12.0).as_dict()
@@ -82,20 +83,21 @@ def test_passes_the_timeout_to_each_attempt() -> None:
 
 
 def test_exposes_request_id_rate_limit_and_quota_of_the_last_response() -> None:
-    api = MockAPI(lambda _: json_response({}, headers=STATE_HEADERS))
+    api = FakeAPI(lambda _: with_state("get_profile"))
     client = api.client()
-    assert client.last_response is None
+    before = client.last_response
     client.profiles.get(PROFILE)
     meta = client.last_response
+    assert before is None
     assert meta is not None
     assert meta.status == 200
-    assert meta.request_id == "req_01jcq7w8zk5m3n4p6r8t0v2x4z"
-    assert meta.rate_limit == RateLimit(limit=50, remaining=49, reset=1)
-    assert meta.quota == Quota(limit=50000, remaining=41234, reset_at=datetime(2026, 1, 1, tzinfo=UTC))
+    assert meta.request_id == "req_01m8stqre95p3ftn0h2p0k2wp7"
+    assert meta.rate_limit == RateLimit(limit=2, remaining=0, reset=1)
+    assert meta.quota == Quota(limit=250, remaining=152, reset_at=datetime(2026, 12, 2, tzinfo=UTC))
 
 
 def test_reports_no_rate_limit_or_quota_when_the_headers_are_absent() -> None:
-    client = MockAPI(lambda _: json_response({})).client()
+    client = FakeAPI(lambda _: config()).client()
     result = client.config.with_response.get()
     assert result.response.rate_limit is None
     assert result.response.quota is None
@@ -103,16 +105,17 @@ def test_reports_no_rate_limit_or_quota_when_the_headers_are_absent() -> None:
 
 
 def test_with_response_gives_the_body_and_its_response() -> None:
-    api = MockAPI(lambda _: json_response({"id": PROFILE}, headers={"x-request-id": "req_01jcq7w8zk5m3n4p6r8t0v2x4y"}))
+    profile = example_body("get_profile")
+    api = FakeAPI(lambda _: json_response(profile, {"x-request-id": "req_01jcq7w8zk5m3n4p6r8t0v2x4y"}))
     result = api.client().profiles.with_response.get(PROFILE, increment_views=False)
-    assert result.data.id == PROFILE
+    assert result.data.username == profile["username"]
     assert result.response.request_id == "req_01jcq7w8zk5m3n4p6r8t0v2x4y"
     assert result.response.headers["content-type"] == "application/json"
     assert api.last.url.params["increment_views"] == "false"
 
 
 def test_with_response_on_a_204() -> None:
-    client = MockAPI(lambda _: httpx.Response(204, headers={"x-request-id": "req_01jcq7w8zk5m3n4p6r8t0v2x4y"})).client()
+    client = FakeAPI(lambda _: httpx.Response(204, headers={"x-request-id": "req_01jcq7w8zk5m3n4p6r8t0v2x4y"})).client()
     result = client.profiles.with_response.request_update(PROFILE)
     assert result.data is None
     assert result.response.status == 204
@@ -120,16 +123,16 @@ def test_with_response_on_a_204() -> None:
 
 
 async def test_async_with_response_and_last_response() -> None:
-    api = MockAPI(lambda _: json_response([], headers=STATE_HEADERS))
+    api = FakeAPI(lambda _: with_state("get_recent_matches"))
     client = api.async_client()
     result = await client.matches.with_response.list_recent()
-    assert result.data == []
+    assert result.data[0].id == example_body("get_recent_matches")[0]["id"]
     assert result.response.quota is not None
     assert client.last_response is result.response
 
 
 def test_with_options_copies_the_client_and_shares_its_pool() -> None:
-    api = MockAPI(lambda _: json_response({}))
+    api = FakeAPI(lambda _: config())
     client = api.client(headers={"x-team": "a"})
     copy = client.with_options(api_key=None, max_retries=0, headers={"x-extra": "1"})
     copy.config.get()
@@ -146,22 +149,22 @@ def test_closes_only_the_pool_it_created() -> None:
         pass
     assert not http.is_closed
     with StatsCC() as client:
-        own = client._http  # pyright: ignore[reportPrivateUsage]
-    assert own.is_closed
+        pass
+    with pytest.raises(RuntimeError, match="closed"):
+        client.config.get()
 
 
 async def test_async_client_closes_its_pool() -> None:
     async with AsyncStatsCC() as client:
-        own = client._http  # pyright: ignore[reportPrivateUsage]
-    assert own.is_closed
+        pass
+    with pytest.raises(RuntimeError, match="closed"):
+        await client.config.get()
 
 
 def test_returns_non_json_success_bodies_as_text_and_refuses_broken_json() -> None:
-    from statscc import StatsCCError
-
-    text = MockAPI(lambda _: httpx.Response(200, text="plain", headers={"content-type": "text/plain"})).client()
+    text = FakeAPI(lambda _: httpx.Response(200, text="plain", headers={"content-type": "text/plain"})).client()
     result: object = text.config.get()
     assert result == "plain"
-    broken = MockAPI(lambda _: httpx.Response(200, text="{", headers={"content-type": "application/json"})).client()
+    broken = FakeAPI(lambda _: httpx.Response(200, text="{", headers={"content-type": "application/json"})).client()
     with pytest.raises(StatsCCError, match="not JSON"):
         broken.config.get()

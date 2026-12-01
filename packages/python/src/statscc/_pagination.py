@@ -1,3 +1,5 @@
+"""Pages of a list operation, and the rules each operation follows to find the next page."""
+
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Awaitable, Callable, Generator, Iterator, Mapping
@@ -27,16 +29,11 @@ class _Pagination(Protocol):
 
 @dataclass(frozen=True)
 class PageRules(Generic[BodyT, ItemT]):
-    """How a list operation pages: the items on a page, and the query of the next one."""
+    """How a list operation pages: the body a page parses into, the items on it, and the query of the next page."""
 
+    parse: Callable[[object], BodyT]
     items: Callable[[BodyT], list[ItemT]]
     next_query: Callable[[BodyT, Query], Query | None]
-
-
-def next_page_number(body: _Paginated, query: Query) -> Query | None:
-    """Return the following page of a page-numbered list, until `pagination.total_pages`."""
-    current, total = body.pagination.page, body.pagination.total_pages
-    return {**query, "page": current + 1} if current < total else None
 
 
 class SyncPage(Generic[BodyT, ItemT]):
@@ -174,3 +171,9 @@ class AsyncPaginator(Generic[BodyT, ItemT]):
         page = await self._first()
         async for item in page:
             yield item
+
+
+def next_page_number(body: _Paginated, query: Query) -> Query | None:
+    """Return the following page of a page-numbered list, until `pagination.total_pages`."""
+    current, total = body.pagination.page, body.pagination.total_pages
+    return {**query, "page": current + 1} if current < total else None

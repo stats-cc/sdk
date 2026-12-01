@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import inspect
-import json
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -24,22 +23,13 @@ from statscc.types import (
     WebhookProfilesRemovedEntity,
 )
 
-from .helpers import MockAPI, body_of, json_response
+from .document import document, example_body
+from .helpers import FakeAPI, body_of, json_response
 
 PROFILE = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92"
 MATCH = "7d1faf77-1b21-4ad3-b6df-3368e087a9f4"
 ITEM = "0193a1f2-0000-7000-8000-00000000000a"
 WEBHOOK = "wh_01jcq7w8zk5m3n4p6r8t0v2x4z"
-DOCUMENT = Path(__file__).resolve().parents[3] / "openapi" / "siege.json"
-
-PAGINATION = {"page": 1, "per_page": 100, "total_items": 1, "total_pages": 1}
-LEADERBOARD = {
-    "stat": "rp",
-    "entries": [],
-    "last_updated": "2026-11-12T20:00:00Z",
-    "max_entries": 9999,
-    "pagination": PAGINATION,
-}
 
 
 @dataclass
@@ -48,10 +38,9 @@ class Case:
     call: Callable[[Any], Any]
     method: str
     path: str
-    query: list[tuple[str, str]] = field(default_factory=list)
-    headers: dict[str, str] = field(default_factory=dict)
+    query: list[tuple[str, str]] = field(default_factory=list[tuple[str, str]])
+    headers: dict[str, str] = field(default_factory=dict[str, str])
     body: object = None
-    answer: object = field(default_factory=dict)
     returns: type | None = None
 
 
@@ -93,7 +82,6 @@ CASES = [
         "GET",
         "/v2/profiles/search",
         query=[("username", "nordwind"), ("platform", "pc"), ("limit", "5")],
-        answer=[],
         returns=list,
     ),
     Case(
@@ -102,7 +90,6 @@ CASES = [
         "POST",
         "/v2/profiles/batch",
         body={"profile_ids": [PROFILE]},
-        answer=[],
         returns=list,
     ),
     Case(
@@ -119,7 +106,6 @@ CASES = [
         "GET",
         f"/v2/profiles/{PROFILE}/matches",
         query=[("season", "system-override"), ("limit", "5")],
-        answer=[],
     ),
     Case(
         "get_profile_encounters",
@@ -127,7 +113,6 @@ CASES = [
         "GET",
         f"/v2/profiles/{PROFILE}/encounters",
         query=[("type", "enemy")],
-        answer=[],
         returns=list,
     ),
     Case(
@@ -135,7 +120,6 @@ CASES = [
         lambda c: c.profiles.list_maps(PROFILE),
         "GET",
         f"/v2/profiles/{PROFILE}/maps",
-        answer=[],
         returns=list,
     ),
     Case(
@@ -144,7 +128,6 @@ CASES = [
         "GET",
         f"/v2/profiles/{PROFILE}/operators",
         query=[("map", "club-house")],
-        answer=[],
         returns=list,
     ),
     Case(
@@ -152,7 +135,6 @@ CASES = [
         lambda c: c.profiles.list_datacenters(PROFILE),
         "GET",
         f"/v2/profiles/{PROFILE}/datacenters",
-        answer=[],
         returns=list,
     ),
     Case(
@@ -160,7 +142,6 @@ CASES = [
         lambda c: c.profiles.list_sessions(PROFILE),
         "GET",
         f"/v2/profiles/{PROFILE}/sessions",
-        answer=[],
         returns=list,
     ),
     Case(
@@ -168,7 +149,6 @@ CASES = [
         lambda c: c.profiles.request_update(PROFILE),
         "POST",
         f"/v2/profiles/{PROFILE}/update",
-        answer=None,
         returns=type(None),
     ),
     Case("get_match", lambda c: c.matches.get(MATCH), "GET", f"/v2/matches/{MATCH}", returns=MatchDetailsEntity),
@@ -178,7 +158,6 @@ CASES = [
         "POST",
         "/v2/matches/batch",
         body={"match_ids": [MATCH]},
-        answer=[],
         returns=list,
     ),
     Case(
@@ -186,7 +165,6 @@ CASES = [
         lambda c: c.matches.list_recent(),
         "GET",
         "/v2/matches/recent",
-        answer=[],
         returns=list,
     ),
     Case(
@@ -195,7 +173,6 @@ CASES = [
         "GET",
         "/v2/leaderboards/ranked",
         query=[("stat", "rp"), ("platform", "pc"), ("page", "2")],
-        answer=LEADERBOARD,
     ),
     Case(
         "get_standard_leaderboard",
@@ -203,7 +180,6 @@ CASES = [
         "GET",
         "/v2/leaderboards/standard",
         query=[("stat", "wins"), ("platform", "all")],
-        answer=LEADERBOARD,
     ),
     Case(
         "get_level_leaderboard",
@@ -211,7 +187,6 @@ CASES = [
         "GET",
         "/v2/leaderboards/level",
         query=[("platform", "console")],
-        answer=LEADERBOARD,
     ),
     Case(
         "get_mode_leaderboard",
@@ -219,7 +194,6 @@ CASES = [
         "GET",
         "/v2/leaderboards/modes/ranked-bomb",
         query=[("stat", "kd"), ("platform", "pc"), ("season", "system-override")],
-        answer=LEADERBOARD,
     ),
     Case(
         "get_playlist_leaderboard",
@@ -227,7 +201,6 @@ CASES = [
         "GET",
         "/v2/leaderboards/playlists/ranked",
         query=[("stat", "rp"), ("platform", "pc"), ("region", "emea")],
-        answer=LEADERBOARD,
     ),
     Case(
         "get_rank_distribution",
@@ -251,17 +224,15 @@ CASES = [
         "GET",
         "/v2/items",
         query=[("name", "black ice"), ("tags", "Y8S3,Y8S4"), ("tags", "rarity_legendary"), ("direction", "desc")],
-        answer={"items": [], "pagination": PAGINATION},
     ),
     Case("get_item", lambda c: c.items.get(ITEM), "GET", f"/v2/items/{ITEM}", returns=ItemEntity),
-    Case("list_webhooks", lambda c: c.webhooks.list(), "GET", "/v2/webhooks", answer=[], returns=list),
+    Case("list_webhooks", lambda c: c.webhooks.list(), "GET", "/v2/webhooks", returns=list),
     Case(
         "list_webhook_profiles",
         lambda c: c.webhooks.profiles.list(WEBHOOK, cursor="abc"),
         "GET",
         f"/v2/webhooks/{WEBHOOK}/profiles",
         query=[("cursor", "abc")],
-        answer={"profiles": [], "next_cursor": None},
     ),
     Case(
         "add_webhook_profiles",
@@ -269,7 +240,6 @@ CASES = [
         "PUT",
         f"/v2/webhooks/{WEBHOOK}/profiles",
         body={"profile_ids": [PROFILE]},
-        answer={"added": 1, "already_subscribed": 0},
         returns=WebhookProfilesAddedEntity,
     ),
     Case(
@@ -278,20 +248,22 @@ CASES = [
         "DELETE",
         f"/v2/webhooks/{WEBHOOK}/profiles",
         body={"profile_ids": [PROFILE]},
-        answer={"removed": 1},
         returns=WebhookProfilesRemovedEntity,
     ),
 ]
 
 
 def respond(case: Case) -> Callable[[httpx.Request], httpx.Response]:
+    """Answer with the operation's documented response."""
+    body = example_body(case.operation)
+
     def answer(_: httpx.Request) -> httpx.Response:
-        return httpx.Response(204) if case.answer is None else json_response(case.answer)
+        return httpx.Response(204) if body is None else json_response(body)
 
     return answer
 
 
-def check_request(api: MockAPI, case: Case) -> None:
+def check_request(api: FakeAPI, case: Case) -> None:
     assert len(api.requests) == 1
     request = api.last
     assert request.method == case.method
@@ -307,8 +279,7 @@ def check_request(api: MockAPI, case: Case) -> None:
 
 
 def test_every_operation_in_the_document_has_a_method() -> None:
-    document = json.loads(DOCUMENT.read_text(encoding="utf-8"))
-    operations = sorted(operation["operationId"] for item in document["paths"].values() for operation in item.values())
+    operations = sorted(spec["operationId"] for item in document()["paths"].values() for spec in item.values())
     assert sorted(case.operation for case in CASES) == operations
 
 
@@ -324,10 +295,12 @@ def test_sync_and_async_clients_have_the_same_surface() -> None:
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.operation)
-def test_sync(case: Case) -> None:
-    api = MockAPI(respond(case))
-    result = case.call(api.client())
+def test_sync(case: Case, caplog: pytest.LogCaptureFixture) -> None:
+    api = FakeAPI(respond(case))
+    with caplog.at_level(logging.DEBUG, logger="statscc"):
+        result = case.call(api.client())
     check_request(api, case)
+    assert not caplog.records, "the documented response does not validate against its model"
     if case.returns is None:
         assert isinstance(result, SyncPage)
     else:
@@ -336,7 +309,7 @@ def test_sync(case: Case) -> None:
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.operation)
 async def test_async(case: Case) -> None:
-    api = MockAPI(respond(case))
+    api = FakeAPI(respond(case))
     result = await case.call(api.async_client())
     check_request(api, case)
     if case.returns is None:
@@ -352,13 +325,13 @@ def test_async_methods_that_make_requests_are_coroutines_or_paginators() -> None
 
 
 def test_leaves_out_the_locale_header_when_none_is_given() -> None:
-    api = MockAPI(lambda _: json_response({}))
+    api = FakeAPI(lambda _: json_response({}))
     api.client().config.get()
     assert "x-locale" not in api.last.headers
 
 
-def test_returns_typed_models_from_a_valid_body() -> None:
-    api = MockAPI(lambda _: json_response({"items": [], "pagination": PAGINATION}))
+def test_decodes_the_documented_response_into_typed_models() -> None:
+    api = FakeAPI(lambda _: json_response(example_body("search_items")))
     page = api.client().items.search()
-    assert page.data.pagination.total_pages == 1
-    assert page.items == []
+    assert page.data.pagination.page == 1
+    assert page.items[0].model_extra == {}

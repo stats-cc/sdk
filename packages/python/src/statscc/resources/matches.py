@@ -1,3 +1,5 @@
+"""The `matches` resource: single matches, batches and the most recent games."""
+
 from __future__ import annotations
 
 from functools import cached_property

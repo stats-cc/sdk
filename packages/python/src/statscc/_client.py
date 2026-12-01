@@ -1,6 +1,10 @@
+"""The clients: their options, their resources and the lifetime of their connection pool."""
+
 from __future__ import annotations
 
+import copy
 import os
+from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from types import TracebackType
 from typing import Self
@@ -19,15 +23,6 @@ from .resources.matches import AsyncMatches, Matches
 from .resources.profiles import AsyncProfiles, Profiles
 from .resources.webhooks import AsyncWebhooks, Webhooks
 
-__all__ = [
-    "DEFAULT_BASE_URL",
-    "DEFAULT_MAX_RETRIES",
-    "DEFAULT_MAX_RETRY_DELAY",
-    "DEFAULT_TIMEOUT",
-    "AsyncStatsCC",
-    "StatsCC",
-]
-
 DEFAULT_BASE_URL = "https://api.stats.cc/siege"
 """The production Siege API."""
 DEFAULT_TIMEOUT = 30.0
@@ -38,30 +33,64 @@ DEFAULT_MAX_RETRY_DELAY = 60.0
 """Longest `Retry-After` in seconds the client waits out. A longer one raises at once."""
 
 
-def _settings(
-    api_key: str | NotGiven | None,
-    base_url: str | None,
-    timeout: Timeout,
-    max_retries: int,
-    max_retry_delay: float,
-    headers: Mapping[str, str] | None,
-) -> Settings:
-    return Settings(
-        api_key=_env("STATSCC_API_KEY") if isinstance(api_key, NotGiven) else api_key,
-        base_url=base_url or _env("STATSCC_BASE_URL") or DEFAULT_BASE_URL,
-        timeout=timeout,
-        max_retries=max_retries,
-        max_retry_delay=max_retry_delay,
-        headers=dict(headers or {}),
-    )
+class _BaseClient(ABC):
+    """What `StatsCC` and `AsyncStatsCC` share: resolved settings, the latest response, and copies with new options."""
+
+    _settings: Settings
+    _state: ResponseState
+    _owns_http: bool
+
+    @abstractmethod
+    def _wire(self, settings: Settings) -> None:
+        """Adopt `settings` and build the transport and resources on them."""
+
+    @property
+    def api_key(self) -> str | None:
+        """The API key the client sends, if any."""
+        return self._settings.api_key
+
+    @property
+    def base_url(self) -> str:
+        """The API address requests go to."""
+        return self._settings.base_url
+
+    @property
+    def last_response(self) -> ResponseMeta | None:
+        """The status, request id, rate-limit and quota state of the latest response, retries included.
+
+        Shared with every copy `with_options` made. With requests in flight at once, prefer `with_response` on the
+        resource.
+        """
+        return self._state.last
+
+    def with_options(
+        self,
+        *,
+        api_key: str | NotGiven | None = NOT_GIVEN,
+        base_url: str | None = None,
+        timeout: Timeout | None = None,
+        max_retries: int | None = None,
+        max_retry_delay: float | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Self:
+        """Return a copy of the client with some options changed, sharing its connection pool. `headers` are merged."""
+        current = self._settings
+        clone = copy.copy(self)
+        clone._owns_http = False
+        clone._wire(
+            Settings(
+                api_key=current.api_key if isinstance(api_key, NotGiven) else api_key,
+                base_url=base_url or current.base_url,
+                timeout=current.timeout if timeout is None else timeout,
+                max_retries=current.max_retries if max_retries is None else max_retries,
+                max_retry_delay=current.max_retry_delay if max_retry_delay is None else max_retry_delay,
+                headers={**current.headers, **(headers or {})},
+            )
+        )
+        return clone
 
 
-def _env(name: str) -> str | None:
-    value = os.environ.get(name, "").strip()
-    return value or None
-
-
-class StatsCC:
+class StatsCC(_BaseClient):
     """The stats.cc Siege API client.
 
     ```python
@@ -109,9 +138,9 @@ class StatsCC:
         self._owns_http = http_client is None
         self._http = http_client if http_client is not None else httpx.Client()
         self._state = ResponseState()
-        self._init(_settings(api_key, base_url, timeout, max_retries, max_retry_delay, headers))
+        self._wire(_resolve_settings(api_key, base_url, timeout, max_retries, max_retry_delay, headers))
 
-    def _init(self, settings: Settings) -> None:
+    def _wire(self, settings: Settings) -> None:
         self._settings = settings
         self._transport = SyncTransport(self._http, settings, self._state)
         self.config = Config(self._transport)
@@ -122,53 +151,6 @@ class StatsCC:
         self.bans = Bans(self._transport)
         self.items = Items(self._transport)
         self.webhooks = Webhooks(self._transport)
-
-    @property
-    def api_key(self) -> str | None:
-        """The API key the client sends, if any."""
-        return self._settings.api_key
-
-    @property
-    def base_url(self) -> str:
-        """The API address requests go to."""
-        return self._settings.base_url
-
-    @property
-    def last_response(self) -> ResponseMeta | None:
-        """The status, request id, rate-limit and quota state of the latest response, retries included.
-
-        Shared with every copy `with_options` made. With requests in flight on several threads, prefer
-        `with_response` on the resource.
-        """
-        return self._state.last
-
-    def with_options(
-        self,
-        *,
-        api_key: str | NotGiven | None = NOT_GIVEN,
-        base_url: str | None = None,
-        timeout: Timeout | None = None,
-        max_retries: int | None = None,
-        max_retry_delay: float | None = None,
-        headers: Mapping[str, str] | None = None,
-    ) -> Self:
-        """Return a copy of the client with some options changed, sharing its connection pool. `headers` are merged."""
-        current = self._settings
-        copy = object.__new__(type(self))
-        copy._owns_http = False
-        copy._http = self._http
-        copy._state = self._state
-        copy._init(
-            Settings(
-                api_key=current.api_key if isinstance(api_key, NotGiven) else api_key,
-                base_url=base_url or current.base_url,
-                timeout=current.timeout if timeout is None else timeout,
-                max_retries=current.max_retries if max_retries is None else max_retries,
-                max_retry_delay=current.max_retry_delay if max_retry_delay is None else max_retry_delay,
-                headers={**current.headers, **(headers or {})},
-            )
-        )
-        return copy
 
     def close(self) -> None:
         """Close the connection pool, when the client created it."""
@@ -187,7 +169,7 @@ class StatsCC:
         self.close()
 
 
-class AsyncStatsCC:
+class AsyncStatsCC(_BaseClient):
     """The stats.cc Siege API client for asyncio, with the same resources and methods as `StatsCC`.
 
     ```python
@@ -222,9 +204,9 @@ class AsyncStatsCC:
         self._owns_http = http_client is None
         self._http = http_client if http_client is not None else httpx.AsyncClient()
         self._state = ResponseState()
-        self._init(_settings(api_key, base_url, timeout, max_retries, max_retry_delay, headers))
+        self._wire(_resolve_settings(api_key, base_url, timeout, max_retries, max_retry_delay, headers))
 
-    def _init(self, settings: Settings) -> None:
+    def _wire(self, settings: Settings) -> None:
         self._settings = settings
         self._transport = AsyncTransport(self._http, settings, self._state)
         self.config = AsyncConfig(self._transport)
@@ -235,53 +217,6 @@ class AsyncStatsCC:
         self.bans = AsyncBans(self._transport)
         self.items = AsyncItems(self._transport)
         self.webhooks = AsyncWebhooks(self._transport)
-
-    @property
-    def api_key(self) -> str | None:
-        """The API key the client sends, if any."""
-        return self._settings.api_key
-
-    @property
-    def base_url(self) -> str:
-        """The API address requests go to."""
-        return self._settings.base_url
-
-    @property
-    def last_response(self) -> ResponseMeta | None:
-        """The status, request id, rate-limit and quota state of the latest response, retries included.
-
-        Shared with every copy `with_options` made. With requests in flight at once, prefer `with_response` on the
-        resource.
-        """
-        return self._state.last
-
-    def with_options(
-        self,
-        *,
-        api_key: str | NotGiven | None = NOT_GIVEN,
-        base_url: str | None = None,
-        timeout: Timeout | None = None,
-        max_retries: int | None = None,
-        max_retry_delay: float | None = None,
-        headers: Mapping[str, str] | None = None,
-    ) -> Self:
-        """Return a copy of the client with some options changed, sharing its connection pool. `headers` are merged."""
-        current = self._settings
-        copy = object.__new__(type(self))
-        copy._owns_http = False
-        copy._http = self._http
-        copy._state = self._state
-        copy._init(
-            Settings(
-                api_key=current.api_key if isinstance(api_key, NotGiven) else api_key,
-                base_url=base_url or current.base_url,
-                timeout=current.timeout if timeout is None else timeout,
-                max_retries=current.max_retries if max_retries is None else max_retries,
-                max_retry_delay=current.max_retry_delay if max_retry_delay is None else max_retry_delay,
-                headers={**current.headers, **(headers or {})},
-            )
-        )
-        return copy
 
     async def close(self) -> None:
         """Close the connection pool, when the client created it."""
@@ -298,3 +233,27 @@ class AsyncStatsCC:
         traceback: TracebackType | None,
     ) -> None:
         await self.close()
+
+
+def _resolve_settings(
+    api_key: str | NotGiven | None,
+    base_url: str | None,
+    timeout: Timeout,
+    max_retries: int,
+    max_retry_delay: float,
+    headers: Mapping[str, str] | None,
+) -> Settings:
+    """Fill in what the options left out from the environment and the defaults."""
+    return Settings(
+        api_key=_env("STATSCC_API_KEY") if isinstance(api_key, NotGiven) else api_key,
+        base_url=base_url or _env("STATSCC_BASE_URL") or DEFAULT_BASE_URL,
+        timeout=timeout,
+        max_retries=max_retries,
+        max_retry_delay=max_retry_delay,
+        headers=dict(headers or {}),
+    )
+
+
+def _env(name: str) -> str | None:
+    value = os.environ.get(name, "").strip()
+    return value or None

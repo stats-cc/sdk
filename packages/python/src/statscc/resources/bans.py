@@ -1,3 +1,5 @@
+"""The `bans` resource: ban counts over time."""
+
 from __future__ import annotations
 
 from functools import cached_property
