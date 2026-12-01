@@ -50,6 +50,8 @@ packages/python           statscc: sync and async clients
 packages/rust             statscc: async, reqwest
 cli                       the stats binary, on packages/rust
 scripts/                  repo scripts, such as the OpenAPI refresh
+.agents/                  rules and skills for coding agents, copied into .claude/
+.config/                  the git hooks bun install sets up
 ```
 
 Each package is self-contained: its own manifest, lockfile, README, license copy and workflow file in

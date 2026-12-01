@@ -54,18 +54,21 @@ A response a test serves is the API's own, never one written to fit the code:
   in the middle of a walk or an enum value the SDK does not know yet. Capture the real response, keep it to the smallest
   payload that still covers the case, strip keys, emails and any other personal data, and commit it as JSON in the
   package's test data directory, named for the case it covers
-- **Webhook bodies** come from the sample bodies the stats.cc webhooks service tests pin, signed in the test with a test
-  secret
+- **Webhook requests** are deliveries captured from the stats.cc webhooks service: the headers, the raw body as a string
+  and the signing secret of the throwaway local endpoint it went to, so a test verifies the very signature the service
+  sent. A field the local data cannot produce, such as a ranked `rank_points_change` or a profile's `ranks`, comes from
+  the sample bodies the webhooks service's own tests pin, signed in the test with a test secret
 
-Each package keeps its fixtures where its language expects them:
+Each package keeps its fixtures where its language expects them, next to the helper that serves the document's examples
+and the tests that run its README samples:
 
-| Package    | Fixtures                                  |
-| ---------- | ----------------------------------------- |
-| TypeScript | `packages/typescript/test/fixtures/`      |
-| Python     | `packages/python/tests/fixtures/`         |
-| Rust       | `packages/rust/tests/fixtures/`           |
-| CLI        | `cli/tests/fixtures/`                     |
-| Go         | `packages/go/testdata/`, which `go` skips |
+| Package    | Fixtures                                  | Document examples  | README samples                                          |
+| ---------- | ----------------------------------------- | ------------------ | ------------------------------------------------------- |
+| TypeScript | `packages/typescript/test/fixtures/`      | `test/document.ts` | `test/readme/`, one module per sample, `readme.test.ts` |
+| Python     | `packages/python/tests/fixtures/`         |                    |                                                         |
+| Rust       | `packages/rust/tests/fixtures/`           |                    |                                                         |
+| CLI        | `cli/tests/fixtures/`                     |                    |                                                         |
+| Go         | `packages/go/testdata/`, which `go` skips |                    |                                                         |
 
 A fixture is decoded into the very types the SDK returns, so a test that loads one proves the types decode real data.
 Add a fixture per behavior worth pinning, rather than growing one file.

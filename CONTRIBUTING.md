@@ -113,8 +113,8 @@ writes it. After a refresh, regenerate every package and commit the document and
 package's CI fails when its generated types are stale.
 
 The document describes the API's routes, not the requests stats.cc sends to a webhook endpoint, so the webhook event
-bodies are the one set of types written by hand, from §10 of the developer platform spec in `stats-cc-backend`,
-`docs/planning/developer-platform/SPEC.md`, and the sample bodies the webhooks service tests pin. Everything else, the
+bodies are the one set of types written by hand, from what the stats.cc webhooks service sends. Each package's tests
+verify deliveries captured from that service, so a type that drifts from a real body fails there. Everything else, the
 webhook subscription routes included, is generated. Where a package guessed differently from the document, the document
 wins.
 
@@ -178,7 +178,7 @@ the other options, and in Go `statscc.NewClient("scc_...", statscc.WithTimeout(.
 | `baseURL`       | `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`                   |
 | `timeout`       | 30 s per attempt, a timed-out attempt being retried                     |
 | `maxRetries`    | 2                                                                       |
-| `maxRetryDelay` | 60 s: a longer `Retry-After` throws at once                             |
+| `maxRetryDelay` | 60 s: a longer `Retry-After` throws at once, and the backoff ignores it |
 | `headers`       | none                                                                    |
 
 Requests send `x-api-key`, and outside a browser `user-agent: stats-cc-sdk-<language>/<version>`. Each call takes
@@ -242,10 +242,12 @@ parsed as a `Uuid`.
 
 **Retries.** Retry `429 rate_limited`, any 5xx, timeouts and connection failures, up to `maxRetries`. Wait `Retry-After`
 (seconds or an HTTP date) when sent, otherwise back off 0.5 s, 1 s, 2 s and so on up to 8 s, jittered down by up to a
-quarter. A `Retry-After` past `maxRetryDelay` throws without waiting. Never retry `quota_exceeded`, though it carries
-`Retry-After` too: the seconds until its window resets, read as `retryAfter`. The API answers `503 timeout` to a request
-it could not finish in 10 s, inside the client's `timeout`, and that is retried as any 5xx. A 5xx or a 429 is not
-charged against the quota, so the READMEs say a retry costs only when it succeeds.
+quarter. `maxRetryDelay` caps only a `Retry-After` the server sent: one past it throws without waiting. The SDK's own
+backoff is never compared against `maxRetryDelay` or shortened by it, so a `maxRetryDelay` below the backoff still
+retries on the backoff. Never retry `quota_exceeded`, though it carries `Retry-After` too: the seconds until its window
+resets, read as `retryAfter`. The API answers `503 timeout` to a request it could not finish in 10 s, inside the
+client's `timeout`, and that is retried as any 5xx. A 5xx or a 429 is not charged against the quota, so the READMEs say
+a retry costs only when it succeeds.
 
 **Response state.** The client keeps the latest response's `status`, `requestId`, `rateLimit` (`limit`, `remaining`,
 `reset` in seconds, from `RateLimit-*`) and `quota` (`limit`, `remaining`, `resetAt`, from `x-quota-*`), each null when
@@ -273,6 +275,11 @@ sent.
 - the HMAC-SHA256 key is the base64 after `whsec_`, the signed content is `{id}.{timestamp}.{body}` over the raw bytes
 - the header holds space-separated `v1,<base64>` signatures, one per valid secret during a roll; accept a request when
   any `v1` signature matches any secret, compared in constant time, and ignore other versions
+- a signature-only check runs the same header, timestamp and signature checks and leaves the body unparsed, for a
+  receiver that parses or forwards it itself: `verifyWebhookSignature` and `webhooks.verifySignature` in TypeScript and
+  `verify_signature` and `webhooks.verify_signature` in Python, which return the body's bytes, and
+  `Webhook::verify_signature` in Rust and `(*Webhook).VerifySignature` in Go, which return only whether it verified.
+  Each takes `now` as `verify` does
 - events are `match.ended` and `profile.updated`, discriminated on `type`. An event of another type is returned rather
   than refused: Rust's `WebhookEventData::Unknown`, Python's `UnknownWebhookEvent`, Go's `*UnknownEventData`, and in
   TypeScript the body as received, so a handler keeps a default branch

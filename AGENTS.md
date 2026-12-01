@@ -51,7 +51,9 @@ bun run openapi:refresh
 | CLI        | `cli`                 | none                                | the `cli` job's steps in `rust.yml` |
 | Go         | `packages/go`         | `go generate`                       | the `check` job's steps in `go.yml` |
 
-Every generator takes `--check`, which fails when the committed output is stale.
+Every generator takes `--check`, which fails when the committed output is stale. In TypeScript, `bun run lint` runs
+oxlint, both `tsc` projects and the style check, and `bun run style-check -- --fix` repairs what needs no judgment, such
+as a trailing period or a missing blank line.
 
 ## Tests
 
