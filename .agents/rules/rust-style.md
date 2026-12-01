@@ -10,13 +10,13 @@ The Rust in this repo is the `statscc` crate in `packages/rust`, its generator i
 `stats` command line in `cli`. They follow the stats.cc backend's Rust style, plus what a published library owes the
 people who depend on it.
 
-Rules marked **checked** fail CI through rustfmt, clippy, rustdoc or the compiler. The rest are held in code review,
-the backend's `cargo xtask style-check` rules among them, since this repo has no such check.
+Rules marked **checked** fail CI through rustfmt, clippy, rustdoc or the compiler. The rest are held in code review, the
+backend's `cargo xtask style-check` rules among them, since this repo has no such check.
 
 ## Formatting
 
-- rustfmt with the crate's `rustfmt.toml`, at its default indentation and width (**checked**). `cli/rustfmt.toml` is
-  the same file
+- rustfmt with the crate's `rustfmt.toml`, at its default indentation and width (**checked**). `cli/rustfmt.toml` is the
+  same file
 - A blank line after a multi-line block of three or more lines when another statement follows. Single lines sit
   together, and a single line may lead straight into a multi-line block such as a builder, an `if` or a `match`
 - A loop, `for`, `while` or `loop`, gets a blank line on both sides unless it opens or closes its block
@@ -57,8 +57,8 @@ for (name, value) in &self.headers {
 
 ## Modules
 
-- One job per module, named for it: `retry` decides whether and how long to wait, `request` sends, `pagination`
-  walks pages, `error` maps a failed response to a variant. A reader learns one piece without reading the others
+- One job per module, named for it: `retry` decides whether and how long to wait, `request` sends, `pagination` walks
+  pages, `error` maps a failed response to a variant. A reader learns one piece without reading the others
 - Keep everything private that a caller does not need. `pub(crate)` for what the crate's other modules share, and a
   sealed trait for an extension point the crate wants to own, such as `Params` and `Paginated`
 - No dead code, commented-out code or leftover scaffolding
@@ -75,16 +75,16 @@ for (name, value) in &self.headers {
 ## Comments
 
 - Concise and as needed. Never restate the code
-- Write for someone reading the code, not someone reviewing the change. A comment says what the code cannot show: why
-  it exists, an edge case, a unit, a trap. A defense of a choice against the alternatives goes in the commit, unless
-  the obvious alternative is itself the trap
+- Write for someone reading the code, not someone reviewing the change. A comment says what the code cannot show: why it
+  exists, an edge case, a unit, a trap. A defense of a choice against the alternatives goes in the commit, unless the
+  obvious alternative is itself the trap
 - Never narrate a guard or branch the reader can already see
-- A private function gets a `///` doc comment when its name and body leave something unsaid. None is needed for a
-  trait impl method, a function whose name already says what it does, or a simple one-line function
+- A private function gets a `///` doc comment when its name and body leave something unsaid. None is needed for a trait
+  impl method, a function whose name already says what it does, or a simple one-line function
 - No `//!` banners that only narrate
 - No em dashes, en dashes or semicolons. Start a new sentence instead
-- No period at the end of a comment, doc comments included. A period only separates sentences on one line, and the
-  last sentence still has none
+- No period at the end of a comment, doc comments included. A period only separates sentences on one line, and the last
+  sentence still has none
 - A longer explanation of non-obvious logic may run several paragraphs, separated by a blank comment line
 - Never narrate code that was replaced
 - **Nothing in the code refers to a plan or to the tooling it was written with.** No task or decision id, no planning
@@ -100,23 +100,23 @@ for (name, value) in &self.headers {
 
 ## Public API documentation
 
-The crate's rustdoc is its reference. docs.rs renders it, and a developer reads it in their editor, so the rule above
-on doc comments reverses for everything public:
+The crate's rustdoc is its reference. docs.rs renders it, and a developer reads it in their editor, so the rule above on
+doc comments reverses for everything public:
 
 - Every public item has a `///` saying what it is and, where the name and type leave it unsaid, its unit, range, what
   `None` means, and which config map a slug resolves against (**checked** by `missing_docs`)
-- Every public method that calls the API names its route, as in `` `GET /v2/profiles/{profile_id}`: the full
-  profile ``, and the scope the route needs where it differs from its resource's
+- Every public method that calls the API names its route, as in `` `GET /v2/profiles/{profile_id}`: the full profile ``,
+  and the scope the route needs where it differs from its resource's
 - A function that returns `Result` has an `# Errors` section naming the variants it returns and when
-- Every resource method and every type a caller builds has an example. Examples are doc tests that compile: `no_run`
-  for anything that would call the API, and a plain doc test that runs where the example needs no network, as
-  webhook verification does (**checked** by `cargo test --doc`)
-- An example uses `?` inside a hidden `async fn run(statscc: statscc::StatsCC) -> statscc::Result<()>`, never
-  `unwrap`, so it reads like code a caller would write
+- Every resource method and every type a caller builds has an example. Examples are doc tests that compile: `no_run` for
+  anything that would call the API, and a plain doc test that runs where the example needs no network, as webhook
+  verification does (**checked** by `cargo test --doc`)
+- An example uses `?` inside a hidden `async fn run(statscc: statscc::StatsCC) -> statscc::Result<()>`, never `unwrap`,
+  so it reads like code a caller would write
 - An intra-doc link resolves (**checked** by `cargo doc` with `-D warnings`)
 - The comment rules still apply, so no trailing period, dash or semicolon
 
-```rust
+````rust
 /// `GET /v2/matches/{match_id}`: one match with its rounds and every participating profile
 ///
 /// ```no_run
@@ -126,39 +126,39 @@ on doc comments reverses for everything public:
 /// # }
 /// ```
 pub fn get(&self, match_id: &str) -> Request<MatchDetailsEntity> {
-```
+````
 
 ## Semver and the public surface
 
-The crate's public surface is what the docs site and every package README document, and each change to it is a
-semver decision:
+The crate's public surface is what the docs site and every package README document, and each change to it is a semver
+decision:
 
 - A public struct a caller reads but never builds, and a public error enum, is `#[non_exhaustive]`, so a field or
   variant can be added in a minor release. `ApiError`, `ResponseMeta` and `Error` are
-- The generated string enums and tagged unions are not `#[non_exhaustive]`. Each has an `Unknown` variant instead,
-  so a value the API adds still decodes and a `match` on the known ones stays exhaustive
+- The generated string enums and tagged unions are not `#[non_exhaustive]`. Each has an `Unknown` variant instead, so a
+  value the API adds still decodes and a `match` on the known ones stays exhaustive
 - A builder or options type takes each option through a method and builds with `build`, so an option can be added
   without breaking a caller
 - Renaming or removing a public item, a public field, a variant, or changing a signature is a breaking change. Make it
   only for a real defect, and record it in the pull request with the docs lines it affects
-- A public method that returns a value and has no side effect is `#[must_use]`, and so is a type that does nothing
-  until it is awaited or built, such as `Request` and `ClientBuilder`
+- A public method that returns a value and has no side effect is `#[must_use]`, and so is a type that does nothing until
+  it is awaited or built, such as `Request` and `ClientBuilder`
 - A type a caller shares across tasks is `Send + Sync`, and a test asserts it, so a change that loses it fails CI
-- Never re-export a dependency. The public API names `http::HeaderMap` and `reqwest::Client` where a caller passes
-  one in, and a caller depends on those crates itself. A crate's error is boxed rather than exposed, as
-  `Error::Connection` boxes reqwest's, so a major release of a dependency is not one of the SDK
+- Never re-export a dependency. The public API names `http::HeaderMap` and `reqwest::Client` where a caller passes one
+  in, and a caller depends on those crates itself. A crate's error is boxed rather than exposed, as `Error::Connection`
+  boxes reqwest's, so a major release of a dependency is not one of the SDK
 - Generated code is never edited by hand. Change `packages/rust/codegen` and run `cargo generate`
 
 ## Errors and panics
 
-- Library code never panics on a live path. No `unwrap`, `expect`, `panic!`, `unreachable!`, indexing that can go out
-  of bounds, or arithmetic that can overflow on input from a caller or the API (**checked** for `unwrap`, `expect`
-  and `panic`). Return an `Error`, or fall back with `unwrap_or`, `unwrap_or_else` or `unwrap_or_default`
+- Library code never panics on a live path. No `unwrap`, `expect`, `panic!`, `unreachable!`, indexing that can go out of
+  bounds, or arithmetic that can overflow on input from a caller or the API (**checked** for `unwrap`, `expect` and
+  `panic`). Return an `Error`, or fall back with `unwrap_or`, `unwrap_or_else` or `unwrap_or_default`
 - A failure a caller can act on gets its own variant of `statscc::Error`. A failure only a person fixes, such as an
   invalid base URL, is `Error::Config` with a message that names what is wrong
 - An error message is lowercase, has no trailing period, and never holds a secret
-- The command line uses `anyhow` and adds context with `.context`, saying what it was doing in words a user knows.
-  Its `main` prints the error chain and a hint where there is one, and exits 1. Usage errors exit 2, as clap does
+- The command line uses `anyhow` and adds context with `.context`, saying what it was doing in words a user knows. Its
+  `main` prints the error chain and a hint where there is one, and exits 1. Usage errors exit 2, as clap does
 - Tests may unwrap. Each test file allows `clippy::unwrap_used`, `clippy::expect_used` and `clippy::panic` at its root
 
 ## Secrets
@@ -185,8 +185,8 @@ enum ApiKey {
 }
 ```
 
-- Names follow the API's own: a resource is the document's tag, a method is the operation, a parameter keeps the
-  API's `snake_case` field name. The cross-SDK names in `CONTRIBUTING.md` win over a name that reads better in Rust
+- Names follow the API's own: a resource is the document's tag, a method is the operation, a parameter keeps the API's
+  `snake_case` field name. The cross-SDK names in `CONTRIBUTING.md` win over a name that reads better in Rust
 - American English in identifiers, comments and messages
 
 ## Features and MSRV
@@ -215,9 +215,8 @@ enum ApiKey {
   only where a panic is the right answer, and its message states the invariant
 - `missing_docs` and `missing_debug_implementations` are denied in the library (**checked**)
 - `clippy.toml` disallows `map_or` and `map_or_else` (use `map(..).unwrap_or(..)`) and raw `std::env::var`
-  (**checked**). The SDK reads `STATSCC_API_KEY` and `STATSCC_BASE_URL` in one function that allows it with a
-  `reason`. The command line takes its environment through clap, apart from the API key, which it resolves in one
-  place
+  (**checked**). The SDK reads `STATSCC_API_KEY` and `STATSCC_BASE_URL` in one function that allows it with a `reason`.
+  The command line takes its environment through clap, apart from the API key, which it resolves in one place
 - A lint is silenced with `#[expect(.., reason = "..")]` on the smallest item that needs it, never `#[allow]`, so an
   exception that is no longer needed fails the build. Generated code is the one `#[allow]`
 - CI builds with `RUSTFLAGS=-D warnings` and `RUSTDOCFLAGS=-D warnings`

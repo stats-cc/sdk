@@ -60,14 +60,15 @@ uv run mypy && uv run pyright
 ```
 
 **Rust**, `packages/rust`: stable Rust with rustfmt and clippy. The `statscc` crate builds on Rust 1.88, which CI
-checks.
+checks. `cargo test` also compiles every Rust sample in the README as a doc test.
 
 ```sh
-cargo generate                       # src/generated.rs, through the codegen crate
+cargo generate                       # src/generated.rs, through the codegen crate, --check to compare
 cargo test --workspace
 cargo fmt --all
 cargo clippy --workspace --all-targets
 cargo doc --no-deps
+cargo +1.88 check --package statscc --locked   # the minimum supported Rust version
 ```
 
 **CLI**, `cli`: stable Rust with rustfmt and clippy. It builds on `packages/rust` by path and generates nothing of its
@@ -90,8 +91,8 @@ go vet ./...
 golangci-lint run
 ```
 
-Every generator takes `--check` (`bun run generate:check`, `go run -C codegen . --check`), which fails when the
-committed output is stale.
+Every generator takes `--check` (`bun run generate:check`, `cargo generate --check`, `go run -C codegen . --check`),
+which fails when the committed output is stale.
 
 ## The OpenAPI document
 

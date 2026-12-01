@@ -53,7 +53,8 @@ bun run openapi:refresh
 
 Every generator takes `--check`, which fails when the committed output is stale. In TypeScript, `bun run lint` runs
 oxlint, both `tsc` projects and the style check, and `bun run style-check -- --fix` repairs what needs no judgment, such
-as a trailing period or a missing blank line.
+as a trailing period or a missing blank line. In Rust, `cargo test` in `packages/rust` also compiles the README's
+samples, and `cargo +1.88 check --package statscc --locked` is the minimum version check the `msrv` job runs.
 
 ## Tests
 
