@@ -45,8 +45,8 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Get an API key from the [developer dashboard](https://developers.stats.cc). Config, leaderboards, distributions, bans,
-items and webhook verification work without one.
+Get an API key from the [developer dashboard](https://developers.stats.cc). Every route needs one, and only webhook
+verification works without it.
 
 ## Configuration
 
@@ -157,8 +157,8 @@ Any other status, such as `413 payload_too_large`, raises a plain `APIError`. A 
 `APIConnectionError`, or `APITimeoutError`, its subclass, when it timed out.
 
 A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another.
-A sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard, and
-under any such restriction `profiles.search` and `matches.list_recent` are refused.
+A sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under
+any such restriction `profiles.search` finds only the listed profiles, and `matches.list_recent` is refused.
 
 ```python
 import statscc

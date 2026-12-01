@@ -25,7 +25,7 @@ class Matches(SyncAPIResource):
     def batch(
         self, *, options: RequestOptions | None = None, **body: Unpack[BatchMatchesParams]
     ) -> list[MinimalMatchEntity]:
-        """`POST /v2/matches/batch`: a minimal view of up to 10 matches. Counts once per id against the quota."""
+        """`POST /v2/matches/batch`: a minimal view of up to 10 matches. Counts once against the quota."""
         raw = self._request("POST", "/v2/matches/batch", body=_body(body), options=options)
         return parse_list(MinimalMatchEntity, raw.data)
 
@@ -51,7 +51,7 @@ class AsyncMatches(AsyncAPIResource):
     async def batch(
         self, *, options: RequestOptions | None = None, **body: Unpack[BatchMatchesParams]
     ) -> list[MinimalMatchEntity]:
-        """`POST /v2/matches/batch`: a minimal view of up to 10 matches. Counts once per id against the quota."""
+        """`POST /v2/matches/batch`: a minimal view of up to 10 matches. Counts once against the quota."""
         raw = await self._request("POST", "/v2/matches/batch", body=_body(body), options=options)
         return parse_list(MinimalMatchEntity, raw.data)
 

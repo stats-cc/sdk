@@ -120,7 +120,7 @@ class AsyncWebhooks(AsyncAPIResource, _Verifier):
 
 
 class WebhookProfiles(SyncAPIResource):
-    """Profile subscriptions of a webhook endpoint. Each call counts once against the quota."""
+    """Profile subscriptions of a webhook endpoint. No call counts against the quota."""
 
     def list(
         self, webhook_id: WebhookId, *, cursor: str | None = None, options: RequestOptions | None = None
@@ -163,7 +163,7 @@ class WebhookProfiles(SyncAPIResource):
 
 
 class AsyncWebhookProfiles(AsyncAPIResource):
-    """Profile subscriptions of a webhook endpoint. Each call counts once against the quota."""
+    """Profile subscriptions of a webhook endpoint. No call counts against the quota."""
 
     def list(
         self, webhook_id: WebhookId, *, cursor: str | None = None, options: RequestOptions | None = None

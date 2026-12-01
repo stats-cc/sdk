@@ -100,7 +100,7 @@ class Profiles(SyncAPIResource):
     def batch(
         self, *, options: RequestOptions | None = None, **body: Unpack[BatchProfilesParams]
     ) -> list[FullProfileEntity]:
-        """`POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once per id against the quota."""
+        """`POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once against the quota."""
         raw = self._request("POST", "/v2/profiles/batch", body=_body(body), options=options)
         return parse_list(FullProfileEntity, raw.data)
 
@@ -220,7 +220,7 @@ class AsyncProfiles(AsyncAPIResource):
     async def batch(
         self, *, options: RequestOptions | None = None, **body: Unpack[BatchProfilesParams]
     ) -> list[FullProfileEntity]:
-        """`POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once per id against the quota."""
+        """`POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once against the quota."""
         raw = await self._request("POST", "/v2/profiles/batch", body=_body(body), options=options)
         return parse_list(FullProfileEntity, raw.data)
 
