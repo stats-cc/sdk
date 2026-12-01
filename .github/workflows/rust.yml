@@ -28,7 +28,7 @@ env:
 
 jobs:
     sdk:
-        name: "statscc: generate, fmt, clippy, test, doc"
+        name: "statscc: generate, fmt, clippy, test, doc, package"
         runs-on: ubuntu-latest
         defaults:
             run:
@@ -48,6 +48,10 @@ jobs:
             - run: cargo doc --no-deps --locked
               env:
                   RUSTDOCFLAGS: -D warnings
+            - name: the native-tls feature builds without the default one
+              run: cargo check --package statscc --no-default-features --features native-tls --locked
+            - name: the published package builds from its own files
+              run: cargo package --package statscc --locked
 
     msrv:
         name: statscc on Rust 1.88

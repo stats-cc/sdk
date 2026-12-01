@@ -58,7 +58,8 @@ Ranked, y10s4
 ```
 
 Every command prints a summary for people. `stats profiles get` shows the profile's rank in the season in progress,
-which it reads from the API's config, a request that never counts against the quota. Add `--json` for the API's JSON, to pipe into `jq` or a script:
+which it reads from the API's config, a request that never counts against the quota. Add `--json` for the API's JSON,
+to pipe into `jq` or a script:
 
 ```sh
 stats profiles get Nordwind --platform pc --json | jq .level
