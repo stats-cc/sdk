@@ -1,45 +1,71 @@
-import { parseRetryAfterSeconds } from "./errors.js";
+import { APIConnectionError, APIError, type StatsCCError } from "./errors.js";
+import { parseRetryAfterSeconds } from "./response.js";
 
-const INITIAL_DELAY_MS = 500;
+const INITIAL_BACKOFF_MS = 500;
 const MAX_BACKOFF_MS = 8_000;
 
-/**
- * Whether a failed response is worth retrying: a 429 other than `quota_exceeded`, which lasts until the quota resets,
- * or any 5xx.
- */
-export function isRetryableStatus(status: number, kind: string | null): boolean {
-	if (status === 429) return kind !== "quota_exceeded";
-	return status >= 500;
+/** How far the client goes retrying a request */
+export interface RetryPolicy {
+	maxRetries: number;
+	/** The longest `Retry-After`, in milliseconds, worth waiting out */
+	maxRetryDelay: number;
 }
 
 /**
- * Milliseconds to wait before retry number `attempt` (from 1): `Retry-After` when the response sent one, otherwise
- * exponential backoff from 0.5 s to 8 s with jitter.
+ * Milliseconds to wait before retrying a failed attempt, or `null` when the failure is final. `retries` is how many
+ * retries came before it
+ *
+ * A connection failure, a timeout, a 5xx and a `429 rate_limited` are retried while retries remain. A response's
+ * `Retry-After` sets the wait, and one longer than `maxRetryDelay` makes the failure final. Without it the wait backs
+ * off exponentially. `429 quota_exceeded` is final, since the quota lasts until its window resets
  */
-export function retryDelayMs(attempt: number, headers: Headers | null, random: () => number = Math.random): number {
-	if (headers !== null) {
-		const retryAfter = parseRetryAfterSeconds(headers);
-		if (retryAfter !== null) return retryAfter * 1000;
+export function retryDelayMs(
+	error: StatsCCError,
+	retries: number,
+	policy: RetryPolicy,
+	random: () => number = Math.random,
+): number | null {
+	if (retries >= policy.maxRetries) return null;
+	if (error instanceof APIError) {
+		if (!isRetryableStatus(error.status, error.kind)) return null;
+		const retryAfter = parseRetryAfterSeconds(error.headers);
+		if (retryAfter !== null) return retryAfter * 1000 <= policy.maxRetryDelay ? retryAfter * 1000 : null;
+	} else if (!(error instanceof APIConnectionError)) {
+		return null;
 	}
-	const backoff = Math.min(INITIAL_DELAY_MS * 2 ** (attempt - 1), MAX_BACKOFF_MS);
+
+	return backoffMs(retries + 1, random);
+}
+
+/** Exponential backoff for retry number `retry`, from 1: 0.5 s doubling to at most 8 s, jittered down by up to a quarter */
+export function backoffMs(retry: number, random: () => number = Math.random): number {
+	const backoff = Math.min(INITIAL_BACKOFF_MS * 2 ** (retry - 1), MAX_BACKOFF_MS);
 	return backoff * (1 - random() * 0.25);
 }
 
-/** Waits `ms`, rejecting with the signal's reason when it aborts first. */
+/** Waits `ms`, rejecting with the signal's reason when it aborts first */
 export function sleep(ms: number, signal: AbortSignal | undefined): Promise<void> {
 	return new Promise((resolve, reject) => {
 		if (signal?.aborted) {
 			reject(signal.reason);
 			return;
 		}
+
 		const onAbort = () => {
 			clearTimeout(timer);
 			reject(signal?.reason);
 		};
+
 		const timer = setTimeout(() => {
 			signal?.removeEventListener("abort", onAbort);
 			resolve();
 		}, ms);
+
 		signal?.addEventListener("abort", onAbort, { once: true });
 	});
+}
+
+function isRetryableStatus(status: number, kind: string): boolean {
+	if (status === 429) return kind !== "quota_exceeded";
+	return status >= 500;
 }
