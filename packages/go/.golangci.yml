@@ -1,0 +1,46 @@
+version: "2"
+
+run:
+    go: "1.23"
+
+linters:
+    default: standard
+    enable:
+        - bodyclose
+        - errorlint
+        - exhaustive
+        - gocritic
+        - godot
+        - misspell
+        - nilerr
+        - noctx
+        - perfsprint
+        - revive
+        - unconvert
+        - unparam
+        - usestdlibvars
+    settings:
+        exhaustive:
+            default-signifies-exhaustive: true
+        godot:
+            scope: declarations
+        misspell:
+            locale: US
+        revive:
+            rules:
+                - name: exported
+                - name: package-comments
+                - name: var-naming
+                - name: errorf
+                - name: unused-parameter
+    exclusions:
+        generated: strict
+        rules:
+            - path: _test\.go
+              linters:
+                  - noctx
+
+formatters:
+    enable:
+        - gofmt
+        - goimports
