@@ -110,9 +110,14 @@ func Collect[T any](seq iter.Seq2[T, error], maxItems int) ([]T, error) {
 	return out, nil
 }
 
-// nextPageNumber advances page until pagination.total_pages, for items and leaderboards.
+// nextPageNumber advances page until pagination.total_pages, for items and leaderboards. It also stops at a page
+// behind the one asked for, so a server that ignores page cannot hold a walk in a loop.
 func nextPageNumber(pagination PaginationEntity, req request) (request, bool) {
-	if int64(pagination.Page) >= pagination.TotalPages {
+	asked, err := strconv.ParseInt(req.query.Get("page"), 10, 64)
+	if err != nil {
+		asked = 1
+	}
+	if int64(pagination.Page) >= pagination.TotalPages || int64(pagination.Page) < asked {
 		return req, false
 	}
 	return req.withQuery("page", strconv.FormatInt(int64(pagination.Page)+1, 10)), true

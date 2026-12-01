@@ -91,8 +91,9 @@ const (
 	KindOverloaded ErrorKind = "overloaded"
 )
 
+// Error returns the kind as the API sent it, so printing an APIError's Kind shows the bare code.
 func (k ErrorKind) Error() string {
-	return "statscc: " + string(k)
+	return string(k)
 }
 
 // APIError is a response outside 2xx: what the API said, and what the response disclosed. Match its class with
@@ -179,7 +180,7 @@ func fallbackKind(status int) ErrorKind {
 }
 
 func (e *APIError) Error() string {
-	text := fmt.Sprintf("statscc: %d %s: %s", e.Status, string(e.Kind), e.Message)
+	text := fmt.Sprintf("statscc: %d %s: %s", e.Status, e.Kind, e.Message)
 	if e.RequestID != "" {
 		text += " (request id " + string(e.RequestID) + ")"
 	}

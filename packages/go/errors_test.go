@@ -3,6 +3,7 @@ package statscc_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 
@@ -128,5 +129,13 @@ func TestFormatsAnAPIError(t *testing.T) {
 	want := "statscc: 404 unknown_profile: Something happened (request id " + testRequestID + ")"
 	if err.Error() != want {
 		t.Errorf("got %q", err.Error())
+	}
+}
+
+func TestPrintsAKindAsTheAPISentIt(t *testing.T) {
+	var apiErr *statscc.APIError
+	errors.As(callError(t, apiError(404, "unknown_profile", nil)), &apiErr)
+	if got := fmt.Sprint(apiErr.Kind); got != "unknown_profile" {
+		t.Errorf("got %q", got)
 	}
 }

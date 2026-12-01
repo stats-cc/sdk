@@ -235,3 +235,11 @@ func TestFollowsTheWebhookSubscriptionCursor(t *testing.T) {
 		t.Errorf("cursors %v, %v", requests[0].Query, requests[1].Query)
 	}
 }
+
+func TestStopsWhenTheServerIgnoresThePage(t *testing.T) {
+	s := newServer(t, jsonResponse(200, leaderboardPage(t, 1, 1, 2)))
+	entries, err := statscc.Collect(s.client().Leaderboards.GetRankedAll(context.Background(), ranked()), 0)
+	if err != nil || len(entries) != 4 || len(s.received()) != 2 {
+		t.Fatalf("got %d entries over %d requests and %v", len(entries), len(s.received()), err)
+	}
+}
