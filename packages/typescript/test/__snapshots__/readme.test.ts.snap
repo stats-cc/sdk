@@ -1,0 +1,43 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`README > runs the configuration sample against the documented responses 1`] = `[]`;
+
+exports[`README > runs the pagination sample against the documented responses 1`] = `
+[
+  "1 Nordwind",
+  "1 Nordwind",
+  "1 of 2",
+  "2 of 2",
+  "2 1",
+]
+`;
+
+exports[`README > runs the per-request options sample against the documented responses 1`] = `
+[
+  "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
+]
+`;
+
+exports[`README > runs the quickstart sample against the documented responses 1`] = `
+[
+  "Nordwind 412",
+  "club-house 0",
+]
+`;
+
+exports[`README > runs the rate limits and quota sample against the documented responses 1`] = `
+[
+  "136 of 250 left until 2026-12-02T00:00:00.000Z",
+  "1 requests left in the bucket, full in 1 s",
+  "136",
+  "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
+]
+`;
+
+exports[`README > runs the subscribing profiles sample against the documented responses 1`] = `
+[
+  "f67508fb-fd32-414e-8c8c-e1dff7b2eb92 2026-11-12T20:14:03Z",
+  "f67508fb-fd32-414e-8c8c-e1dff7b2eb92 2026-11-12T20:14:03Z",
+  "3 1",
+]
+`;

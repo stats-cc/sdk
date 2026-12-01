@@ -22,6 +22,7 @@ const profile = await statscc.profiles.getByUsername("pc", "Nordwind");
 console.log(profile.username, profile.level);
 
 const matches = await statscc.profiles.listMatches(profile.id, { playlist: "ranked", limit: 5 });
+
 for (const match of matches) {
 	console.log(match.map, match.player_summary.kills);
 }
@@ -36,7 +37,7 @@ Parameters and response fields use the API's own `snake_case` names, so the
 ```ts
 const statscc = new StatsCC("scc_...", {
 	baseURL: "https://api.stats.cc/siege", // defaults to STATSCC_BASE_URL, then this
-	timeout: 30_000, // ms per attempt; a timed-out attempt is retried
+	timeout: 30_000, // ms per attempt, and a timed-out attempt is retried
 	maxRetries: 2, // retries of a 429, a 5xx, a timeout or a connection failure
 	maxRetryDelay: 60_000, // the longest Retry-After, in ms, worth waiting out
 	headers: { "x-my-header": "value" }, // sent with every request
@@ -90,6 +91,7 @@ then [request options](#per-request-options).
 | `webhooks.profiles.add(webhookId, { profile_ids })`    | `PUT /v2/webhooks/{webhook_id}/profiles`      | `webhooks`            |
 | `webhooks.profiles.remove(webhookId, { profile_ids })` | `DELETE /v2/webhooks/{webhook_id}/profiles`   | `webhooks`            |
 | `webhooks.verify({ payload, headers, secret })`        | none, verifies a request you received         |                       |
+| `webhooks.verifySignature({ payload, headers, secret })` | none, verifies a request without parsing it |                     |
 
 An array parameter, such as `tags`, is sent once per item, so `{ tags: ["Y8S3,Y8S4", "rarity_legendary"] }` asks for
 legendary items from either season.
@@ -184,7 +186,8 @@ latest response, or from one call:
 
 ```ts
 await statscc.profiles.get(id);
-const { rateLimit, quota, requestId } = statscc.lastResponse!;
+const quota = statscc.lastResponse?.quota;
+const rateLimit = statscc.lastResponse?.rateLimit;
 console.log(`${quota?.remaining} of ${quota?.limit} left until ${quota?.resetAt.toISOString()}`);
 console.log(`${rateLimit?.remaining} requests left in the bucket, full in ${rateLimit?.reset} s`);
 
@@ -240,6 +243,7 @@ export default {
 				headers: request.headers,
 				secret: env.STATSCC_WEBHOOK_SECRET,
 			});
+
 			switch (event.type) {
 				case "match.ended":
 					console.log(event.data.match_id, event.data.profiles);
@@ -251,6 +255,7 @@ export default {
 					// an event type this version does not know yet, returned as received
 					break;
 			}
+
 			return new Response(null, { status: 204 });
 		} catch (error) {
 			if (error instanceof WebhookVerificationError) return new Response(null, { status: 400 });
@@ -261,13 +266,9 @@ export default {
 ```
 
 ```ts
-// Express: keep the body raw on this route
+// Express: keep the body raw on this route, and keep the endpoint's secret in your config
 app.post("/webhooks/statscc", express.raw({ type: "application/json" }), async (req, res) => {
-	const event = await verifyWebhook({
-		payload: req.body,
-		headers: req.headers,
-		secret: process.env.STATSCC_WEBHOOK_SECRET!,
-	});
+	const event = await verifyWebhook({ payload: req.body, headers: req.headers, secret: config.webhookSecret });
 	res.sendStatus(204);
 	await handle(event);
 });
@@ -277,6 +278,14 @@ app.post("/webhooks/statscc", express.raw({ type: "application/json" }), async (
 `tolerance` in seconds to change that. Answer with a 2xx quickly and do slow work afterwards: a request that fails or
 times out after 10 s is retried, with the same `event.id`, so use it to skip duplicates. It is `evt_` and a ULID, such
 as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`, and the `webhook-id` header carries the same value.
+
+To check a request without parsing its body, such as to forward the body unchanged or to verify a body that is not a
+stats.cc event, `verifyWebhookSignature` runs the same checks and resolves to the raw body as bytes. A client offers
+it as `statscc.webhooks.verifySignature(...)`:
+
+```ts
+const body: Uint8Array = await verifyWebhookSignature({ payload, headers, secret: env.STATSCC_WEBHOOK_SECRET });
+```
 
 **Rolling a secret.** A roll keeps the old secret signing for the grace you choose, none, 1 hour or 24 hours, and until
 then each request carries one signature per valid secret, so a receiver holding either secret keeps verifying. To switch over without a gap, pass both:
@@ -292,6 +301,7 @@ key holding the `webhooks` scope:
 
 ```ts
 const [endpoint] = await statscc.webhooks.list();
+if (endpoint === undefined) throw new Error("Add a webhook endpoint in the developer dashboard first");
 
 const { added, already_subscribed } = await statscc.webhooks.profiles.add(endpoint.id, { profile_ids: [profileId] });
 
@@ -340,9 +350,14 @@ later, and works unchanged in browsers, Cloudflare Workers, Deno and Bun. In a b
 
 ```sh
 bun install
-bun run generate   # regenerate src/generated/siege.ts from openapi/siege.json
-bun run check      # generate:check, lint, test, build, type and package tests
+bun run generate             # regenerate src/generated/siege.ts from openapi/siege.json
+bun run check                # everything CI runs: generate:check, lint, test, build, type, smoke and package tests
+bun run style-check -- --fix # repair the trailing periods and blank lines the style check reports
 ```
+
+The style rules are in [`.agents/rules/typescript-style.md`](../../.agents/rules/typescript-style.md). Tests answer
+requests with bodies built from the OpenAPI document, or captured responses in `test/fixtures/`, and every TypeScript
+sample in this README runs as a module in `test/readme/`.
 
 ## License
 
