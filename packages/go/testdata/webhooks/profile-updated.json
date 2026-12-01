@@ -1,0 +1,24 @@
+{
+	"created_at": "2026-11-12T20:14:03Z",
+	"data": {
+		"level": 312,
+		"platform": "playstation",
+		"profile_id": "0193a1f2-0000-7000-8000-00000000c0de",
+		"ranks": [
+			{
+				"playlist": "ranked",
+				"rank": "v7-champion-i",
+				"rank_points": 4820
+			},
+			{
+				"playlist": "legend-division",
+				"rank": "legend-division",
+				"rank_points": 0
+			}
+		],
+		"updated_at": "2026-11-12T20:14:03Z",
+		"username": "player-c"
+	},
+	"id": "evt_01m78papqrb2xamf4c118ajdc2",
+	"type": "profile.updated"
+}

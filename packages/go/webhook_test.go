@@ -20,48 +20,11 @@ import (
 )
 
 const (
-	eventID   = "evt_01jcq7w8zk5m3n4p6r8t0v2x4z"
+	eventID   = "evt_01k7ddbv88astb5ehs3ajegjxr"
 	timestamp = int64(1_800_000_000)
 )
 
 var at = time.Unix(timestamp, 0)
-
-const matchEvent = `{
-	"id": "evt_01jcq7w8zk5m3n4p6r8t0v2x4z",
-	"type": "match.ended",
-	"created_at": "2026-11-12T20:14:03Z",
-	"data": {
-		"match_id": "7d1faf77-1b21-4ad3-b6df-3368e087a9f4",
-		"season": "y10s4",
-		"mode": "ranked-bomb",
-		"map": "club-house",
-		"started_at": "2026-11-12T19:40:00Z",
-		"ended_at": "2026-11-12T20:13:41Z",
-		"scores": [4, 2],
-		"profiles": [{
-			"profile_id": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
-			"team": 0,
-			"result": "win",
-			"kills": 9,
-			"deaths": 4,
-			"rank_points_change": 24
-		}]
-	}
-}`
-
-const profileEvent = `{
-	"id": "evt_01jcq7w8zk5m3n4p6r8t0v2x4z",
-	"type": "profile.updated",
-	"created_at": "2026-11-12T20:14:03Z",
-	"data": {
-		"profile_id": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
-		"username": "Nordwind",
-		"platform": "pc",
-		"level": 312,
-		"ranks": [{ "playlist": "ranked", "rank": "champion", "rank_points": 5120 }],
-		"updated_at": "2026-11-12T20:14:00Z"
-	}
-}`
 
 func secretFor(seed byte) string {
 	return "whsec_" + base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{seed}, 24))
@@ -121,7 +84,7 @@ func TestPassesTheStandardWebhooksReferenceVector(t *testing.T) {
 
 func TestReturnsATypedMatchEndedEvent(t *testing.T) {
 	secret := secretFor(1)
-	body := []byte(matchEvent)
+	body := webhookBody(t, "match-ended")
 	event, err := mustWebhook(t, secret).VerifyAt(body, signedHeader(body, secret), at)
 	if err != nil {
 		t.Fatal(err)
@@ -130,7 +93,7 @@ func TestReturnsATypedMatchEndedEvent(t *testing.T) {
 	if !ok || event.ID != eventID || event.Type != statscc.WebhookEventMatchEnded {
 		t.Fatalf("got %+v", event)
 	}
-	if data.Map != "club-house" || data.Scores[0] != 4 || *data.Profiles[0].RankPointsChange != 24 {
+	if data.Map != "club-house" || data.Scores[0] != 4 || *data.Profiles[0].RankPointsChange != 46 {
 		t.Errorf("got %+v", data)
 	}
 	if !event.CreatedAt.Equal(time.Date(2026, 11, 12, 20, 14, 3, 0, time.UTC)) {
@@ -140,34 +103,38 @@ func TestReturnsATypedMatchEndedEvent(t *testing.T) {
 
 func TestReturnsATypedProfileUpdatedEvent(t *testing.T) {
 	secret := secretFor(1)
-	body := []byte(profileEvent)
+	body := webhookBody(t, "profile-updated")
 	event, err := mustWebhook(t, secret).VerifyAt(body, signedHeader(body, secret), at)
 	if err != nil {
 		t.Fatal(err)
 	}
 	data, ok := event.Data.(*statscc.ProfileUpdatedData)
-	if !ok || data.Username != "Nordwind" || *data.Level != 312 || data.Ranks[0].RankPoints != 5120 {
+	if !ok || data.Username != "player-c" || *data.Level != 312 || data.Ranks[0].RankPoints != 4820 {
 		t.Fatalf("got %+v", event.Data)
 	}
 }
 
 func TestLeavesLevelAndRankPointsChangeUnsetWhenAbsent(t *testing.T) {
 	var profile statscc.WebhookEvent
-	body := strings.Replace(profileEvent, `"level": 312,`, "", 1)
-	if err := json.Unmarshal([]byte(body), &profile); err != nil {
+	body := bytes.Replace(webhookBody(t, "profile-updated"), []byte(`"level": 312,`), nil, 1)
+	if err := json.Unmarshal(body, &profile); err != nil {
 		t.Fatal(err)
 	}
 	if level := profile.Data.(*statscc.ProfileUpdatedData).Level; level != nil {
 		t.Errorf("level %v", *level)
 	}
 	var ended statscc.WebhookEvent
-	body = strings.Replace(matchEvent, `,
-			"rank_points_change": 24`, "", 1)
-	if err := json.Unmarshal([]byte(body), &ended); err != nil {
+	if err := json.Unmarshal([]byte(delivery(t, "match-ended").Body), &ended); err != nil {
 		t.Fatal(err)
 	}
-	if change := ended.Data.(*statscc.MatchEndedData).Profiles[0].RankPointsChange; change != nil {
-		t.Errorf("rank points change %v", *change)
+	data := ended.Data.(*statscc.MatchEndedData)
+	if data.Mode != "unranked-bomb" || data.Scores[data.Profiles[0].Team] != 4 {
+		t.Errorf("got %+v", data)
+	}
+	for _, played := range data.Profiles {
+		if played.RankPointsChange != nil {
+			t.Errorf("rank points change %v", *played.RankPointsChange)
+		}
 	}
 }
 
@@ -190,7 +157,7 @@ func TestKeepsUnknownEventTypesAsJSON(t *testing.T) {
 
 func TestAcceptsAnyOfSeveralSignaturesAsSentDuringASecretRoll(t *testing.T) {
 	oldSecret, newSecret := secretFor(1), secretFor(2)
-	body := []byte(matchEvent)
+	body := webhookBody(t, "match-ended")
 	header := signedHeader(body, newSecret, oldSecret)
 	for _, secret := range []string{oldSecret, newSecret} {
 		if _, err := mustWebhook(t, secret).VerifyAt(body, header, at); err != nil {
@@ -201,7 +168,7 @@ func TestAcceptsAnyOfSeveralSignaturesAsSentDuringASecretRoll(t *testing.T) {
 
 func TestAcceptsSeveralSecretsOnTheReceivingSide(t *testing.T) {
 	oldSecret, newSecret := secretFor(1), secretFor(2)
-	body := []byte(matchEvent)
+	body := webhookBody(t, "match-ended")
 	for _, signer := range []string{oldSecret, newSecret} {
 		if _, err := mustWebhook(t, newSecret, oldSecret).VerifyAt(body, signedHeader(body, signer), at); err != nil {
 			t.Errorf("signed with %s: %v", signer, err)
@@ -211,7 +178,7 @@ func TestAcceptsSeveralSecretsOnTheReceivingSide(t *testing.T) {
 
 func TestIgnoresSignatureVersionsItDoesNotKnow(t *testing.T) {
 	secret := secretFor(1)
-	body := []byte(matchEvent)
+	body := webhookBody(t, "match-ended")
 	header := signedHeader(body, secret)
 	valid := header.Get("webhook-signature")
 	header.Set("webhook-signature", "v2,"+strings.TrimPrefix(valid, "v1,")+" v1,bm90IGl0 "+valid)
@@ -225,7 +192,7 @@ func TestIgnoresSignatureVersionsItDoesNotKnow(t *testing.T) {
 
 func TestAcceptsASecretWithoutThePrefix(t *testing.T) {
 	secret := secretFor(1)
-	body := []byte(matchEvent)
+	body := webhookBody(t, "match-ended")
 	webhook := mustWebhook(t, strings.TrimPrefix(secret, "whsec_"))
 	if _, err := webhook.VerifyAt(body, signedHeader(body, secret), at); err != nil {
 		t.Fatal(err)
@@ -234,7 +201,7 @@ func TestAcceptsASecretWithoutThePrefix(t *testing.T) {
 
 func TestRefusesARequestMissingAHeader(t *testing.T) {
 	secret := secretFor(1)
-	body := []byte(matchEvent)
+	body := webhookBody(t, "match-ended")
 	for _, name := range []string{"webhook-id", "webhook-timestamp", "webhook-signature"} {
 		header := signedHeader(body, secret)
 		header.Del(name)
@@ -249,7 +216,7 @@ func TestRefusesARequestMissingAHeader(t *testing.T) {
 
 func TestRefusesATimestampOutsideTheTolerance(t *testing.T) {
 	secret := secretFor(1)
-	body := []byte(matchEvent)
+	body := webhookBody(t, "match-ended")
 	header := signedHeader(body, secret)
 	webhook := mustWebhook(t, secret)
 	if _, err := webhook.VerifyAt(body, header, at.Add(5*time.Minute)); err != nil {
@@ -269,7 +236,7 @@ func TestRefusesATimestampOutsideTheTolerance(t *testing.T) {
 
 func TestRefusesASignatureOverAChangedTimestamp(t *testing.T) {
 	secret := secretFor(1)
-	body := []byte(matchEvent)
+	body := webhookBody(t, "match-ended")
 	header := signedHeader(body, secret)
 	header.Set("webhook-timestamp", strconv.FormatInt(timestamp+1, 10))
 	_, err := mustWebhook(t, secret).VerifyAt(body, header, at)
@@ -278,10 +245,10 @@ func TestRefusesASignatureOverAChangedTimestamp(t *testing.T) {
 
 func TestRefusesTheWrongSecretAndAChangedBody(t *testing.T) {
 	secret := secretFor(1)
-	body := []byte(matchEvent)
+	body := webhookBody(t, "match-ended")
 	_, err := mustWebhook(t, secretFor(2)).VerifyAt(body, signedHeader(body, secret), at)
 	verificationReason(t, err, statscc.ErrWebhookNoMatchingSignature)
-	tampered := bytes.Replace(body, []byte(`"kills": 9`), []byte(`"kills": 90`), 1)
+	tampered := bytes.Replace(body, []byte(`"kills": 3`), []byte(`"kills": 30`), 1)
 	_, err = mustWebhook(t, secret).VerifyAt(tampered, signedHeader(body, secret), at)
 	verificationReason(t, err, statscc.ErrWebhookNoMatchingSignature)
 }
@@ -304,7 +271,7 @@ func TestRejectsAMalformedSecret(t *testing.T) {
 
 func TestReadsHeadersCaseInsensitivelyFromAHandBuiltMap(t *testing.T) {
 	secret := secretFor(1)
-	body := []byte(matchEvent)
+	body := webhookBody(t, "match-ended")
 	signed := signedHeader(body, secret)
 	header := http.Header{
 		"webhook-id":        {signed.Get("Webhook-Id")},
@@ -318,7 +285,7 @@ func TestReadsHeadersCaseInsensitivelyFromAHandBuiltMap(t *testing.T) {
 
 func TestVerifiesFromTheClientAgainstTheCurrentTime(t *testing.T) {
 	secret := secretFor(1)
-	body := []byte(matchEvent)
+	body := webhookBody(t, "match-ended")
 	header := http.Header{}
 	header.Set("webhook-id", eventID)
 	header.Set("webhook-timestamp", strconv.FormatInt(time.Now().Unix(), 10))
@@ -335,7 +302,7 @@ func TestVerifiesFromTheClientAgainstTheCurrentTime(t *testing.T) {
 
 func TestTheHandlerAnswersEachOutcome(t *testing.T) {
 	secret := secretFor(1)
-	body := []byte(matchEvent)
+	body := webhookBody(t, "match-ended")
 	now := time.Now().Unix()
 	signed := func(payload []byte) *http.Request {
 		r := httptest.NewRequest(http.MethodPost, "/webhooks/statscc", bytes.NewReader(payload))
@@ -381,4 +348,31 @@ func TestTheHandlerAnswersEachOutcome(t *testing.T) {
 	if len(received) != 1 || received[0].ID != eventID {
 		t.Errorf("received %v", received)
 	}
+}
+
+func TestVerifiesEachDeliveryCapturedFromTheWebhooksService(t *testing.T) {
+	for name, eventType := range map[string]statscc.WebhookEventType{
+		"match-ended":     statscc.WebhookEventMatchEnded,
+		"profile-updated": statscc.WebhookEventProfileUpdated,
+	} {
+		sent := delivery(t, name)
+		webhook := mustWebhook(t, sent.Secret)
+		event, err := webhook.VerifyAt([]byte(sent.Body), sent.Header, sent.SignedAt)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if event.Type != eventType || string(event.ID) != sent.Header.Get("webhook-id") {
+			t.Errorf("%s: got %+v", name, event)
+		}
+		if err := webhook.VerifySignatureAt([]byte(sent.Body), sent.Header, sent.SignedAt); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestRefusesACapturedDeliveryOnceItsBodyChanges(t *testing.T) {
+	sent := delivery(t, "profile-updated")
+	body := strings.Replace(sent.Body, `"level":122`, `"level":123`, 1)
+	_, err := mustWebhook(t, sent.Secret).VerifyAt([]byte(body), sent.Header, sent.SignedAt)
+	verificationReason(t, err, statscc.ErrWebhookNoMatchingSignature)
 }

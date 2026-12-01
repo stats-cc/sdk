@@ -8,9 +8,11 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	statscc "github.com/stats-cc/sdk/packages/go"
 )
@@ -118,8 +120,57 @@ func captured(t *testing.T, name string) response {
 	return response{status: recording.Status, header: recording.Headers, body: string(recording.Body)}
 }
 
-// apiError is an error in the API's shape, for a status the test API cannot be made to answer, such as a 5xx or
-// quota_exceeded. Every status it can answer has a captured response.
+// webhookBody is a body the stats.cc webhooks service's own tests pin, from testdata/webhooks/<name>.json.
+func webhookBody(t *testing.T, name string) []byte {
+	t.Helper()
+	body, err := os.ReadFile("testdata/webhooks/" + name + ".json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return body
+}
+
+// capturedDelivery is a request the webhooks service delivered, with the signing secret of the endpoint it went to.
+type capturedDelivery struct {
+	Secret   string
+	Header   http.Header
+	Body     string
+	SignedAt time.Time
+}
+
+// delivery is a delivery captured from the webhooks service, from testdata/webhooks/delivery-<event>.json.
+func delivery(t *testing.T, event string) capturedDelivery {
+	t.Helper()
+	text, err := os.ReadFile("testdata/webhooks/delivery-" + event + ".json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var recording struct {
+		Secret  string            `json:"secret"`
+		Headers map[string]string `json:"headers"`
+		Body    string            `json:"body"`
+	}
+	if err := json.Unmarshal(text, &recording); err != nil {
+		t.Fatal(err)
+	}
+	header := http.Header{}
+	for name, value := range recording.Headers {
+		header.Set(name, value)
+	}
+	signed, err := strconv.ParseInt(header.Get("webhook-timestamp"), 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return capturedDelivery{
+		Secret:   recording.Secret,
+		Header:   header,
+		Body:     recording.Body,
+		SignedAt: time.Unix(signed, 0),
+	}
+}
+
+// apiError is an error in the API's shape, for a status the test API cannot be made to answer, such as a 5xx. Every
+// status it can answer has a captured response.
 func apiError(status int, kind string, header map[string]string) response {
 	body := map[string]any{"kind": kind, "message": "Something happened", "request_id": testRequestID}
 	r := jsonResponse(status, body)

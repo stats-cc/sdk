@@ -38,7 +38,7 @@ func TestMatchesEachStatusToItsClass(t *testing.T) {
 		{captured(t, "unknown-profile"), []error{statscc.ErrNotFound}},
 		{apiError(404, "unknown_webhook", nil), []error{statscc.ErrNotFound}},
 		{apiError(409, "profile_update_too_soon", nil), []error{statscc.ErrConflict}},
-		{apiError(429, "quota_exceeded", nil), []error{statscc.ErrQuotaExceeded}},
+		{captured(t, "quota-exceeded"), []error{statscc.ErrQuotaExceeded}},
 		{captured(t, "rate-limited"), []error{statscc.ErrRateLimit}},
 		{apiError(503, "overloaded", nil), []error{statscc.ErrInternalServer}},
 		{apiError(413, "payload_too_large", nil), nil},

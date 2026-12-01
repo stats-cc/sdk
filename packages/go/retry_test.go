@@ -59,15 +59,14 @@ func TestGivesUpOnRateLimitsOnceRetriesRunOut(t *testing.T) {
 }
 
 func TestNeverRetriesQuotaExceeded(t *testing.T) {
-	s := newServer(t, apiError(429, "quota_exceeded", map[string]string{
-		"Retry-After": "3600", "X-Quota-Limit": "100", "X-Quota-Remaining": "0", "X-Quota-Reset": "1800000000",
-	}))
+	s := newServer(t, captured(t, "quota-exceeded"))
 	_, err := s.client().Webhooks.List(context.Background())
 	var apiErr *statscc.APIError
 	if !errors.As(err, &apiErr) || !errors.Is(err, statscc.ErrQuotaExceeded) || errors.Is(err, statscc.ErrRateLimit) {
 		t.Fatalf("got %v", err)
 	}
-	if apiErr.RetryAfter != time.Hour || apiErr.Quota == nil || apiErr.Quota.Remaining != 0 {
+	if apiErr.RetryAfter != 4503*time.Second || apiErr.Quota == nil || apiErr.Quota.Limit != 250 ||
+		apiErr.Quota.Remaining != 0 || apiErr.RequestID != "req_01m8swgp01fxjh2dqfsk398p6r" {
 		t.Errorf("retry after %v, quota %+v", apiErr.RetryAfter, apiErr.Quota)
 	}
 	if len(s.received()) != 1 {
