@@ -11,6 +11,7 @@
 
 use std::path::Path;
 use std::sync::OnceLock;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value, json};
 use statscc::StatsCC;
@@ -76,6 +77,41 @@ pub fn fixture(name: &str) -> ResponseTemplate {
 /// A webhook request body, from `tests/fixtures/webhooks/<name>.json`, as the bytes stats.cc sends
 pub fn webhook_body(name: &str) -> Vec<u8> {
     serde_json::to_vec(&read_fixture(&format!("webhooks/{name}.json"))).unwrap()
+}
+
+/// A request the webhooks service delivered, captured from `tests/fixtures/webhooks/delivery-<event>.json`
+pub struct Delivery {
+    /// The signing secret of the endpoint it went to
+    pub secret: String,
+    pub headers: Vec<(String, String)>,
+    /// The raw body, byte for byte as it was signed
+    pub body: Vec<u8>,
+    /// When it was signed, from `webhook-timestamp`
+    pub signed_at: SystemTime,
+}
+
+/// A delivery captured from the webhooks service
+pub fn delivery(event: &str) -> Delivery {
+    let captured = read_fixture(&format!("webhooks/delivery-{event}.json"));
+    let headers: Vec<(String, String)> = captured["headers"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(name, value)| (name.clone(), value.as_str().unwrap().to_owned()))
+        .collect();
+
+    let timestamp = headers
+        .iter()
+        .find(|(name, _)| name == "webhook-timestamp")
+        .map(|(_, value)| value.parse::<u64>().unwrap())
+        .unwrap();
+
+    Delivery {
+        secret: captured["secret"].as_str().unwrap().to_owned(),
+        headers,
+        body: captured["body"].as_str().unwrap().as_bytes().to_vec(),
+        signed_at: UNIX_EPOCH + Duration::from_secs(timestamp),
+    }
 }
 
 /// A local server and a client pointed at it with the key `scc_test`

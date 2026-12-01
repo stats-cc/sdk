@@ -397,3 +397,63 @@ fn verifies_from_the_client_against_the_current_time() {
     let error = verification_error(client.webhooks().verify(&body, &stale, [&secret]));
     assert_eq!(error, WebhookVerificationError::TimestampTooNew);
 }
+
+#[test]
+fn verifies_each_delivery_captured_from_the_webhooks_service() {
+    for (name, event_type) in [
+        ("match-ended", "match.ended"),
+        ("profile-updated", "profile.updated"),
+    ] {
+        let sent = common::delivery(name);
+        let webhook = Webhook::new(&sent.secret).unwrap();
+        let event = webhook
+            .verify_at(&sent.body, &sent.headers, sent.signed_at)
+            .unwrap();
+
+        assert_eq!(event.event_type(), event_type);
+        assert_eq!(event.id, as_json(&sent.body)["id"].as_str().unwrap());
+        webhook
+            .verify_signature_at(&sent.body, &sent.headers, sent.signed_at)
+            .unwrap();
+    }
+}
+
+#[test]
+fn leaves_rank_points_change_unset_in_a_captured_match_outside_ranked() {
+    let sent = common::delivery("match-ended");
+    let event = Webhook::new(&sent.secret)
+        .unwrap()
+        .verify_at(&sent.body, &sent.headers, sent.signed_at)
+        .unwrap();
+
+    let WebhookEventData::MatchEnded(data) = event.data else {
+        panic!("{:?}", event.data)
+    };
+
+    assert_eq!(data.mode, "unranked-bomb");
+    assert!(
+        data.profiles
+            .iter()
+            .all(|profile| profile.rank_points_change.is_none())
+    );
+    assert_eq!(data.scores[data.profiles[0].team as usize], 4);
+}
+
+#[test]
+fn refuses_a_captured_delivery_once_its_body_changes() {
+    let sent = common::delivery("profile-updated");
+    let tampered = String::from_utf8(sent.body)
+        .unwrap()
+        .replace("\"level\":122", "\"level\":123");
+
+    let result = Webhook::new(&sent.secret).unwrap().verify_at(
+        tampered.as_bytes(),
+        &sent.headers,
+        sent.signed_at,
+    );
+
+    assert_eq!(
+        verification_error(result),
+        WebhookVerificationError::NoMatchingSignature
+    );
+}

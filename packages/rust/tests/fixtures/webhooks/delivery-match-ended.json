@@ -1,0 +1,11 @@
+{
+	"secret": "whsec_FNJgQPItHsaHKeP97Hi1WoywfhEIhYiM",
+	"headers": {
+		"webhook-id": "evt_01kb1s426ra05sdvs81tvhkc16",
+		"webhook-timestamp": "1796165319",
+		"webhook-signature": "v1,U0w9WZaH9wZktYbPBrb8mR3fKp/xcCtAvx8P+DHJrKo=",
+		"content-type": "application/json",
+		"user-agent": "stats.cc-webhooks/1"
+	},
+	"body": "{\"id\":\"evt_01kb1s426ra05sdvs81tvhkc16\",\"type\":\"match.ended\",\"created_at\":\"2026-12-01T22:48:39.294Z\",\"data\":{\"match_id\":\"66ed352f-47e3-4eb5-958a-f45640a1a928\",\"season\":\"high-stakes\",\"mode\":\"unranked-bomb\",\"map\":\"club-house\",\"started_at\":\"2025-11-26T15:18:13.162Z\",\"ended_at\":\"2025-11-26T15:39:51.890Z\",\"scores\":[1,4],\"profiles\":[{\"profile_id\":\"f7620ddb-6683-46b2-9215-dc63039c9cc8\",\"team\":1,\"result\":\"win\",\"kills\":9,\"deaths\":4},{\"profile_id\":\"f966057c-4ab7-425e-a539-db5d76077bf0\",\"team\":1,\"result\":\"win\",\"kills\":5,\"deaths\":6}]}}"
+}

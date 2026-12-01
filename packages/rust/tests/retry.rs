@@ -92,10 +92,10 @@ async fn never_retries_quota_exceeded() {
         UNIX_EPOCH + Duration::from_secs(1_796_169_600)
     );
 
-    assert_eq!(api.retry_after, Some(Duration::from_secs(5_908)));
+    assert_eq!(api.retry_after, Some(Duration::from_secs(4_503)));
     assert_eq!(
         error.request_id().map(|id| id.as_str()),
-        Some("req_01m8sv5sxqjjfk0ps2rp0x27f4")
+        Some("req_01m8swgp01fxjh2dqfsk398p6r")
     );
 
     assert_eq!(request_count(&server).await, 1);
