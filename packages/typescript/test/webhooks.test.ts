@@ -7,7 +7,7 @@ import {
 	WebhookVerificationError,
 	type WebhookEvent,
 } from "../src/index.js";
-import { signature, webhookBody } from "./helpers.js";
+import { delivery, signature, webhookBody } from "./helpers.js";
 
 const BODY = webhookBody("match-ended");
 const EVENT = JSON.parse(BODY) as WebhookEvent;
@@ -267,5 +267,36 @@ describe("verifyWebhookSignature", () => {
 		});
 
 		expect(new TextDecoder().decode(verified)).toBe(BODY);
+	});
+});
+
+describe("a delivery captured from the webhooks service", () => {
+	it.each(["match-ended", "profile-updated"])("verifies %s as it was signed", async (name) => {
+		const { secret, headers: sent, body } = delivery(name);
+		const now = Number(sent["webhook-timestamp"]) * 1000;
+		const event = await verifyWebhook({ payload: body, headers: sent, secret, now });
+		expect(event).toEqual(JSON.parse(body));
+		expect(event.id).toBe(sent["webhook-id"]);
+		const verified = await verifyWebhookSignature({ payload: body, headers: sent, secret, now });
+		expect(new TextDecoder().decode(verified)).toBe(body);
+	});
+
+	it("leaves rank_points_change out of a match outside ranked", async () => {
+		const { secret, headers: sent, body } = delivery("match-ended");
+		const now = Number(sent["webhook-timestamp"]) * 1000;
+		const event = await verifyWebhook({ payload: body, headers: sent, secret, now });
+		expect(event.type).toBe("match.ended");
+		if (event.type !== "match.ended") return;
+		expect(event.data.mode).toBe("unranked-bomb");
+		expect(event.data.profiles.map((profile) => profile.rank_points_change)).toEqual([undefined, undefined]);
+		expect(event.data.scores[event.data.profiles[0]?.team ?? -1]).toBe(4);
+	});
+
+	it("refuses the delivery once a byte of its body changes", async () => {
+		const { secret, headers: sent, body } = delivery("profile-updated");
+		const now = Number(sent["webhook-timestamp"]) * 1000;
+		await expect(
+			verifyWebhook({ payload: body.replace('"level":122', '"level":123'), headers: sent, secret, now }),
+		).rejects.toBeInstanceOf(WebhookVerificationError);
 	});
 });

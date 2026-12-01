@@ -88,7 +88,11 @@ describe("errors", () => {
 		const quota = await failWith(fixtureResponse("quota-exceeded"));
 		expect(quota).toBeInstanceOf(QuotaExceededError);
 		expect(quota).not.toBeInstanceOf(RateLimitError);
-		expect(quota).toMatchObject({ retryAfter: 3600, quota: { remaining: 0 } });
+		expect(quota).toMatchObject({
+			retryAfter: 4503,
+			requestId: "req_01m8swgp01fxjh2dqfsk398p6r",
+			quota: { limit: 250, remaining: 0 },
+		});
 	});
 
 	it("carries each rejected parameter of a validation failure", async () => {

@@ -69,6 +69,18 @@ export function webhookBody(name: string): string {
 	return readFileSync(new URL(`fixtures/webhooks/${name}.json`, import.meta.url), "utf8");
 }
 
+/** A request the stats.cc webhooks service delivered, with the signing secret of the endpoint it went to */
+export interface Delivery {
+	secret: string;
+	headers: Record<string, string>;
+	body: string;
+}
+
+/** A delivery captured from the webhooks service, from `test/fixtures/webhooks/delivery-<event>.json` */
+export function delivery(event: string): Delivery {
+	return readJSON(`webhooks/delivery-${event}.json`) as Delivery;
+}
+
 /** Signs as Standard Webhooks specifies, with node:crypto rather than the SDK's own code */
 export function signature(secret: string, id: string, timestamp: string, body: string): string {
 	const key = Buffer.from(secret.replace(/^whsec_/, ""), "base64");
