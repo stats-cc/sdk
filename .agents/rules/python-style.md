@@ -64,10 +64,11 @@ Rules marked **checked** fail CI, through the `[tool.ruff]`, `[tool.mypy]` and `
 ## Types
 
 - mypy in strict mode over `src`, `tests` and `scripts`, and pyright in strict mode over `src` (**checked**). A type
-  error is fixed in the types. `# type: ignore` and `# pyright: ignore` name the error they silence (**checked**) and
-  appear only where a library's own types are wrong
-- `object` for a value that enters untyped, such as a parsed JSON body, narrowed with `isinstance` on the spot. `Any`
-  only for a value whose type is computed at run time, such as the annotation `_models` validates against
+  error is fixed in the types. `# type: ignore` and `# pyright: ignore` name the error they silence (**checked**), and
+  appear only where a checker cannot follow code that is correct, such as a runtime class used as a type argument
+- In `src`, `object` for a value that enters untyped, such as a parsed JSON body, narrowed with `isinstance` on the
+  spot, and `Any` only for a value whose type is computed at run time, such as the annotation `_models` validates
+  against
 - Reuse an existing type before inventing one: the generated model under its OpenAPI name, `httpx.Headers`,
   `httpx.Timeout`. A new public type needs a reason no existing one serves
 - Let types document fields rather than a docstring that restates them. An attribute docstring says what the type
@@ -77,8 +78,8 @@ Rules marked **checked** fail CI, through the `[tool.ruff]`, `[tool.mypy]` and `
 ## Docstrings and comments
 
 - Docstrings follow PEP 257 in the Google convention, a summary line ending in a period (**checked**). Every public
-  module, class, function and method has one unless its name and signature already say everything (**checked** where
-  pydocstyle can tell). A private function gets one when its name and body leave something unsaid
+  module, class, function and method in `src` has one, `__init__` and the other dunder methods aside (**checked**). A
+  private function gets one when its name and body leave something unsaid
 - A method calling one API operation names it first, `` `GET /v2/profiles/{profile_id}`: the full profile. ``, then
   says what the route needs and raises that the reader cannot guess
 - A `#` comment says what the code cannot show: why it exists, an edge case, a unit, a trap. It never narrates the line
