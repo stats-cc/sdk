@@ -53,7 +53,6 @@ verification works without it.
 ```python
 client = StatsCC(
     "scc_...",
-    base_url="http://localhost:17000",
     timeout=10.0,
     max_retries=4,
     max_retry_delay=30.0,
@@ -235,9 +234,10 @@ next_page = page.get_next_page()  # None on the last page
 With `AsyncStatsCC`, `await` a list call for its first page, or `async for` over it for every item:
 
 ```python
-first = await client.items.search(name="black ice")
-async for item in client.items.search(name="black ice"):
-    print(item.name)
+async with AsyncStatsCC() as client:
+    first = await client.items.search(name="black ice")
+    async for item in client.items.search(name="black ice"):
+        print(item.name)
 ```
 
 Items and leaderboards advance `page` until `pagination.total_pages`. Match history passes the last match's id as
@@ -249,24 +249,24 @@ is `None`, sending no `cursor` for the first page.
 ### Verifying requests
 
 `verify` checks a webhook request's Standard Webhooks signature and returns the typed event, `MatchEndedEvent` or
-`ProfileUpdatedEvent`, or `UnknownWebhookEvent` for a type this version does not know yet. Pass the raw body as received, before any JSON parsing, the request headers, and the endpoint's
-signing secret. It needs no API key and makes no request.
+`ProfileUpdatedEvent`, or `UnknownWebhookEvent` for a type this version does not know yet. Pass the raw body as
+received, before any JSON parsing, the request headers, and the endpoint's signing secret. It needs no API key and
+makes no request.
 
 ```python
-from fastapi import FastAPI, HTTPException, Request
+from collections.abc import Mapping
 
 import statscc
 
-app = FastAPI()
 client = statscc.StatsCC(None)
 
 
-@app.post("/webhooks/statscc")
-async def receive(request: Request) -> None:
+def receive(body: bytes, headers: Mapping[str, str]) -> int:
+    """Handle one webhook request and return the status to answer it with."""
     try:
-        event = client.webhooks.verify(await request.body(), request.headers, "whsec_...")
+        event = client.webhooks.verify(body, headers, "whsec_...")
     except statscc.WebhookVerificationError:
-        raise HTTPException(status_code=400) from None
+        return 400
 
     if isinstance(event, statscc.MatchEndedEvent):
         for player in event.data.profiles:
@@ -275,7 +275,11 @@ async def receive(request: Request) -> None:
         print(event.data.username, event.data.level)  # level is None while the game has reported none
     else:
         print("an event this version does not know", event.type)
+    return 204
 ```
+
+Call it from any framework with the raw body: `receive(await request.body(), request.headers)` in FastAPI or
+Starlette, `receive(request.get_data(), request.headers)` in Flask, `receive(request.body, request.headers)` in Django.
 
 The same function stands alone as `statscc.verify_webhook`, and takes any headers object with `items()`, such as
 Flask's or Django's, or a list of pairs. It refuses a request missing `webhook-id`, `webhook-timestamp` or
@@ -283,13 +287,13 @@ Flask's or Django's, or a list of pairs. It refuses a request missing `webhook-i
 signature matches. While rolling a secret, pass both, and a request verifies when any signature matches any secret:
 
 ```python
-event = statscc.verify_webhook(body, headers, ["whsec_new...", "whsec_old..."], tolerance=600)
+event = statscc.verify_webhook(body, headers, [new_secret, old_secret], tolerance=600)
 ```
 
 `verify_signature` runs the same checks without parsing the body, and returns the body as bytes. Answer with a 2xx
 quickly and do slow work afterwards: a request that fails or takes longer than 10 s is retried with the same `event.id`,
-so use it to skip duplicates. It is `evt_` and a ULID, such as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`, and the `webhook-id` header
-carries the same value.
+so use it to skip duplicates. It is `evt_` and a ULID, such as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`, and the `webhook-id`
+header carries the same value.
 
 ### Subscribing profiles
 
@@ -320,7 +324,8 @@ An endpoint's id is `wh_` and a ULID, such as `wh_01jcq7w8zk5m3n4p6r8t0v2x4z`, t
 
 `statscc.types` holds a model per schema of the OpenAPI document, under its OpenAPI name such as `WebhookEntity`, a
 `TypedDict` per operation's parameters, and the webhook event types. A field the document lists values for is typed as
-that `Literal`, so a `match` over it can be exhaustive, and a value the API adds later is kept as the string it sent. The package ships `py.typed`, and passes mypy and pyright in strict mode.
+that `Literal`, so a `match` over it can be exhaustive, and a value the API adds later is kept as the string it sent.
+The package ships `py.typed`, and passes mypy and pyright in strict mode.
 
 Ids are strings. The ones the developer platform hands out are a prefix and a 26-character ULID, and each has a named
 alias in `statscc.types`: `RequestId` (`req_`), `WebhookId` (`wh_`) and `WebhookEventId` (`evt_`). Profile and match
@@ -328,17 +333,22 @@ ids are UUIDs.
 
 ## Development
 
+The package uses [uv](https://docs.astral.sh/uv/). From `packages/python`, these are the commands CI runs:
+
 ```sh
-uv sync
-uv run python scripts/generate.py    # regenerate src/statscc/types/siege.py and params.py from openapi/siege.json
+uv sync                                         # set up, as `uv sync --locked` in CI
+uv run python scripts/generate.py               # regenerate the models from openapi/siege.json, `--check` to compare
+uv run ruff check --fix && uv run ruff format   # fix what the linter and formatter can
 uv run ruff check && uv run ruff format --check
 uv run mypy && uv run pyright
 uv run pytest
 ```
 
-`siege.py` and `params.py` are generated and never edited by hand: CI fails when they are stale. The document
-describes the API's routes, not the requests stats.cc sends, so `statscc/types/webhooks.py` writes the webhook event
-bodies by hand from the developer platform spec.
+`types/siege.py` and `types/params.py` are generated and never edited by hand: CI fails when they are stale. The
+webhook event bodies in `types/webhooks.py` are written by hand, since the OpenAPI document describes the API's routes,
+not the requests stats.cc sends. Tests answer with the document's examples and with responses captured from the API,
+in `tests/fixtures`, and every Python sample in this README runs in `tests/test_readme.py`. The style the code follows
+is `.agents/rules/python-style.md` at the repo root.
 
 ## License
 
