@@ -5,15 +5,15 @@
 		"x-quota-limit": "250",
 		"x-quota-remaining": "0",
 		"x-quota-reset": "1796169600",
-		"retry-after": "5908",
+		"retry-after": "4503",
 		"ratelimit-limit": "2",
 		"ratelimit-remaining": "1",
 		"ratelimit-reset": "1",
-		"x-request-id": "req_01m8sv5sxqjjfk0ps2rp0x27f4"
+		"x-request-id": "req_01m8swgp01fxjh2dqfsk398p6r"
 	},
 	"body": {
 		"kind": "quota_exceeded",
 		"message": "The application's quota is used up until the window resets",
-		"request_id": "req_01m8sv5sxqjjfk0ps2rp0x27f4"
+		"request_id": "req_01m8swgp01fxjh2dqfsk398p6r"
 	}
 }

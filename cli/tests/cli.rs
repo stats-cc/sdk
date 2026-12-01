@@ -192,7 +192,7 @@ async fn prints_the_quota_and_when_it_resets_once_it_is_spent() {
 
     run(command).await.failure().code(1).stderr(
         "error: 429 quota_exceeded: The application's quota is used up until the window resets \
-         (request id req_01m8sv5sxqjjfk0ps2rp0x27f4)\n\
+         (request id req_01m8swgp01fxjh2dqfsk398p6r)\n\
          \x20 quota: 0 of 250 left, resets Wed, 02 Dec 2026 00:00:00 GMT\n\
          \x20 hint: the quota resets at the time above, and a paid plan raises it\n",
     );
