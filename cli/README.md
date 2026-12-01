@@ -1,8 +1,8 @@
 # stats
 
-The command line for the [stats.cc](https://stats.cc) Rainbow Six Siege API. Look up profiles, matches, leaderboards
-and items, manage the profiles subscribed to your webhooks, and receive webhooks on your machine while you build a
-handler. Built on the [`statscc`](../packages/rust) crate.
+The command line for the [stats.cc](https://stats.cc) Rainbow Six Siege API. Look up profiles, matches, leaderboards and
+items, manage the profiles subscribed to your webhooks, and receive webhooks on your machine while you build a handler.
+Built on the [`statscc`](../packages/rust) crate.
 
 ## Install
 
@@ -58,8 +58,8 @@ Ranked, y10s4
 ```
 
 Every command prints a summary for people. `stats profiles get` shows the profile's rank in the season in progress,
-which it reads from the API's config, a request that never counts against the quota. Add `--json` for the API's JSON,
-to pipe into `jq` or a script:
+which it reads from the API's config, a request that never counts against the quota. Add `--json` for the API's JSON, to
+pipe into `jq` or a script:
 
 ```sh
 stats profiles get Nordwind --platform pc --json | jq .level
@@ -93,8 +93,8 @@ error: 400 validation_failure: Validation failure (request id req_01jcq7w8zk5m3n
 
 ### Receive webhooks locally
 
-`stats webhooks listen` runs an HTTP server on your machine that verifies each request's signature, prints its event
-and answers `204`. A request that fails verification gets `400`, and the reason is printed.
+`stats webhooks listen` runs an HTTP server on your machine that verifies each request's signature, prints its event and
+answers `204`. A request that fails verification gets `400`, and the reason is printed.
 
 ```sh
 stats webhooks listen --secret whsec_... --port 4242
@@ -123,8 +123,8 @@ Listening for webhooks on http://127.0.0.1:4242
 
 ## Errors
 
-A failed command exits with status 1 and prints the API's `kind`, message and request id to standard error, with a
-hint where there is one. Quote the request id when you contact support. A usage error exits with status 2.
+A failed command exits with status 1 and prints the API's `kind`, message and request id to standard error, with a hint
+where there is one. Quote the request id when you contact support. A usage error exits with status 2.
 
 ```
 $ stats profiles get 00000000-0000-0000-0000-000000000000
