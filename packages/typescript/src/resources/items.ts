@@ -5,12 +5,12 @@ import type { ItemEntity } from "../generated/siege.js";
 import { APIResource, segment } from "./resource.js";
 import type { QueryOf, ResponseOf } from "./types.js";
 
-/** Query of `items.search`. */
+/** Query of `items.search` */
 export type ItemSearchParams = QueryOf<"search_items">;
 
-/** Marketplace items. Need a key with the `items` scope. */
+/** Marketplace items. Need a key with the `items` scope */
 export class Items extends APIResource {
-	/** `GET /v2/items`: a page of items by name, type and tag. Iterate with `for await` to walk every page. */
+	/** `GET /v2/items`: a page of items by name, type and tag. Iterate with `for await` to walk every page */
 	search(
 		params: ItemSearchParams = {},
 		options?: RequestOptions,
@@ -23,7 +23,7 @@ export class Items extends APIResource {
 		});
 	}
 
-	/** `GET /v2/items/{item_id}`: one item by Ubisoft's id for it. */
+	/** `GET /v2/items/{item_id}`: one item by Ubisoft's id for it */
 	get(itemId: string, options?: RequestOptions): APIPromise<ResponseOf<"get_item">> {
 		return this.request({ method: "GET", path: `/v2/items/${segment(itemId)}` }, options);
 	}

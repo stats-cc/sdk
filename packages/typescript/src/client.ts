@@ -9,30 +9,30 @@ import { Matches } from "./resources/matches.js";
 import { Profiles } from "./resources/profiles.js";
 import { Webhooks } from "./resources/webhooks.js";
 
-/** The production Siege API. */
+/** The production Siege API */
 export const DEFAULT_BASE_URL = "https://api.stats.cc/siege";
 
-/** Options of {@link StatsCC}, the second argument after the API key. */
+/** Options of {@link StatsCC}, the second argument after the API key */
 export interface ClientOptions {
-	/** Defaults to `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`. */
+	/** Defaults to `STATSCC_BASE_URL`, then `https://api.stats.cc/siege` */
 	baseURL?: string | undefined;
-	/** The fetch to send requests with. Defaults to the global `fetch`. */
+	/** The fetch to send requests with. Defaults to the global `fetch` */
 	fetch?: typeof fetch | undefined;
-	/** Milliseconds each attempt may take before it is abandoned and retried. Defaults to 30 000. */
+	/** Milliseconds each attempt may take before it is abandoned and retried. Defaults to 30 000 */
 	timeout?: number | undefined;
-	/** Retries of a 429 or 5xx response, a timeout or a connection failure. Defaults to 2. */
+	/** Retries of a 429 or 5xx response, a timeout or a connection failure. Defaults to 2 */
 	maxRetries?: number | undefined;
 	/**
 	 * Longest `Retry-After` in milliseconds the client waits out before retrying. A longer one throws at once.
-	 * Defaults to 60 000.
+	 * Defaults to 60 000
 	 */
 	maxRetryDelay?: number | undefined;
-	/** Headers sent with every request. */
+	/** Headers sent with every request */
 	headers?: Record<string, string> | undefined;
 }
 
 /**
- * The stats.cc Siege API client.
+ * The stats.cc Siege API client
  *
  * ```ts
  * const statscc = new StatsCC("scc_...");
@@ -54,17 +54,18 @@ export class StatsCC {
 	/**
 	 * @param apiKey The application's API key, secret or publishable. Left out or `undefined`, it is read from the
 	 * `STATSCC_API_KEY` environment variable where one exists, and `null` sends no key whatever the environment says.
-	 * Every route needs a key; only webhook verification works without one.
-	 * @param options Everything else, each with a default.
+	 * Every route needs a key, and only webhook verification works without one
+	 * @param options Everything else, each with a default
 	 */
 	constructor(apiKey?: string | null, options: ClientOptions = {}) {
-		const fetchImpl = options.fetch ?? globalThis.fetch;
-		if (typeof fetchImpl !== "function") {
+		if (options.fetch === undefined && typeof globalThis.fetch !== "function") {
 			throw new TypeError("No global fetch: pass one as the `fetch` option");
 		}
+
 		const transport: Transport = {
 			apiKey: apiKey === undefined ? (readEnv("STATSCC_API_KEY") ?? null) : apiKey,
 			baseURL: options.baseURL ?? readEnv("STATSCC_BASE_URL") ?? DEFAULT_BASE_URL,
+			// Called through globalThis, since some runtimes refuse a fetch detached from it
 			fetch: options.fetch ?? ((input, init) => globalThis.fetch(input, init)),
 			timeout: options.timeout ?? 30_000,
 			maxRetries: options.maxRetries ?? 2,
@@ -87,13 +88,17 @@ export class StatsCC {
 
 	/**
 	 * The status, request id, rate-limit and quota state of the latest response this client received, retries
-	 * included. With requests in flight at once, prefer `.withResponse()` on the call itself.
+	 * included. With requests in flight at once, prefer `.withResponse()` on the call itself
 	 */
 	get lastResponse(): ResponseMeta | null {
 		return this.#lastResponse;
 	}
 }
 
+/**
+ * A non-empty environment variable, on runtimes that have `process.env`. The SDK compiles without Node's types, so
+ * `process` is read through a view of `globalThis` that declares it optional
+ */
 function readEnv(name: string): string | undefined {
 	const scope = globalThis as { process?: { env?: Record<string, string | undefined> } };
 	const value = scope.process?.env?.[name]?.trim();

@@ -3,9 +3,9 @@ import type { RequestOptions } from "../core/request.js";
 import { APIResource } from "./resource.js";
 import type { QueryOf, ResponseOf } from "./types.js";
 
-/** Rank distributions. Need a key with the `leaderboards` scope. */
+/** Rank distributions. Need a key with the `leaderboards` scope */
 export class Distributions extends APIResource {
-	/** `GET /v2/distributions/ranks`: how many ranked players hold each rank in a season. */
+	/** `GET /v2/distributions/ranks`: how many ranked players hold each rank in a season */
 	getRanks(
 		params?: QueryOf<"get_rank_distribution">,
 		options?: RequestOptions,

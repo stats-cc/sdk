@@ -3,9 +3,9 @@ import type { RequestOptions } from "../core/request.js";
 import { APIResource } from "./resource.js";
 import type { QueryOf, ResponseOf } from "./types.js";
 
-/** Bans. Needs a key with the `bans` scope. */
+/** Bans. Needs a key with the `bans` scope */
 export class Bans extends APIResource {
-	/** `GET /v2/bans/timeline`: ban counts per reason per UTC bucket. */
+	/** `GET /v2/bans/timeline`: ban counts per reason per UTC bucket */
 	getTimeline(
 		params: QueryOf<"get_ban_timeline">,
 		options?: RequestOptions,

@@ -2,20 +2,23 @@ import type { APIResponse } from "./response.js";
 
 /**
  * The promise every client method returns. Awaiting it gives the response body, and `withResponse()` gives the body
- * with the request id, rate-limit and quota state of that response.
+ * with the request id, rate-limit and quota state of that response
  */
 export class APIPromise<T> extends Promise<T> {
 	readonly #response: Promise<APIResponse<T>>;
 	#data: Promise<T> | undefined;
 
 	constructor(response: Promise<APIResponse<T>>) {
+		// The base promise only makes an APIPromise a Promise to `instanceof` and to types. Every read of it goes
+		// through the overridden `then`, `catch` and `finally`, which read the response instead
 		super((resolve) => {
 			resolve(undefined as T);
 		});
+
 		this.#response = response;
 	}
 
-	/** Resolves to the body together with what the response said about it. */
+	/** Resolves to the body together with what the response said about it */
 	withResponse(): Promise<APIResponse<T>> {
 		return this.#response;
 	}
