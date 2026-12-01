@@ -1,6 +1,6 @@
 [project]
 name = "statscc"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Python SDK for the stats.cc Rainbow Six Siege API"
 readme = "README.md"
 license = "MIT"
@@ -24,6 +24,7 @@ dependencies = ["httpx>=0.27,<1", "pydantic>=2.9,<3", "typing-extensions>=4.12"]
 
 [project.urls]
 Homepage = "https://github.com/stats-cc/sdk/tree/main/packages/python#readme"
+Documentation = "https://developers.stats.cc/docs/sdks"
 Issues = "https://github.com/stats-cc/sdk/issues"
 Repository = "https://github.com/stats-cc/sdk"
 
@@ -34,17 +35,25 @@ dev = ["datamodel-code-generator", "mypy", "pyright", "pytest", "pytest-asyncio"
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.version]
+path = "src/statscc/_version.py"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/statscc"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/statscc", "README.md", "LICENSE", "pyproject.toml"]
 
 [tool.uv]
 required-version = ">=0.9"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = ["-ra", "--strict-config", "--strict-markers"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["error"]
+xfail_strict = true
 
 [tool.ruff]
 line-length = 120
@@ -52,21 +61,65 @@ target-version = "py311"
 extend-exclude = ["src/statscc/types/siege.py", "src/statscc/types/params.py"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PT", "ASYNC", "C4", "PIE", "RET", "TC", "N", "D"]
-ignore = ["D100", "D104", "D105", "D107", "D203", "D213", "D413", "TC001", "TC002", "TC003"]
+select = [
+	"E",
+	"W",
+	"F",
+	"I",
+	"N",
+	"D",
+	"UP",
+	"B",
+	"A",
+	"S",
+	"BLE",
+	"C4",
+	"DTZ",
+	"T20",
+	"ERA",
+	"G",
+	"LOG",
+	"PGH",
+	"PIE",
+	"PT",
+	"RET",
+	"SIM",
+	"TC",
+	"ARG",
+	"PTH",
+	"PERF",
+	"FURB",
+	"PLE",
+	"PLW",
+	"RUF",
+	"ASYNC",
+	"INP",
+]
+# The type-checking-only import rules move runtime imports pydantic and httpx resolve at run time
+ignore = ["D105", "D107", "TC001", "TC002", "TC003"]
+
+[tool.ruff.lint.isort]
+required-imports = ["from __future__ import annotations"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["D"]
-"scripts/**" = ["D"]
+"**/__init__.py" = ["I002"]
+"src/statscc/_version.py" = ["I002"]
+"tests/**" = ["D", "S101", "S105", "S106"]
+"scripts/**" = ["D", "INP001", "S603", "T201"]
 
 [tool.mypy]
 strict = true
 python_version = "3.11"
 files = ["src", "tests", "scripts"]
 plugins = ["pydantic.mypy"]
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool", "possibly-undefined"]
 
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "tests", "scripts"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
 strict = ["src"]
