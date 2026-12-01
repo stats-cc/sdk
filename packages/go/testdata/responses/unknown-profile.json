@@ -1,0 +1,18 @@
+{
+	"status": 404,
+	"headers": {
+		"content-type": "application/json",
+		"x-quota-limit": "250",
+		"x-quota-remaining": "149",
+		"x-quota-reset": "1796169600",
+		"ratelimit-limit": "2",
+		"ratelimit-remaining": "1",
+		"ratelimit-reset": "1",
+		"x-request-id": "req_01m8str603298xp41e15vb6esd"
+	},
+	"body": {
+		"kind": "unknown_profile",
+		"message": "Profile not found",
+		"request_id": "req_01m8str603298xp41e15vb6esd"
+	}
+}

@@ -37,7 +37,7 @@ func TestBacksOffWithoutRetryAfter(t *testing.T) {
 }
 
 func TestWaitsForRetryAfterOnRateLimited(t *testing.T) {
-	s := newServer(t, apiError(429, "rate_limited", map[string]string{"Retry-After": "1"}), jsonResponse(200, []any{}))
+	s := newServer(t, captured(t, "rate-limited"), jsonResponse(200, []any{}))
 	start := time.Now()
 	if _, err := s.client().Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
@@ -133,7 +133,8 @@ func TestReportsATimeoutOnceRetriesRunOut(t *testing.T) {
 		case <-time.After(time.Second):
 		}
 	})
-	_, err := s.client(statscc.WithTimeout(50*time.Millisecond), statscc.WithMaxRetries(0)).Webhooks.List(context.Background())
+	client := s.client(statscc.WithTimeout(50*time.Millisecond), statscc.WithMaxRetries(0))
+	_, err := client.Webhooks.List(context.Background())
 	var timeout *statscc.TimeoutError
 	if !errors.As(err, &timeout) || !errors.Is(err, statscc.ErrTimeout) || !errors.Is(err, statscc.ErrConnection) {
 		t.Fatalf("got %v", err)
@@ -170,8 +171,13 @@ func TestStopsWaitingWhenTheContextEnds(t *testing.T) {
 
 func rateHeaders(remaining string) map[string]string {
 	return map[string]string{
-		"X-Request-Id": testRequestID, "RateLimit-Limit": "60", "RateLimit-Remaining": remaining, "RateLimit-Reset": "1",
-		"X-Quota-Limit": "1000", "X-Quota-Remaining": remaining, "X-Quota-Reset": "1800000000",
+		"X-Request-Id":        testRequestID,
+		"RateLimit-Limit":     "60",
+		"RateLimit-Remaining": remaining,
+		"RateLimit-Reset":     "1",
+		"X-Quota-Limit":       "1000",
+		"X-Quota-Remaining":   remaining,
+		"X-Quota-Reset":       "1800000000",
 	}
 }
 
@@ -196,7 +202,10 @@ func TestKeepsTheLatestResponseState(t *testing.T) {
 		t.Fatal(err)
 	}
 	last := client.LastResponse()
-	if last.Quota.Remaining != 58 || meta.Quota.Remaining != 58 || meta.RequestID != testRequestID || meta.Status != 200 {
+	if last.Quota.Remaining != 58 || meta.Quota.Remaining != 58 {
+		t.Errorf("last %+v, call %+v", last, meta)
+	}
+	if meta.RequestID != testRequestID || meta.Status != 200 {
 		t.Errorf("last %+v, call %+v", last, meta)
 	}
 }

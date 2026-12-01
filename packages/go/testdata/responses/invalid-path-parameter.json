@@ -1,0 +1,28 @@
+{
+	"status": 400,
+	"headers": {
+		"content-type": "application/json",
+		"x-quota-limit": "250",
+		"x-quota-remaining": "148",
+		"x-quota-reset": "1796169600",
+		"ratelimit-limit": "2",
+		"ratelimit-remaining": "0",
+		"ratelimit-reset": "1",
+		"x-request-id": "req_01m8str61xsbm9w3hwphcc446c"
+	},
+	"body": {
+		"kind": "validation_failure",
+		"message": "Validation failure",
+		"issues": [
+			{
+				"path": [
+					"path",
+					"profile_id"
+				],
+				"kind": "invalid_uuid",
+				"message": "Value must be a valid UUID"
+			}
+		],
+		"request_id": "req_01m8str61xsbm9w3hwphcc446c"
+	}
+}

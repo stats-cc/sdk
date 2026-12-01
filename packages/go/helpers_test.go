@@ -3,6 +3,7 @@ package statscc_test
 import (
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -93,8 +94,29 @@ func jsonResponse(status int, body any) response {
 	return response{status: status, body: string(data)}
 }
 
+// captured is a real API response, recorded in testdata/responses/<name>.json.
+func captured(t *testing.T, name string) response {
+	t.Helper()
+	text, err := os.ReadFile("testdata/responses/" + name + ".json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var recording struct {
+		Status  int               `json:"status"`
+		Headers map[string]string `json:"headers"`
+		Body    json.RawMessage   `json:"body"`
+	}
+	if err := json.Unmarshal(text, &recording); err != nil {
+		t.Fatal(err)
+	}
+	return response{status: recording.Status, header: recording.Headers, body: string(recording.Body)}
+}
+
+// apiError is an error in the API's shape, for a status the test API cannot be made to answer, such as a 5xx or
+// quota_exceeded. Every status it can answer has a captured response.
 func apiError(status int, kind string, header map[string]string) response {
-	r := jsonResponse(status, map[string]any{"kind": kind, "message": "Something happened", "request_id": testRequestID})
+	body := map[string]any{"kind": kind, "message": "Something happened", "request_id": testRequestID}
+	r := jsonResponse(status, body)
 	r.header = header
 	return r
 }
@@ -182,9 +204,7 @@ func example(t *testing.T, schema map[string]any, depth int) any {
 		merged := map[string]any{}
 		for _, part := range parts {
 			if fields, ok := example(t, part.(map[string]any), depth+1).(map[string]any); ok {
-				for key, value := range fields {
-					merged[key] = value
-				}
+				maps.Copy(merged, fields)
 			}
 		}
 		return merged
