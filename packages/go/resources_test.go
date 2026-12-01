@@ -383,7 +383,7 @@ func TestLeavesOutTheLocaleHeaderWhenNoneIsGiven(t *testing.T) {
 
 func TestSendsNoKeyWhenToldNotTo(t *testing.T) {
 	t.Setenv("STATSCC_API_KEY", "scc_from_env")
-	s := newServer(t, jsonResponse(http.StatusOK, []any{}))
+	s := newServer(t, documented(t, "list_webhooks"))
 	client := statscc.NewClient("", statscc.WithBaseURL(s.URL), statscc.WithoutAPIKey())
 	if _, err := client.Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
@@ -394,7 +394,7 @@ func TestSendsNoKeyWhenToldNotTo(t *testing.T) {
 }
 
 func TestReadsTheKeyAndBaseURLFromTheEnvironment(t *testing.T) {
-	s := newServer(t, jsonResponse(http.StatusOK, []any{}))
+	s := newServer(t, documented(t, "list_webhooks"))
 	t.Setenv("STATSCC_API_KEY", "scc_from_env")
 	t.Setenv("STATSCC_BASE_URL", s.URL+"/")
 	client := statscc.NewClient("")
@@ -417,7 +417,7 @@ func TestDefaultsToTheProductionBaseURL(t *testing.T) {
 }
 
 func TestKeepsABaseURLPathPrefix(t *testing.T) {
-	s := newServer(t, jsonResponse(http.StatusOK, []any{}))
+	s := newServer(t, documented(t, "list_webhooks"))
 	client := statscc.NewClient("scc_test", statscc.WithBaseURL(s.URL+"/siege/"))
 	if _, err := client.Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
@@ -428,7 +428,7 @@ func TestKeepsABaseURLPathPrefix(t *testing.T) {
 }
 
 func TestSendsClientAndCallHeadersAndAUserAgent(t *testing.T) {
-	s := newServer(t, jsonResponse(http.StatusOK, []any{}))
+	s := newServer(t, documented(t, "list_webhooks"))
 	client := s.client(statscc.WithHeader("x-app", "bot"), statscc.WithUserAgent("my-bot/1.0"))
 	if _, err := client.Webhooks.List(context.Background(), statscc.WithHeader("x-call", "1")); err != nil {
 		t.Fatal(err)
@@ -446,7 +446,7 @@ func TestSendsClientAndCallHeadersAndAUserAgent(t *testing.T) {
 }
 
 func TestUsesTheGivenHTTPClient(t *testing.T) {
-	s := newServer(t, jsonResponse(http.StatusOK, []any{}))
+	s := newServer(t, documented(t, "list_webhooks"))
 	var used bool
 	httpClient := &http.Client{Transport: roundTripper(func(r *http.Request) (*http.Response, error) {
 		used = true

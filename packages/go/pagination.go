@@ -26,7 +26,7 @@ type Pager[Page, Item any] struct {
 	client *Client
 	req    request
 	opts   []Option
-	// next returns the request for the page after page, and whether there is one
+	// next returns the request for the page after page, and whether there is one.
 	next  func(page Page, req request) (request, bool)
 	items func(page Page) []Item
 	done  bool

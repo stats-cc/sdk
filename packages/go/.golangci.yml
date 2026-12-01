@@ -2,6 +2,7 @@ version: "2"
 
 run:
     go: "1.23"
+    relative-path-mode: gitroot
 
 linters:
     default: standard
@@ -81,9 +82,13 @@ linters:
                   - gosec
                   - noctx
                   - unparam
-            - path: _test\.go|internal/examples/
+            - path: _test\.go|internal/examples/|packages/go/codegen/
               linters:
                   - forbidigo
+            - path: packages/go/codegen/
+              text: G306
+              linters:
+                  - gosec
             - path: example_test\.go|docs_test\.go|internal/examples/
               text: "unused-parameter|package-comments|unlambda"
               linters:

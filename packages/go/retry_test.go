@@ -16,7 +16,7 @@ import (
 var now = map[string]string{"Retry-After": "0"}
 
 func TestRetriesAServerErrorThenSucceeds(t *testing.T) {
-	s := newServer(t, apiError(503, "overloaded", now), jsonResponse(200, []any{}))
+	s := newServer(t, apiError(503, "overloaded", now), documented(t, "list_webhooks"))
 	if _, err := s.client().Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -26,7 +26,7 @@ func TestRetriesAServerErrorThenSucceeds(t *testing.T) {
 }
 
 func TestBacksOffWithoutRetryAfter(t *testing.T) {
-	s := newServer(t, apiError(500, "internal", nil), jsonResponse(200, []any{}))
+	s := newServer(t, apiError(500, "internal", nil), documented(t, "list_webhooks"))
 	start := time.Now()
 	if _, err := s.client().Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
@@ -37,7 +37,7 @@ func TestBacksOffWithoutRetryAfter(t *testing.T) {
 }
 
 func TestWaitsForRetryAfterOnRateLimited(t *testing.T) {
-	s := newServer(t, captured(t, "rate-limited"), jsonResponse(200, []any{}))
+	s := newServer(t, captured(t, "rate-limited"), documented(t, "list_webhooks"))
 	start := time.Now()
 	if _, err := s.client().Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
@@ -182,9 +182,9 @@ func rateHeaders(remaining string) map[string]string {
 }
 
 func TestKeepsTheLatestResponseState(t *testing.T) {
-	first := jsonResponse(200, []any{})
+	first := documented(t, "list_webhooks")
 	first.header = rateHeaders("59")
-	second := jsonResponse(200, []any{})
+	second := documented(t, "list_webhooks")
 	second.header = rateHeaders("58")
 	s := newServer(t, first, second)
 	client := s.client()
@@ -224,7 +224,7 @@ func TestRecordsFailedResponsesAsTheLatestToo(t *testing.T) {
 }
 
 func TestIsSafeForConcurrentUse(t *testing.T) {
-	s := newServer(t, jsonResponse(200, []any{}))
+	s := newServer(t, documented(t, "list_webhooks"))
 	client := s.client()
 	errs := make(chan error, 16)
 	for range 16 {
@@ -257,7 +257,7 @@ func TestSetsNoAttemptTimeoutForZero(t *testing.T) {
 }
 
 func TestFillsResponseMetaOnlyForTheCallGivenIt(t *testing.T) {
-	ok := jsonResponse(200, []any{})
+	ok := documented(t, "list_webhooks")
 	ok.header = rateHeaders("59")
 	s := newServer(t, ok)
 	var clientWide statscc.ResponseMeta

@@ -62,7 +62,7 @@ client := statscc.NewClient(
 	"scc_...",
 	// defaults to STATSCC_BASE_URL, then this
 	statscc.WithBaseURL("https://api.stats.cc/siege"),
-	// per attempt; a timed-out attempt is retried
+	// per attempt, and a timed-out attempt is retried
 	statscc.WithTimeout(30*time.Second),
 	// retries of a 429, a 5xx, a timeout or a connection failure
 	statscc.WithMaxRetries(2),

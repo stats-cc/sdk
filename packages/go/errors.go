@@ -266,7 +266,7 @@ func (s *PathSegment) UnmarshalJSON(data []byte) error {
 	}
 	var index int
 	if err := json.Unmarshal(data, &index); err != nil {
-		return fmt.Errorf("a path segment is neither a string nor an integer: %s", data)
+		return fmt.Errorf("statscc: a path segment is neither a string nor an integer: %s", data)
 	}
 	*s = PathSegment{index: index, isIndex: true}
 	return nil

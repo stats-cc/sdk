@@ -38,8 +38,8 @@ var handWritten = []string{"PathSegment"}
 // profile id cannot be passed where an endpoint's id belongs.
 var idTypes = []string{"RequestID", "WebhookID"}
 
-// droppedKeywords constrain values rather than shape them. The API documents them; a client that enforced them would
-// refuse a response that strays.
+// droppedKeywords constrain values rather than shape them. The API documents them, and a client that enforced them
+// would refuse a response that strays.
 var droppedKeywords = []string{
 	"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength", "minItems",
 	"maxItems", "pattern", "propertyNames", "examples", "const",

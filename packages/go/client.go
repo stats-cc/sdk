@@ -48,7 +48,7 @@ type Client struct {
 }
 
 // NewClient returns a client sending apiKey, a secret key or a publishable one. An empty apiKey reads
-// STATSCC_API_KEY. Every route needs a key; only webhook verification works without one, and [WithoutAPIKey] sends
+// STATSCC_API_KEY. Every route needs a key. Only webhook verification works without one, and [WithoutAPIKey] sends
 // none whatever the environment says.
 //
 // The options set the client's defaults, and every call takes the same options to override them for that call.

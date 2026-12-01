@@ -34,7 +34,7 @@ func TestLeavesStateOutWhenTheResponseCarriesNone(t *testing.T) {
 }
 
 func TestLeavesStateOutWhenAHeaderIsIncompleteOrUnreadable(t *testing.T) {
-	answer := jsonResponse(200, []any{})
+	answer := documented(t, "list_webhooks")
 	answer.header = map[string]string{
 		"RateLimit-Limit":     "60",
 		"RateLimit-Remaining": "59",

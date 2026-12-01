@@ -94,6 +94,12 @@ func jsonResponse(status int, body any) response {
 	return response{status: status, body: string(data)}
 }
 
+// documented answers 200 with the document's example response for the operation.
+func documented(t *testing.T, operationID string) response {
+	t.Helper()
+	return jsonResponse(http.StatusOK, exampleResponse(t, operationID))
+}
+
 // captured is a real API response, recorded in testdata/responses/<name>.json.
 func captured(t *testing.T, name string) response {
 	t.Helper()

@@ -43,6 +43,10 @@ jobs:
               with:
                   version: v2.15.0
                   working-directory: packages/go
+            - uses: golangci/golangci-lint-action@v8
+              with:
+                  version: v2.15.0
+                  working-directory: packages/go/codegen
             - run: go test -race ./...
 
     test:
