@@ -1,8 +1,8 @@
 # statscc
 
 The Go SDK for the [stats.cc](https://stats.cc) Rainbow Six Siege API: one client on `net/http` with a method per
-operation, typed errors, automatic retries, pagination as iterators and webhook signature verification. It needs Go
-1.23 or later and depends on nothing outside the standard library.
+operation, typed errors, automatic retries, pagination as iterators and webhook signature verification. It needs Go 1.23
+or later and depends on nothing outside the standard library.
 
 Its types are generated from the API's OpenAPI document, so every parameter and response field matches the API.
 
@@ -77,13 +77,13 @@ client := statscc.NewClient(
 )
 ```
 
-`NewClient` takes the API key, a secret key or a publishable one (`scc_pub_...`), and options for everything else.
-An empty key reads `STATSCC_API_KEY`. Every route needs an API key. Webhook verification needs none, so pass
+`NewClient` takes the API key, a secret key or a publishable one (`scc_pub_...`), and options for everything else. An
+empty key reads `STATSCC_API_KEY`. Every route needs an API key. Webhook verification needs none, so pass
 `statscc.WithoutAPIKey()` for a client used only to verify webhooks, and it sends none even when `STATSCC_API_KEY` is
 set.
 
-A `*Client` holds no per-call state and is safe for concurrent use, so create one and share it. Options are checked
-when a request is made, so an invalid base URL or header returns a `*statscc.ConfigError` from each call.
+A `*Client` holds no per-call state and is safe for concurrent use, so create one and share it. Options are checked when
+a request is made, so an invalid base URL or header returns a `*statscc.ConfigError` from each call.
 
 ## Resources
 
@@ -132,10 +132,9 @@ A slice query field, such as `SearchItemsParams.Tags`, is sent once per item, so
 
 A request without a key returns an error matching `statscc.ErrAuthentication`, and a key without the listed scope one
 matching `statscc.ErrMissingScope`. Config takes a key with any scopes and never counts against the quota, and
-`Config.Get` is not rate limited. `Config.Objects` is, and a key it may not take, such as a revoked application's or
-one used outside its allowed addresses, returns an error matching `statscc.ErrPermissionDenied`. A batch counts once
-against the quota, whatever the number of ids. Webhook subscriptions need a secret key and never count against the
-quota.
+`Config.Get` is not rate limited. `Config.Objects` is, and a key it may not take, such as a revoked application's or one
+used outside its allowed addresses, returns an error matching `statscc.ErrPermissionDenied`. A batch counts once against
+the quota, whatever the number of ids. Webhook subscriptions need a secret key and never count against the quota.
 
 ## Per-request options
 
@@ -160,8 +159,8 @@ A call the context cancels returns the context's error, so `errors.Is(err, conte
 
 A response outside 2xx is a `*statscc.APIError` with the API's `Kind`, `Message`, `RequestID` and `Status`, plus its
 headers, body, and the rate-limit and quota state it disclosed. Match its class with `errors.Is` and a sentinel such as
-`statscc.ErrNotFound`, match its kind with `errors.Is` and an `ErrorKind` such as `statscc.KindHiddenProfile`, and
-read its fields with `errors.As`:
+`statscc.ErrNotFound`, match its kind with `errors.Is` and an `ErrorKind` such as `statscc.KindHiddenProfile`, and read
+its fields with `errors.As`:
 
 ```go
 profile, err := client.Profiles.Get(ctx, profileID, nil)
@@ -199,13 +198,13 @@ default:
 | `ErrConnection`       | no response, such as a DNS failure: a `*ConnectionError`, or a `*TimeoutError`               |
 | `ErrTimeout`          | an attempt ran past its timeout, once retries run out: a `*TimeoutError`                     |
 
-Any other status, such as `413 payload_too_large`, is an `*APIError` that matches its kind and no sentinel. A 2xx
-body that is not the documented JSON is a `*DecodeError`, an invalid option a `*ConfigError`, and a webhook request
-that fails verification a `*WebhookVerificationError`.
+Any other status, such as `413 payload_too_large`, is an `*APIError` that matches its kind and no sentinel. A 2xx body
+that is not the documented JSON is a `*DecodeError`, an invalid option a `*ConfigError`, and a webhook request that
+fails verification a `*WebhookVerificationError`.
 
-A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another.
-A sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under
-any such restriction `Profiles.Search` finds only the listed profiles, `Matches.ListRecent` is refused, and a
+A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another. A
+sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under any
+such restriction `Profiles.Search` finds only the listed profiles, `Matches.ListRecent` is refused, and a
 `Matches.Batch` holding a match none of them played is refused whole.
 
 The `ErrorKind` constants name every kind the API documents, and the API may add more, so handle an unknown kind by its
@@ -220,9 +219,9 @@ The client waits as long as `Retry-After` asks, or backs off from 0.5 s to 8 s w
 
 `429 quota_exceeded` is never retried: the quota lasts until its window resets, `apiErr.RetryAfter` from now.
 
-The API answers `503 timeout` to a request it could not finish in 10 seconds, well inside the client's timeout, and
-the client retries it like any 5xx. A request answered with a 5xx, a 403 or a 429 is not charged against the quota, so
-a retry costs only when it succeeds.
+The API answers `503 timeout` to a request it could not finish in 10 seconds, well inside the client's timeout, and the
+client retries it like any 5xx. A request answered with a 5xx, a 403 or a 429 is not charged against the quota, so a
+retry costs only when it succeeds.
 
 ## Rate limits and quota
 
@@ -321,18 +320,17 @@ http.Handle("POST /webhooks/statscc", webhook.Handler(func(ctx context.Context, 
 
 To verify by hand, pass the raw body, exactly as it arrived, to `webhook.Verify(payload, r.Header)`: a parsed and
 re-encoded one will not verify. `statscc.VerifyWebhook(payload, header, secrets...)` and
-`client.Webhooks.Verify(payload, header, secrets...)` do the same in one call. Header names are read
-case-insensitively. Requests older or newer than 5 minutes are refused; `webhook.WithTolerance(d)` changes that.
-A failure is a `*statscc.WebhookVerificationError` whose `Reason`, such as `statscc.ErrWebhookNoMatchingSignature`, says
-why.
+`client.Webhooks.Verify(payload, header, secrets...)` do the same in one call. Header names are read case-insensitively.
+Requests older or newer than 5 minutes are refused; `webhook.WithTolerance(d)` changes that. A failure is a
+`*statscc.WebhookVerificationError` whose `Reason`, such as `statscc.ErrWebhookNoMatchingSignature`, says why.
 
 Answer with a 2xx quickly and do slow work afterwards: a request that fails or takes longer than 10 s is retried, with
 the same `event.ID`, so use it to skip duplicates. It is `evt_` and a ULID, such as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`,
 and the `webhook-id` header carries the same value.
 
 **Rolling a secret.** A roll keeps the old secret signing for the grace you choose, none, 1 hour or 24 hours, and until
-then each request carries one signature per valid secret, so a receiver holding either secret keeps verifying. To
-switch over without a gap, pass both:
+then each request carries one signature per valid secret, so a receiver holding either secret keeps verifying. To switch
+over without a gap, pass both:
 
 ```go
 webhook, err := statscc.NewWebhook(newSecret, oldSecret)
@@ -380,15 +378,15 @@ stored with `statscc.WebhookID(id)`. The SDK sends it as given, and anything els
 
 ## Types
 
-Every schema of the API is a type under its OpenAPI name, such as `FullProfileEntity` and `MatchDetailsEntity`, with
-Go field names and the usual initialisms (`ID`, `URL`, `IDs`). They are generated by `go generate` from
+Every schema of the API is a type under its OpenAPI name, such as `FullProfileEntity` and `MatchDetailsEntity`, with Go
+field names and the usual initialisms (`ID`, `URL`, `IDs`). They are generated by `go generate` from
 [`openapi/siege.json`](../../openapi/siege.json) with [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen).
 Timestamps are `time.Time`. Ids are the strings the API sends, never parsed.
 
-A field the API may leave out or send as null is a pointer, or a nil slice or map. The ids the developer platform
-hands out are a prefix and a 26-character ULID. `WebhookID` (`wh_`) and `RequestID` (`req_`), which the document names,
-are their own string types, so a profile id cannot be passed where an endpoint's belongs. `WebhookEventID` (`evt_`) is
-too. Profile and match ids are UUIDs, as `string`s.
+A field the API may leave out or send as null is a pointer, or a nil slice or map. The ids the developer platform hands
+out are a prefix and a 26-character ULID. `WebhookID` (`wh_`) and `RequestID` (`req_`), which the document names, are
+their own string types, so a profile id cannot be passed where an endpoint's belongs. `WebhookEventID` (`evt_`) is too.
+Profile and match ids are UUIDs, as `string`s.
 
 Every enum is a string type with a constant per known value, such as `statscc.SearchResultTypeAlias`, and decodes a
 value the API adds later as it was sent, so a `switch` keeps a `default` branch and `Valid()` reports whether a value is
