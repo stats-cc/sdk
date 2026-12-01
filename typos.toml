@@ -1,7 +1,7 @@
 [default]
 locale = "en-us"
-# the commit hash in a Go module pseudo-version
-extend-ignore-re = ['v\d+\.\d+\.\d+-\d{14}-[0-9a-f]{12}']
+# the commit hash in a Go module pseudo-version, and a webhook secret or signature in a captured delivery
+extend-ignore-re = ['v\d+\.\d+\.\d+-\d{14}-[0-9a-f]{12}', 'whsec_[A-Za-z0-9+/=]+', 'v1,[A-Za-z0-9+/=]+']
 
 [files]
 # the pinned OpenAPI document holds the API's own text
