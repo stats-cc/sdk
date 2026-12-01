@@ -234,9 +234,7 @@ async fn api(client: &StatsCC, command: Command, json: bool) -> Result<()> {
 				.profiles()
 				.add(&args.webhook_id, WebhookProfilesBody { profile_ids: args.profile_ids })
 				.await?;
-			print(json, &added, |added| {
-				format!("Subscribed {} profiles, {} already subscribed.\n", added.added, added.already_subscribed)
-			})
+			print(json, &added, output::subscribed)
 		}
 		Command::Webhooks(Webhooks::Profiles(WebhookProfiles::Remove(args))) => {
 			let removed = client
@@ -244,7 +242,7 @@ async fn api(client: &StatsCC, command: Command, json: bool) -> Result<()> {
 				.profiles()
 				.remove(&args.webhook_id, WebhookProfilesBody { profile_ids: args.profile_ids })
 				.await?;
-			print(json, &removed, |removed| format!("Unsubscribed {} profiles.\n", removed.removed))
+			print(json, &removed, output::unsubscribed)
 		}
 		Command::Login(_) | Command::Logout | Command::Webhooks(Webhooks::Listen(_)) => Ok(()),
 	}

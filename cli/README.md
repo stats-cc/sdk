@@ -42,7 +42,7 @@ stats leaderboards ranked --stat rp --platform pc --limit 100
 stats leaderboards standard --stat kd --platform console
 
 stats items search "black ice" --tag Y8S3,Y8S4 --tag rarity_legendary
-stats items get 12345
+stats items get c733b8f9-d464-1b93-ba92-765ed981ae5c
 ```
 
 ```
@@ -130,8 +130,8 @@ error: 404 unknown_profile: Profile not found (request id req_01jcq7w8zk5m3n4p6r
 ```
 
 A `403 profile_not_allowed` means the application is restricted to certain profiles and the command reached another. A
-sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard, and under
-any such restriction `stats profiles search` and `stats matches recent` are refused.
+sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under any
+such restriction `stats profiles search` finds only the listed profiles, and `stats matches recent` is refused.
 
 ## Development
 

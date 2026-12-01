@@ -166,7 +166,7 @@ pub enum Items {
 	Search(ItemSearch),
 	/// Show one item
 	Get {
-		/// Item id
+		/// Item id, a UUID such as c733b8f9-d464-1b93-ba92-765ed981ae5c
 		item_id: String,
 	},
 }

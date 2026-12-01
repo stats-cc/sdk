@@ -5,7 +5,8 @@ use std::time::{Duration, SystemTime};
 
 use statscc::types::{
 	FullProfileEntity, ItemEntity, LeaderboardEntryEntity, LeaderboardValueEntity, MatchDetailsEntity,
-	ProfileMatchEntity, SearchProfileEntity, WebhookEntity, WebhookProfileEntity,
+	ProfileMatchEntity, SearchProfileEntity, WebhookEntity, WebhookProfileEntity, WebhookProfilesAddedEntity,
+	WebhookProfilesRemovedEntity,
 };
 use statscc::webhooks::{WebhookEvent, WebhookEventData};
 use statscc::{Quota, ResponseMeta};
@@ -275,6 +276,21 @@ pub fn webhook_subscriptions(subscriptions: &[WebhookProfileEntity]) -> String {
 	table(&["PROFILE", "SUBSCRIBED"], &rows)
 }
 
+/// What `stats webhooks profiles add` did.
+pub fn subscribed(added: &WebhookProfilesAddedEntity) -> String {
+	format!("Subscribed {}, {} already subscribed.\n", profiles(added.added), added.already_subscribed)
+}
+
+/// What `stats webhooks profiles remove` did.
+pub fn unsubscribed(removed: &WebhookProfilesRemovedEntity) -> String {
+	format!("Unsubscribed {}.\n", profiles(removed.removed))
+}
+
+fn profiles(count: impl Into<i64>) -> String {
+	let count = count.into();
+	if count == 1 { "1 profile".to_owned() } else { format!("{count} profiles") }
+}
+
 /// A verified webhook event: its type and id, then a summary of its body.
 pub fn webhook_event(event: &WebhookEvent) -> String {
 	let mut out = format!("{}  {}  {}\n", event.created_at, event.event_type(), event.id);
@@ -444,6 +460,15 @@ mod tests {
 			"ID                             URL                       EVENTS                        STATUS   PROFILES\n\
 			 wh_01jcq7w8zk5m3n4p6r8t0v2x4z  https://example.com/hook  match.ended, profile.updated  enabled  12\n"
 		);
+	}
+
+	#[test]
+	fn counts_subscribed_profiles_in_the_singular_and_plural() {
+		let added = |added, already_subscribed| WebhookProfilesAddedEntity { added, already_subscribed };
+		assert_eq!(subscribed(&added(1, 0)), "Subscribed 1 profile, 0 already subscribed.\n");
+		assert_eq!(subscribed(&added(0, 2)), "Subscribed 0 profiles, 2 already subscribed.\n");
+		assert_eq!(unsubscribed(&WebhookProfilesRemovedEntity { removed: 1 }), "Unsubscribed 1 profile.\n");
+		assert_eq!(unsubscribed(&WebhookProfilesRemovedEntity { removed: 3 }), "Unsubscribed 3 profiles.\n");
 	}
 
 	#[test]

@@ -147,7 +147,7 @@ async fn subscribes_profiles_to_a_webhook() {
 
 	let mut command = stats(&server);
 	command.args(["webhooks", "profiles", "add", WEBHOOK, "p1", "p2"]);
-	run(command).await.success().stdout("Subscribed 1 profiles, 1 already subscribed.\n");
+	run(command).await.success().stdout("Subscribed 1 profile, 1 already subscribed.\n");
 }
 
 #[tokio::test]
