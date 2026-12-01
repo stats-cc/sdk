@@ -58,8 +58,8 @@ return items;
 
 ## Modules and exports
 
-- One job per file. `src/core/` holds the transport: the request loop, retries, response headers, errors, pagination
-  and the promise every method returns. `src/resources/` holds one class per OpenAPI tag, `src/webhooks/` signature
+- One job per file. `src/core/` holds the transport: the request loop, retries, response headers, errors, pagination and
+  the promise every method returns. `src/resources/` holds one class per OpenAPI tag, `src/webhooks/` signature
   verification and the event types, and `src/generated/` the types generated from the OpenAPI document
 - `src/index.ts` is the public surface. Everything a consumer may import is re-exported there by name, and anything it
   leaves out is internal even when its own module exports it. A change to it is a change to the public API
@@ -72,12 +72,13 @@ return items;
 ## Comments
 
 - Concise and as needed. Never restate the code
-- Write for someone reading the code, not someone reviewing the change. A comment says what the code cannot show: why
-  it exists, an edge case, a unit, a trap. A defense of a choice against the alternatives goes in the commit, unless
-  the obvious alternative is itself the trap
+- Write for someone reading the code, not someone reviewing the change. A comment says what the code cannot show: why it
+  exists, an edge case, a unit, a trap. A defense of a choice against the alternatives goes in the commit, unless the
+  obvious alternative is itself the trap
 - Never narrate a guard or branch the reader can already see
 - `/** */` for a doc comment on a declaration, `//` for anything else
-- No em dashes, en dashes or semicolons (**checked**). Start a new sentence instead. Code spans and fenced code are exempt
+- No em dashes, en dashes or semicolons (**checked**). Start a new sentence instead. Code spans and fenced code are
+  exempt
 - No period at the end of a comment (**checked**). A period only separates sentences, and the last sentence of each
   paragraph has none. An ellipsis is allowed
 - A longer explanation of non-obvious logic may run several paragraphs, separated by a blank comment line
@@ -129,14 +130,14 @@ reverses:
   value that may be undefined
 - A string set the API may grow, such as `ErrorKind`, is the known values plus `(string & {})`, so editors complete the
   known ones and a new one still type-checks
-- `tsconfig.json` turns on `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess` and the other strict
-  flags (**checked**), and `test-d/` compiles the public surface against the built package under the same settings with
+- `tsconfig.json` turns on `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess` and the other strict flags
+  (**checked**), and `test-d/` compiles the public surface against the built package under the same settings with
   `skipLibCheck` off
 
 ## Errors
 
-- Everything the SDK throws because of a response, the network or a webhook request is a `StatsCCError` subclass,
-  with `cause` set to the error underneath when there is one
+- Everything the SDK throws because of a response, the network or a webhook request is a `StatsCCError` subclass, with
+  `cause` set to the error underneath when there is one
 - A caller's misuse that no retry could fix, such as a missing `fetch` or a webhook secret that is not base64, is a
   `TypeError`
 - No API key, webhook secret or signature in an error message or a thrown value
@@ -145,8 +146,8 @@ reverses:
 
 - `src` runs on Node 20 and later, browsers, Cloudflare Workers, Deno and Bun, so it uses web platform APIs only:
   `fetch`, `URL`, `Headers`, `AbortController`, `TextEncoder`, `crypto.subtle`. No `node:` module (**checked** by
-  `no-restricted-imports`) and no Node global (**checked** by `types: []` in `tsconfig.json`, which leaves `process`
-  and `Buffer` undeclared)
+  `no-restricted-imports`) and no Node global (**checked** by `types: []` in `tsconfig.json`, which leaves `process` and
+  `Buffer` undeclared)
 - No `console` in `src` (**checked**). The SDK reports through what it returns and throws
 - No module-level mutable state. The client resolves its options once and hands each resource the result
 
@@ -177,9 +178,9 @@ The shared rules are in `.agents/rules/testing.md`. In this package:
   around it skips its waits with Vitest's fake timers, never a real sleep or a stubbed `Math.random`
 - Webhook tests sign with `node:crypto`, an implementation independent of the SDK's, and pass the Standard Webhooks
   reference vector
-- Every `ts` sample in the README is held verbatim by a module in `test/readme/`, which `test/readme.test.ts` checks
-  and runs against the documented responses, so a sample that stops compiling or running fails the build (**checked**).
-  The samples follow these rules too, since the style check reads those modules
+- Every `ts` sample in the README is held verbatim by a module in `test/readme/`, which `test/readme.test.ts` checks and
+  runs against the documented responses, so a sample that stops compiling or running fails the build (**checked**). The
+  samples follow these rules too, since the style check reads those modules
 - A test may import `node:` modules and use `console`. `src` may not
 
 ## Packaging

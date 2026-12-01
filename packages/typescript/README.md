@@ -28,9 +28,8 @@ for (const match of matches) {
 }
 ```
 
-Parameters and response fields use the API's own `snake_case` names, so the
-[API reference](https://developers.stats.cc) reads the same as your code. Game concepts come back as slugs, which
-`statscc.config.get()` resolves to display names.
+Parameters and response fields use the API's own `snake_case` names, so the [API reference](https://developers.stats.cc)
+reads the same as your code. Game concepts come back as slugs, which `statscc.config.get()` resolves to display names.
 
 ## Configuration
 
@@ -45,8 +44,8 @@ const statscc = new StatsCC("scc_...", {
 });
 ```
 
-The API key is the first argument, a secret key or a publishable one (`scc_pub_...`), and every other option goes in
-the object after it. Leave the key out and the client reads `STATSCC_API_KEY`, so `new StatsCC()` and
+The API key is the first argument, a secret key or a publishable one (`scc_pub_...`), and every other option goes in the
+object after it. Leave the key out and the client reads `STATSCC_API_KEY`, so `new StatsCC()` and
 `new StatsCC(undefined, { timeout: 10_000 })` both take it from the environment.
 
 Every route needs an API key. Webhook verification needs none, so pass `null` as the key for a client used only to
@@ -54,8 +53,8 @@ verify webhooks, and it sends none even when `STATSCC_API_KEY` is set.
 
 ## Resources
 
-Every public operation is one method, grouped by resource. Path parameters are positional, then the query or body,
-then [request options](#per-request-options).
+Every public operation is one method, grouped by resource. Path parameters are positional, then the query or body, then
+[request options](#per-request-options).
 
 | Method                                                   | Route                                         | Scope                 |
 | -------------------------------------------------------- | --------------------------------------------- | --------------------- |
@@ -117,8 +116,8 @@ const profile = await statscc.profiles.get(id, undefined, {
 
 ## Errors
 
-A failed call throws a subclass of `StatsCCError`. A response outside 2xx throws an `APIError` carrying the API's `kind`,
-`message`, `requestId` and `status`, plus its headers, body, and the rate-limit and quota state it disclosed.
+A failed call throws a subclass of `StatsCCError`. A response outside 2xx throws an `APIError` carrying the API's
+`kind`, `message`, `requestId` and `status`, plus its headers, body, and the rate-limit and quota state it disclosed.
 
 ```ts
 import { APIError, MissingScopeError, NotFoundError, QuotaExceededError, RateLimitError } from "@stats-cc/sdk";
@@ -160,24 +159,24 @@ try {
 | `APIUserAbortError`        | the caller's `signal` aborted                                               |
 | `WebhookVerificationError` | a webhook request failed verification                                       |
 
-A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another.
-A sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under
-any such restriction `profiles.search` finds only the listed profiles, and `matches.listRecent` is refused.
+A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another. A
+sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under any
+such restriction `profiles.search` finds only the listed profiles, and `matches.listRecent` is refused.
 
-Quote `requestId` when you contact support. It is `req_` and a ULID, such as `req_01jcq7w8zk5m3n4p6r8t0v2x4z`, the
-same value the response's `x-request-id` header carries.
+Quote `requestId` when you contact support. It is `req_` and a ULID, such as `req_01jcq7w8zk5m3n4p6r8t0v2x4z`, the same
+value the response's `x-request-id` header carries.
 
 ## Retries
 
-A `429 rate_limited`, a 5xx, a timeout or a connection failure is retried up to `maxRetries` times (2 by default).
-The client waits as long as `Retry-After` asks, or backs off from 0.5 s to 8 s with jitter when it is absent. A
+A `429 rate_limited`, a 5xx, a timeout or a connection failure is retried up to `maxRetries` times (2 by default). The
+client waits as long as `Retry-After` asks, or backs off from 0.5 s to 8 s with jitter when it is absent. A
 `Retry-After` longer than `maxRetryDelay` throws at once instead of waiting.
 
 `429 quota_exceeded` is never retried: the quota lasts until its window resets, `error.retryAfter` seconds from now.
 
 The API answers `503 timeout` to a request it could not finish in 10 seconds, well inside the client's `timeout`, and
-the client retries it like any 5xx. A request answered with a 5xx or a 429 is not charged against the quota, so a
-retry costs only when it succeeds.
+the client retries it like any 5xx. A request answered with a 5xx or a 429 is not charged against the quota, so a retry
+costs only when it succeeds.
 
 ## Rate limits and quota
 
@@ -280,15 +279,16 @@ times out after 10 s is retried, with the same `event.id`, so use it to skip dup
 as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`, and the `webhook-id` header carries the same value.
 
 To check a request without parsing its body, such as to forward the body unchanged or to verify a body that is not a
-stats.cc event, `verifyWebhookSignature` runs the same checks and resolves to the raw body as bytes. A client offers
-it as `statscc.webhooks.verifySignature(...)`:
+stats.cc event, `verifyWebhookSignature` runs the same checks and resolves to the raw body as bytes. A client offers it
+as `statscc.webhooks.verifySignature(...)`:
 
 ```ts
 const body: Uint8Array = await verifyWebhookSignature({ payload, headers, secret: env.STATSCC_WEBHOOK_SECRET });
 ```
 
 **Rolling a secret.** A roll keeps the old secret signing for the grace you choose, none, 1 hour or 24 hours, and until
-then each request carries one signature per valid secret, so a receiver holding either secret keeps verifying. To switch over without a gap, pass both:
+then each request carries one signature per valid secret, so a receiver holding either secret keeps verifying. To switch
+over without a gap, pass both:
 
 ```ts
 await verifyWebhook({ payload, headers, secret: [env.STATSCC_WEBHOOK_SECRET_NEW, env.STATSCC_WEBHOOK_SECRET_OLD] });
@@ -313,16 +313,15 @@ await statscc.webhooks.profiles.remove(endpoint.id, { profile_ids: [profileId] }
 ```
 
 `add` and `remove` take 1 to 100 ids a call. Passing the application's subscription cap throws a `ConflictError` with
-kind `subscription_limit_reached` and adds none. An endpoint the application does not own throws a `NotFoundError`
-with kind `unknown_webhook`.
+kind `subscription_limit_reached` and adds none. An endpoint the application does not own throws a `NotFoundError` with
+kind `unknown_webhook`.
 
-An endpoint's id is `wh_` and a ULID, such as `wh_01jcq7w8zk5m3n4p6r8t0v2x4z`, typed `WebhookId`. Anything else throws
-a `ValidationError` whose issue has kind `invalid_id`.
+An endpoint's id is `wh_` and a ULID, such as `wh_01jcq7w8zk5m3n4p6r8t0v2x4z`, typed `WebhookId`. Anything else throws a
+`ValidationError` whose issue has kind `invalid_id`.
 
 ## Types
 
-Every schema of the API is exported as a type under its OpenAPI name, along with helpers that read an operation's
-types:
+Every schema of the API is exported as a type under its OpenAPI name, along with helpers that read an operation's types:
 
 ```ts
 import type { FullProfileEntity, MatchDetailsEntity, QueryOf, ResponseOf } from "@stats-cc/sdk";
@@ -336,14 +335,14 @@ type Leaderboard = ResponseOf<"get_ranked_leaderboard">;
 Ids are strings. The ones the developer platform hands out are a prefix and a 26-character ULID, and each has a named
 alias: `RequestId` (`req_`), `WebhookId` (`wh_`) and `WebhookEventId` (`evt_`). Profile and match ids are UUIDs.
 
-A field the document lists values for, such as an encounter's `type`, is typed as that union, so a `switch` over it
-can be exhaustive. A value the API adds later still comes through as the string it sent, so keep a `default` branch
-where one could arrive.
+A field the document lists values for, such as an encounter's `type`, is typed as that union, so a `switch` over it can
+be exhaustive. A value the API adds later still comes through as the string it sent, so keep a `default` branch where
+one could arrive.
 
 ## Runtimes
 
-The SDK uses only web platform APIs: `fetch`, `URL`, `AbortController`, `TextEncoder` and Web Crypto. It needs Node 20 or
-later, and works unchanged in browsers, Cloudflare Workers, Deno and Bun. In a browser, use a publishable key
+The SDK uses only web platform APIs: `fetch`, `URL`, `AbortController`, `TextEncoder` and Web Crypto. It needs Node 20
+or later, and works unchanged in browsers, Cloudflare Workers, Deno and Bun. In a browser, use a publishable key
 (`scc_pub_`), never a secret one.
 
 ## Development
