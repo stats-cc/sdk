@@ -1,6 +1,13 @@
 //! Webhook signature verification and the typed events
 
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test may panic"
+)]
+
+mod common;
 
 use std::collections::HashMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -20,45 +27,16 @@ fn now() -> SystemTime {
     UNIX_EPOCH + Duration::from_secs(TIMESTAMP)
 }
 
-fn match_event() -> Value {
-    json!({
-        "id": ID,
-        "type": "match.ended",
-        "created_at": "2026-11-12T20:14:03Z",
-        "data": {
-            "match_id": "7d1faf77-1b21-4ad3-b6df-3368e087a9f4",
-            "season": "y10s4",
-            "mode": "ranked-bomb",
-            "map": "club-house",
-            "started_at": "2026-11-12T19:40:00Z",
-            "ended_at": "2026-11-12T20:13:41Z",
-            "scores": [4, 2],
-            "profiles": [{
-                "profile_id": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
-                "team": 0,
-                "result": "win",
-                "kills": 9,
-                "deaths": 4,
-                "rank_points_change": 24,
-            }],
-        },
-    })
+fn match_event() -> Vec<u8> {
+    common::webhook_body("match-ended")
 }
 
-fn profile_event() -> Value {
-    json!({
-        "id": ID,
-        "type": "profile.updated",
-        "created_at": "2026-11-12T20:14:03Z",
-        "data": {
-            "profile_id": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
-            "username": "Nordwind",
-            "platform": "pc",
-            "level": 312,
-            "ranks": [{ "playlist": "ranked", "rank": "champion", "rank_points": 5120 }],
-            "updated_at": "2026-11-12T20:14:00Z",
-        },
-    })
+fn profile_event() -> Vec<u8> {
+    common::webhook_body("profile-updated")
+}
+
+fn as_json(body: &[u8]) -> Value {
+    serde_json::from_slice(body).unwrap()
 }
 
 fn new_secret(seed: u8) -> String {
@@ -122,7 +100,7 @@ fn passes_the_standard_webhooks_reference_vector() {
 #[test]
 fn returns_a_typed_match_ended_event() {
     let secret = new_secret(1);
-    let body = serde_json::to_vec(&match_event()).unwrap();
+    let body = match_event();
     let event = Webhook::new(&secret)
         .unwrap()
         .verify_at(&body, &headers(&[&secret], &body), now())
@@ -135,14 +113,15 @@ fn returns_a_typed_match_ended_event() {
     };
 
     assert_eq!(data.scores, [4, 2]);
-    assert_eq!(data.profiles[0].rank_points_change, Some(24));
-    assert_eq!(serde_json::to_value(&event).unwrap(), match_event());
+    assert_eq!(data.profiles[0].rank_points_change, Some(46));
+    assert_eq!(data.profiles[1].rank_points_change, None);
+    assert_eq!(serde_json::to_value(&event).unwrap(), as_json(&body));
 }
 
 #[test]
 fn returns_a_typed_profile_updated_event() {
     let secret = new_secret(2);
-    let body = serde_json::to_vec(&profile_event()).unwrap();
+    let body = profile_event();
     let event = Webhook::new(&secret)
         .unwrap()
         .verify_at(&body, &headers(&[&secret], &body), now())
@@ -152,15 +131,15 @@ fn returns_a_typed_profile_updated_event() {
         panic!("{event:?}")
     };
 
-    assert_eq!(data.username, "Nordwind");
-    assert_eq!(data.ranks[0].rank_points, 5120);
-    assert_eq!(serde_json::to_value(&event).unwrap(), profile_event());
+    assert_eq!(data.username, "player-c");
+    assert_eq!(data.ranks[0].rank_points, 4820);
+    assert_eq!(serde_json::to_value(&event).unwrap(), as_json(&body));
 }
 
 #[test]
 fn leaves_level_unset_when_the_game_reported_none() {
     let secret = new_secret(4);
-    let mut event = profile_event();
+    let mut event = as_json(&profile_event());
     event["data"].as_object_mut().unwrap().remove("level");
     let body = serde_json::to_vec(&event).unwrap();
     let event = Webhook::new(&secret)
@@ -193,7 +172,7 @@ fn keeps_unknown_event_types_as_json() {
 #[test]
 fn accepts_any_of_several_signatures_as_sent_during_a_secret_roll() {
     let (previous, current) = (new_secret(4), new_secret(5));
-    let body = serde_json::to_vec(&match_event()).unwrap();
+    let body = match_event();
     let both = headers(&[&previous, &current], &body);
     Webhook::new(&previous)
         .unwrap()
@@ -209,7 +188,7 @@ fn accepts_any_of_several_signatures_as_sent_during_a_secret_roll() {
 #[test]
 fn accepts_several_secrets_on_the_receiving_side() {
     let current = new_secret(6);
-    let body = serde_json::to_vec(&match_event()).unwrap();
+    let body = match_event();
     let webhook = Webhook::with_secrets([new_secret(7), current.clone()]).unwrap();
     webhook
         .verify_at(&body, &headers(&[&current], &body), now())
@@ -219,7 +198,7 @@ fn accepts_several_secrets_on_the_receiving_side() {
 #[test]
 fn ignores_signature_versions_it_does_not_know() {
     let secret = new_secret(8);
-    let body = serde_json::to_vec(&match_event()).unwrap();
+    let body = match_event();
     let mut headers = headers(&[&secret], &body);
     let signature = format!(
         "v2,AAAA v1,!!notbase64 {}",
@@ -251,7 +230,7 @@ fn ignores_signature_versions_it_does_not_know() {
 #[test]
 fn accepts_a_secret_without_the_prefix() {
     let secret = new_secret(9);
-    let body = serde_json::to_vec(&match_event()).unwrap();
+    let body = match_event();
     let bare = secret.trim_start_matches("whsec_");
     Webhook::new(bare)
         .unwrap()
@@ -262,7 +241,7 @@ fn accepts_a_secret_without_the_prefix() {
 #[test]
 fn refuses_a_request_missing_a_header() {
     let secret = new_secret(10);
-    let body = serde_json::to_vec(&match_event()).unwrap();
+    let body = match_event();
     let webhook = Webhook::new(&secret).unwrap();
 
     for name in ["webhook-id", "webhook-timestamp", "webhook-signature"] {
@@ -276,7 +255,7 @@ fn refuses_a_request_missing_a_header() {
 #[test]
 fn refuses_a_timestamp_outside_the_tolerance() {
     let secret = new_secret(11);
-    let body = serde_json::to_vec(&match_event()).unwrap();
+    let body = match_event();
     let headers = headers(&[&secret], &body);
     let webhook = Webhook::new(&secret).unwrap();
 
@@ -304,7 +283,7 @@ fn refuses_a_timestamp_outside_the_tolerance() {
 #[test]
 fn refuses_a_signature_over_a_changed_timestamp() {
     let secret = new_secret(12);
-    let body = serde_json::to_vec(&match_event()).unwrap();
+    let body = match_event();
     let mut headers = headers(&[&secret], &body);
     headers.insert(
         "webhook-timestamp",
@@ -323,7 +302,7 @@ fn refuses_a_signature_over_a_changed_timestamp() {
 #[test]
 fn refuses_the_wrong_secret_and_a_changed_body() {
     let secret = new_secret(13);
-    let body = serde_json::to_vec(&match_event()).unwrap();
+    let body = match_event();
     let headers = headers(&[&secret], &body);
     let wrong = verification_error(Webhook::new(&new_secret(14)).unwrap().verify_at(
         &body,
@@ -362,6 +341,7 @@ fn reports_a_verified_body_that_is_not_an_event() {
 #[test]
 fn rejects_a_malformed_secret() {
     assert!(matches!(Webhook::new("whsec_!!!"), Err(Error::Config(_))));
+    assert!(matches!(Webhook::new("whsec_"), Err(Error::Config(_))));
     assert!(matches!(
         Webhook::with_secrets(Vec::<String>::new()),
         Err(Error::Config(_))
@@ -371,7 +351,7 @@ fn rejects_a_malformed_secret() {
 #[test]
 fn reads_headers_case_insensitively_from_any_shape() {
     let secret = new_secret(16);
-    let body = serde_json::to_vec(&match_event()).unwrap();
+    let body = match_event();
     let signature = sign(&secret, ID, TIMESTAMP, &body);
     let timestamp = TIMESTAMP.to_string();
     let webhook = Webhook::new(&secret).unwrap();
@@ -395,7 +375,7 @@ fn reads_headers_case_insensitively_from_any_shape() {
 #[test]
 fn verifies_from_the_client_against_the_current_time() {
     let secret = new_secret(17);
-    let body = serde_json::to_vec(&match_event()).unwrap();
+    let body = match_event();
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()

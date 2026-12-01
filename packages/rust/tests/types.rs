@@ -1,6 +1,11 @@
 //! The generated types decode a value the API adds after this version instead of failing the response
 
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test may panic"
+)]
 
 use serde_json::json;
 use statscc::types::{

@@ -1,6 +1,11 @@
 //! Every resource method against a mock server: the request it sends and the documented response it decodes
 
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test may panic"
+)]
 
 mod common;
 
@@ -600,7 +605,7 @@ async fn reports_an_undecodable_success_body() {
         &server,
         ResponseTemplate::new(200)
             .set_body_string("plain")
-            .insert_header("x-request-id", common::REQUEST_ID),
+            .insert_header("x-request-id", "req_01jcq7w8zk5m3n4p6r8t0v2x4z"),
     )
     .await;
 
@@ -610,7 +615,10 @@ async fn reports_an_undecodable_success_body() {
         "{error:?}"
     );
 
-    assert_eq!(error.request_id(), Some(&common::request_id()));
+    assert_eq!(
+        error.request_id().map(|id| id.as_str()),
+        Some("req_01jcq7w8zk5m3n4p6r8t0v2x4z")
+    );
 }
 
 #[test]
@@ -630,10 +638,68 @@ fn rejects_an_invalid_base_url() {
 
 #[test]
 fn redacts_the_api_key_from_debug_output() {
-    let client = StatsCC::new("scc_secret_value").unwrap();
-    let debug = format!("{client:?}");
-    assert!(!debug.contains("scc_secret_value"), "{debug}");
-    assert!(debug.contains("<redacted>"), "{debug}");
+    let builder = StatsCC::builder().api_key("scc_secret_value");
+    let builder_debug = format!("{builder:?}");
+    assert!(
+        !builder_debug.contains("scc_secret_value"),
+        "{builder_debug}"
+    );
+
+    let client = builder.build().unwrap();
+    let client_debug = format!("{client:?}");
+    assert!(!client_debug.contains("scc_secret_value"), "{client_debug}");
+    assert!(client_debug.contains("<redacted>"), "{client_debug}");
+
+    let request = client
+        .config()
+        .get()
+        .header("authorization", "Bearer secret");
+
+    let request_debug = format!("{request:?}");
+    assert!(request_debug.contains("authorization"), "{request_debug}");
+    assert!(!request_debug.contains("secret"), "{request_debug}");
+}
+
+#[tokio::test]
+async fn lets_a_header_replace_a_default_and_a_later_locale_replace_an_earlier_one() {
+    let (server, _) = common::server().await;
+    common::respond_with(
+        &server,
+        common::json_response(200, common::example_response("get_config").unwrap()),
+    )
+    .await;
+
+    let client = StatsCC::builder()
+        .api_key("scc_test")
+        .base_url(server.uri())
+        .header("user-agent", "my-bot/1.0")
+        .build()
+        .unwrap();
+
+    client
+        .config()
+        .get()
+        .params(ConfigParams::locale("fr"))
+        .params(ConfigParams::locale("de"))
+        .await
+        .unwrap();
+
+    let request = &server.received_requests().await.unwrap()[0];
+    let locales: Vec<_> = request.headers.get_all("x-locale").iter().collect();
+    assert_eq!(locales, ["de"]);
+    assert_eq!(request.headers.get("user-agent").unwrap(), "my-bot/1.0");
+}
+
+#[test]
+fn every_shared_type_is_send_and_sync() {
+    fn send_sync<T: Send + Sync>() {}
+
+    send_sync::<StatsCC>();
+    send_sync::<statscc::Error>();
+    send_sync::<statscc::Request<FullProfileEntity, GetProfileQuery>>();
+    send_sync::<statscc::PageRequest<LeaderboardEntity>>();
+    send_sync::<statscc::webhooks::Webhook>();
+    send_sync::<statscc::webhooks::WebhookEvent>();
 }
 
 #[test]

@@ -1,6 +1,11 @@
 //! Pagination of each list shape against a mock server
 
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test may panic"
+)]
 
 mod common;
 
@@ -152,7 +157,7 @@ async fn stops_at_the_first_error() {
         .await;
 
     Mock::given(query_param("page", "2"))
-        .respond_with(common::api_error(404, "unknown_leaderboard"))
+        .respond_with(common::example_error("get_ranked_leaderboard", 404))
         .mount(&server)
         .await;
 
@@ -160,7 +165,7 @@ async fn stops_at_the_first_error() {
     assert_eq!(items.try_next().await.unwrap().unwrap().position, 1);
     assert_eq!(items.try_next().await.unwrap().unwrap().position, 2);
     let error = items.try_next().await.unwrap_err();
-    assert_eq!(error.kind(), Some("unknown_leaderboard"));
+    assert!(matches!(error, statscc::Error::NotFound(_)), "{error:?}");
     assert!(futures::StreamExt::next(&mut items).await.is_none());
 }
 
@@ -286,11 +291,22 @@ async fn match_history_pages_by_the_default_limit_of_twenty() {
 #[tokio::test]
 async fn follows_the_webhook_subscription_cursor() {
     let (server, client) = common::server().await;
+    let example = common::example_response("list_webhook_profiles").unwrap();
     let page = |ids: &[&str], next: Option<&str>| {
-        json!({
-            "profiles": ids.iter().map(|id| json!({ "profile_id": id, "created_at": "2026-11-12T20:14:03Z" })).collect::<Vec<_>>(),
-            "next_cursor": next,
-        })
+        let mut page = example.clone();
+        let subscription = page["profiles"][0].clone();
+
+        page["profiles"] = ids
+            .iter()
+            .map(|id| {
+                let mut subscription = subscription.clone();
+                subscription["profile_id"] = json!(id);
+                subscription
+            })
+            .collect();
+
+        page["next_cursor"] = json!(next);
+        page
     };
 
     Mock::given(query_param_is_missing("cursor"))
@@ -304,7 +320,7 @@ async fn follows_the_webhook_subscription_cursor() {
         .await;
 
     Mock::given(any())
-        .respond_with(common::api_error(400, "unexpected"))
+        .respond_with(common::example_error("list_webhook_profiles", 400))
         .mount(&server)
         .await;
 

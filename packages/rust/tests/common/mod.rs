@@ -1,26 +1,26 @@
-//! Shared helpers of the integration tests
+//! Shared helpers of the integration tests: responses from the pinned OpenAPI document's examples, responses captured
+//! from the API under `tests/fixtures`, and a client pointed at a local server
 
-#![allow(dead_code, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![allow(
+    dead_code,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "each test binary uses some of these helpers, and a test may panic"
+)]
 
+use std::path::Path;
 use std::sync::OnceLock;
 
 use serde_json::{Map, Value, json};
 use statscc::StatsCC;
-use statscc::types::RequestId;
 use wiremock::matchers::any;
 use wiremock::{Mock, MockServer, ResponseTemplate};
-
-/// The `request_id` every [`api_error`] body carries
-pub const REQUEST_ID: &str = "req_01jcq7w8zk5m3n4p6r8t0v2x4z";
-
-/// [`REQUEST_ID`] as the type a response carries it in
-pub fn request_id() -> RequestId {
-    RequestId(REQUEST_ID.to_owned())
-}
 
 /// The pinned OpenAPI document
 pub fn document() -> &'static Value {
     static DOCUMENT: OnceLock<Value> = OnceLock::new();
+
     DOCUMENT.get_or_init(|| {
         let text = include_str!("../../../../openapi/siege.json");
         serde_json::from_str(text).unwrap()
@@ -45,17 +45,84 @@ pub fn operations() -> Vec<(String, String, String)> {
 /// A JSON value shaped like the operation's 200 response, built from the document's examples, or `None` when the
 /// operation answers no body
 pub fn example_response(operation_id: &str) -> Option<Value> {
-    for item in document()["paths"].as_object().unwrap().values() {
-        for operation in item.as_object().unwrap().values() {
-            if operation.get("operationId").and_then(Value::as_str) == Some(operation_id) {
-                let schema =
-                    operation.pointer("/responses/200/content/application~1json/schema")?;
-                return Some(example(schema, 0));
-            }
-        }
+    let schema =
+        operation(operation_id).pointer("/responses/200/content/application~1json/schema")?;
+    Some(example(schema, 0))
+}
+
+/// The operation's documented error response for `status`, as the document's example has it
+pub fn example_error(operation_id: &str, status: u16) -> ResponseTemplate {
+    let pointer = format!("/responses/{status}/content/application~1json/example");
+    let body = operation(operation_id)
+        .pointer(&pointer)
+        .unwrap_or_else(|| panic!("{operation_id} documents no example for {status}"));
+
+    ResponseTemplate::new(status).set_body_json(body)
+}
+
+/// A response captured from the API, from `tests/fixtures/responses/<name>.json`
+pub fn fixture(name: &str) -> ResponseTemplate {
+    let captured = read_fixture(&format!("responses/{name}.json"));
+    let status = u16::try_from(captured["status"].as_u64().unwrap()).unwrap();
+    let mut response = ResponseTemplate::new(status).set_body_json(&captured["body"]);
+
+    for (name, value) in captured["headers"].as_object().unwrap() {
+        response = response.insert_header(name.as_str(), value.as_str().unwrap());
     }
 
-    panic!("no operation {operation_id}");
+    response
+}
+
+/// A webhook request body, from `tests/fixtures/webhooks/<name>.json`, as the bytes stats.cc sends
+pub fn webhook_body(name: &str) -> Vec<u8> {
+    serde_json::to_vec(&read_fixture(&format!("webhooks/{name}.json"))).unwrap()
+}
+
+/// A local server and a client pointed at it with the key `scc_test`
+pub async fn server() -> (MockServer, StatsCC) {
+    let server = MockServer::start().await;
+    let client = StatsCC::builder()
+        .api_key("scc_test")
+        .base_url(server.uri())
+        .build()
+        .unwrap();
+
+    (server, client)
+}
+
+/// Answers every request with `response`
+pub async fn respond_with(server: &MockServer, response: ResponseTemplate) {
+    Mock::given(any())
+        .respond_with(response)
+        .mount(server)
+        .await;
+}
+
+/// A JSON response
+pub fn json_response(status: u16, body: Value) -> ResponseTemplate {
+    ResponseTemplate::new(status).set_body_json(body)
+}
+
+fn operation(operation_id: &str) -> &'static Value {
+    document()["paths"]
+        .as_object()
+        .unwrap()
+        .values()
+        .flat_map(|item| item.as_object().unwrap().values())
+        .find(|operation| {
+            operation.get("operationId").and_then(Value::as_str) == Some(operation_id)
+        })
+        .unwrap_or_else(|| panic!("no operation {operation_id}"))
+}
+
+fn read_fixture(relative: &str) -> Value {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(relative);
+
+    let text = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    serde_json::from_str(&text).unwrap()
 }
 
 /// An instance of `schema`, from its `example` where it has one and synthesized otherwise
@@ -141,37 +208,4 @@ pub fn example(schema: &Value, depth: usize) -> Value {
         "boolean" => json!(true),
         _ => Value::Null,
     }
-}
-
-/// A mock server and a client pointed at it with the key `scc_test` and no retry delays worth waiting for
-pub async fn server() -> (MockServer, StatsCC) {
-    let server = MockServer::start().await;
-    let client = StatsCC::builder()
-        .api_key("scc_test")
-        .base_url(server.uri())
-        .build()
-        .unwrap();
-
-    (server, client)
-}
-
-/// Answers every request with `body`
-pub async fn respond_with(server: &MockServer, response: ResponseTemplate) {
-    Mock::given(any())
-        .respond_with(response)
-        .mount(server)
-        .await;
-}
-
-/// A JSON response
-pub fn json_response(status: u16, body: Value) -> ResponseTemplate {
-    ResponseTemplate::new(status).set_body_json(body)
-}
-
-/// An error response in the API's shape
-pub fn api_error(status: u16, kind: &str) -> ResponseTemplate {
-    json_response(
-        status,
-        json!({ "kind": kind, "message": format!("{kind} message"), "request_id": REQUEST_ID }),
-    )
 }

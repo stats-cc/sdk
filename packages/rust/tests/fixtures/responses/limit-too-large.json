@@ -1,0 +1,28 @@
+{
+	"status": 400,
+	"headers": {
+		"content-type": "application/json",
+		"x-quota-limit": "250",
+		"x-quota-remaining": "134",
+		"x-quota-reset": "1796169600",
+		"ratelimit-limit": "2",
+		"ratelimit-remaining": "1",
+		"ratelimit-reset": "1",
+		"x-request-id": "req_01m8sv3x8sntpkffwq0g37204e"
+	},
+	"body": {
+		"kind": "validation_failure",
+		"message": "Validation failure",
+		"issues": [
+			{
+				"path": [
+					"query",
+					"limit"
+				],
+				"kind": "too_large",
+				"message": "Value is too large to be processed for this field"
+			}
+		],
+		"request_id": "req_01m8sv3x8sntpkffwq0g37204e"
+	}
+}

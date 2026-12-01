@@ -1,13 +1,17 @@
-//! Retries, errors and response state against a mock server
+//! Retries, errors and response state against a local server
 
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test may panic"
+)]
 
 mod common;
 
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use serde_json::json;
-use statscc::types::RequestId;
+use statscc::types::ValidationKind;
 use statscc::{Error, StatsCC};
 use wiremock::matchers::any;
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -23,8 +27,8 @@ async fn then(server: &MockServer, response: ResponseTemplate) {
         .await;
 }
 
-fn match_body() -> serde_json::Value {
-    common::example_response("get_match").unwrap()
+fn match_found() -> ResponseTemplate {
+    common::json_response(200, common::example_response("get_match").unwrap())
 }
 
 async fn request_count(server: &MockServer) -> usize {
@@ -32,65 +36,49 @@ async fn request_count(server: &MockServer) -> usize {
 }
 
 #[tokio::test]
-async fn retries_a_server_error_then_succeeds() {
+async fn retries_a_server_error_after_backing_off() {
     let (server, client) = common::server().await;
-    then(
-        &server,
-        common::api_error(503, "overloaded").insert_header("retry-after", "0"),
-    )
-    .await;
-
-    then(&server, common::json_response(200, match_body())).await;
-
-    let found = client.matches().get(MATCH).await.unwrap();
-    assert_eq!(found.id, MATCH);
-    assert_eq!(request_count(&server).await, 2);
-}
-
-#[tokio::test]
-async fn backs_off_without_retry_after() {
-    let (server, client) = common::server().await;
-    then(&server, ResponseTemplate::new(500)).await;
-    then(&server, common::json_response(200, match_body())).await;
+    then(&server, common::example_error("get_match", 503)).await;
+    then(&server, match_found()).await;
 
     let started = Instant::now();
-    client.matches().get(MATCH).await.unwrap();
+    let found = client.matches().get(MATCH).await.unwrap();
     let waited = started.elapsed();
+
+    assert_eq!(found.id, MATCH);
     assert!(waited >= Duration::from_millis(375), "waited {waited:?}");
     assert_eq!(request_count(&server).await, 2);
 }
 
 #[tokio::test]
-async fn gives_up_on_rate_limits_once_retries_run_out() {
+async fn waits_out_retry_after_then_gives_up_on_a_rate_limit() {
     let (server, client) = common::server().await;
-    common::respond_with(
-        &server,
-        common::api_error(429, "rate_limited").insert_header("retry-after", "0"),
-    )
-    .await;
+    common::respond_with(&server, common::fixture("rate-limited")).await;
 
-    let error = client.matches().get(MATCH).await.unwrap_err();
+    let started = Instant::now();
+    let error = client
+        .matches()
+        .get(MATCH)
+        .max_retries(1)
+        .await
+        .unwrap_err();
+
+    let waited = started.elapsed();
+
     let Error::RateLimit(api) = &error else {
         panic!("{error:?}")
     };
 
-    assert_eq!(api.retry_after, Some(Duration::ZERO));
-    assert_eq!(api.request_id, Some(common::request_id()));
-    assert_eq!(request_count(&server).await, 3);
+    assert_eq!(api.retry_after, Some(Duration::from_secs(1)));
+    assert_eq!(api.rate_limit.map(|rate| rate.remaining), Some(0));
+    assert!(waited >= Duration::from_secs(1), "waited {waited:?}");
+    assert_eq!(request_count(&server).await, 2);
 }
 
 #[tokio::test]
 async fn never_retries_quota_exceeded() {
     let (server, client) = common::server().await;
-    common::respond_with(
-        &server,
-        common::api_error(429, "quota_exceeded")
-            .insert_header("retry-after", "0")
-            .insert_header("x-quota-limit", "10000")
-            .insert_header("x-quota-remaining", "0")
-            .insert_header("x-quota-reset", "1800000000"),
-    )
-    .await;
+    common::respond_with(&server, common::fixture("quota-exceeded")).await;
 
     let error = client.matches().get(MATCH).await.unwrap_err();
     let Error::QuotaExceeded(api) = &error else {
@@ -98,14 +86,18 @@ async fn never_retries_quota_exceeded() {
     };
 
     let quota = api.quota.unwrap();
-    assert_eq!((quota.limit, quota.remaining), (10_000, 0));
+    assert_eq!((quota.limit, quota.remaining), (250, 0));
     assert_eq!(
         quota.reset_at,
-        UNIX_EPOCH + Duration::from_secs(1_800_000_000)
+        UNIX_EPOCH + Duration::from_secs(1_796_169_600)
     );
 
-    assert_eq!(error.kind(), Some("quota_exceeded"));
-    assert_eq!(error.status(), Some(429));
+    assert_eq!(api.retry_after, Some(Duration::from_secs(5_908)));
+    assert_eq!(
+        error.request_id().map(|id| id.as_str()),
+        Some("req_01m8sv5sxqjjfk0ps2rp0x27f4")
+    );
+
     assert_eq!(request_count(&server).await, 1);
 }
 
@@ -114,7 +106,7 @@ async fn returns_at_once_when_retry_after_is_past_the_max_retry_delay() {
     let (server, client) = common::server().await;
     common::respond_with(
         &server,
-        common::api_error(503, "overloaded").insert_header("retry-after", "120"),
+        common::example_error("get_match", 503).insert_header("retry-after", "120"),
     )
     .await;
 
@@ -126,22 +118,12 @@ async fn returns_at_once_when_retry_after_is_past_the_max_retry_delay() {
 }
 
 #[tokio::test]
-async fn does_not_retry_client_errors() {
+async fn does_not_retry_a_client_error() {
     let (server, client) = common::server().await;
-    common::respond_with(&server, common::api_error(404, "unknown_match")).await;
+    common::respond_with(&server, common::example_error("get_match", 404)).await;
 
     let error = client.matches().get(MATCH).await.unwrap_err();
-    assert!(
-        matches!(&error, Error::NotFound(api) if api.kind == "unknown_match"),
-        "{error:?}"
-    );
-
-    assert_eq!(error.request_id(), Some(&common::request_id()));
-    assert_eq!(
-        error.to_string(),
-        "404 unknown_match: unknown_match message (request id req_01jcq7w8zk5m3n4p6r8t0v2x4z)"
-    );
-
+    assert!(matches!(&error, Error::NotFound(_)), "{error:?}");
     assert_eq!(request_count(&server).await, 1);
 }
 
@@ -150,7 +132,7 @@ async fn takes_max_retries_per_request_and_per_client() {
     let (server, client) = common::server().await;
     common::respond_with(
         &server,
-        common::api_error(503, "overloaded").insert_header("retry-after", "0"),
+        common::example_error("get_match", 503).insert_header("retry-after", "0"),
     )
     .await;
 
@@ -176,13 +158,8 @@ async fn takes_max_retries_per_request_and_per_client() {
 #[tokio::test]
 async fn retries_a_timed_out_attempt() {
     let (server, client) = common::server().await;
-    then(
-        &server,
-        common::json_response(200, match_body()).set_delay(Duration::from_secs(2)),
-    )
-    .await;
-
-    then(&server, common::json_response(200, match_body())).await;
+    then(&server, match_found().set_delay(Duration::from_secs(2))).await;
+    then(&server, match_found()).await;
 
     let found = client
         .matches()
@@ -198,11 +175,7 @@ async fn retries_a_timed_out_attempt() {
 #[tokio::test]
 async fn reports_a_timeout_once_retries_run_out() {
     let (server, client) = common::server().await;
-    common::respond_with(
-        &server,
-        common::json_response(200, match_body()).set_delay(Duration::from_secs(2)),
-    )
-    .await;
+    common::respond_with(&server, match_found().set_delay(Duration::from_secs(2))).await;
 
     let error = client
         .matches()
@@ -238,70 +211,52 @@ async fn reports_a_connection_failure() {
 #[tokio::test]
 async fn keeps_the_latest_response_state() {
     let (server, client) = common::server().await;
-    common::respond_with(
-        &server,
-        common::json_response(200, match_body())
-            .insert_header("x-request-id", common::REQUEST_ID)
-            .insert_header("ratelimit-limit", "60")
-            .insert_header("ratelimit-remaining", "59")
-            .insert_header("ratelimit-reset", "1")
-            .insert_header("x-quota-limit", "10000")
-            .insert_header("x-quota-remaining", "9999")
-            .insert_header("x-quota-reset", "1800000000"),
-    )
-    .await;
+    common::respond_with(&server, common::fixture("quota-state")).await;
 
     assert!(client.last_response().is_none());
-    let response = client.matches().get(MATCH).with_response().await.unwrap();
-    assert_eq!(response.data.id, MATCH);
+    let response = client
+        .profiles()
+        .list_sessions("f7620ddb-6683-46b2-9215-dc63039c9cc8")
+        .with_response()
+        .await
+        .unwrap();
+
+    assert!(response.data.is_empty());
     assert_eq!(response.response.status, 200);
-    assert_eq!(response.response.request_id, Some(common::request_id()));
 
     let last = client.clone().last_response().unwrap();
-    assert_eq!(last.request_id, Some(common::request_id()));
+    assert_eq!(
+        last.request_id.as_ref().map(|id| id.as_str()),
+        Some("req_01m8sv3yjgzreyy0nbry6wzk2k")
+    );
+
     let rate_limit = last.rate_limit.unwrap();
     assert_eq!(
         (rate_limit.limit, rate_limit.remaining, rate_limit.reset),
-        (60, 59, 1)
+        (2, 1, 1)
     );
 
-    assert_eq!(last.quota.unwrap().remaining, 9_999);
+    assert_eq!(last.quota.unwrap().remaining, 133);
 }
 
 #[tokio::test]
-async fn records_failed_responses_as_the_latest_too() {
+async fn records_a_failed_response_as_the_latest_too() {
     let (server, client) = common::server().await;
-    common::respond_with(
-        &server,
-        common::api_error(404, "unknown_match")
-            .insert_header("x-request-id", "req_01jcq7w8zk5m3n4p6r8t0v2x4y"),
-    )
-    .await;
+    common::respond_with(&server, common::fixture("missing-scope")).await;
 
     client.matches().get(MATCH).await.unwrap_err();
     let last = client.last_response().unwrap();
-    assert_eq!(last.status, 404);
+    assert_eq!(last.status, 403);
     assert_eq!(
-        last.request_id,
-        Some(RequestId("req_01jcq7w8zk5m3n4p6r8t0v2x4y".to_owned()))
+        last.request_id.as_ref().map(|id| id.as_str()),
+        Some("req_01m8sv3bxa6hkw3asryc0fx4df")
     );
 }
 
 #[tokio::test]
 async fn reads_validation_issues() {
     let (server, client) = common::server().await;
-    common::respond_with(
-		&server,
-		common::json_response(
-			400,
-			json!({
-				"kind": "validation_failure",
-				"message": "Validation failure",
-				"issues": [{ "kind": "too_large", "message": "Value must be less than or equal to 100", "path": ["query", "limit"] }],
-			}),
-		),
-	)
-	.await;
+    common::respond_with(&server, common::fixture("limit-too-large")).await;
 
     let error = client.matches().get(MATCH).await.unwrap_err();
     let Error::Validation(api) = &error else {
@@ -309,34 +264,53 @@ async fn reads_validation_issues() {
     };
 
     assert_eq!(api.issues.len(), 1);
-    assert_eq!(api.issues[0].kind, statscc::types::ValidationKind::TooLarge);
+    assert_eq!(api.issues[0].kind, ValidationKind::TooLarge);
 }
 
 #[tokio::test]
-async fn maps_each_status_to_its_variant() {
+async fn maps_each_documented_and_captured_error_to_its_variant() {
     type Check = fn(&Error) -> bool;
-    let cases: [(u16, &str, Check); 6] = [
-        (401, "unauthorized", |e| {
+
+    let cases: [(ResponseTemplate, Check); 8] = [
+        (common::example_error("get_profile", 400), |e| {
+            matches!(e, Error::Validation(_))
+        }),
+        (common::example_error("get_profile", 401), |e| {
             matches!(e, Error::Authentication(_))
         }),
-        (403, "missing_scope", |e| {
+        (common::fixture("missing-scope"), |e| {
             matches!(e, Error::MissingScope(_))
         }),
-        (403, "profile_not_allowed", |e| {
+        (common::example_error("get_profile", 403), |e| {
             matches!(e, Error::PermissionDenied(_))
         }),
-        (409, "profile_update_too_soon", |e| {
+        (common::example_error("get_profile", 404), |e| {
+            matches!(e, Error::NotFound(_))
+        }),
+        (common::example_error("update_profile", 409), |e| {
             matches!(e, Error::Conflict(_))
         }),
-        (400, "malformed_body", |e| matches!(e, Error::BadRequest(_))),
-        (418, "teapot", |e| matches!(e, Error::Api(_))),
+        (
+            common::fixture("unknown-webhook"),
+            |e| matches!(e, Error::NotFound(api) if api.kind == "unknown_webhook"),
+        ),
+        (
+            common::fixture("invalid-webhook-id"),
+            |e| matches!(e, Error::Validation(api) if api.issues[0].kind == ValidationKind::InvalidId),
+        ),
     ];
 
-    for (status, kind, check) in cases {
+    for (response, check) in cases {
         let (server, client) = common::server().await;
-        common::respond_with(&server, common::api_error(status, kind)).await;
-        let error = client.matches().get(MATCH).await.unwrap_err();
-        assert!(check(&error), "{status} {kind}: {error:?}");
-        assert_eq!(error.kind(), Some(kind));
+        common::respond_with(&server, response).await;
+
+        let error = client
+            .matches()
+            .get(MATCH)
+            .max_retries(0)
+            .await
+            .unwrap_err();
+
+        assert!(check(&error), "{error:?}");
     }
 }

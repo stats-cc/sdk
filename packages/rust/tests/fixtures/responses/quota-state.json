@@ -1,0 +1,14 @@
+{
+	"status": 200,
+	"headers": {
+		"content-type": "application/json",
+		"x-quota-limit": "250",
+		"x-quota-remaining": "133",
+		"x-quota-reset": "1796169600",
+		"ratelimit-limit": "2",
+		"ratelimit-remaining": "1",
+		"ratelimit-reset": "1",
+		"x-request-id": "req_01m8sv3yjgzreyy0nbry6wzk2k"
+	},
+	"body": []
+}
