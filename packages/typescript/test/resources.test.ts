@@ -1,18 +1,19 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { StatsCC } from "../src/index.js";
-import { clientReturning, json, mockFetch } from "./helpers.js";
+import { StatsCC } from "../src/index.js";
+import { documentBody, documentResponse, ROUTES } from "./document.js";
+import { recordingFetch } from "./helpers.js";
 
 const PROFILE = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92";
 const MATCH = "7d1faf77-1b21-4ad3-b6df-3368e087a9f4";
 const WEBHOOK = "wh_01jcq7w8zk5m3n4p6r8t0v2x4z";
 
+/** One operation, called the way a developer would, and the request it must send */
 interface Case {
 	operation: string;
 	call: (client: StatsCC) => PromiseLike<unknown>;
 	method: string;
 	path: string;
-	/** Expected query parameters, an array for a parameter sent once per item. */
+	/** Expected query parameters, an array for a parameter sent once per item */
 	query?: Record<string, string | string[]>;
 	headers?: Record<string, string>;
 	body?: unknown;
@@ -203,24 +204,27 @@ const CASES: Case[] = [
 ];
 
 describe("resources", () => {
-	it("cover every operation in openapi/siege.json", () => {
-		const document = JSON.parse(readFileSync(new URL("../../../openapi/siege.json", import.meta.url), "utf8")) as {
-			paths: Record<string, Record<string, { operationId: string }>>;
-		};
-		const operations = Object.values(document.paths).flatMap((item) =>
-			Object.values(item).map((operation) => operation.operationId),
-		);
-		expect(CASES.map((c) => c.operation).toSorted()).toEqual(operations.toSorted());
+	it("cover every operation in the document, each on the document's route", () => {
+		expect(CASES.map((c) => c.operation).toSorted()).toEqual(ROUTES.map((route) => route.operationId).toSorted());
+
+		for (const testCase of CASES) {
+			const route = ROUTES.find((candidate) => candidate.operationId === testCase.operation);
+			const template = new RegExp(`^${route?.path.replace(/{[^}]+}/g, "[^/]+")}$`);
+			expect(testCase.method, testCase.operation).toBe(route?.method.toUpperCase());
+			expect(testCase.path, testCase.operation).toMatch(template);
+		}
 	});
 
 	describe.each(CASES)("$operation", (testCase) => {
-		it(`sends ${testCase.method} ${testCase.path}`, async () => {
-			const body = { ok: testCase.operation };
-			const { client, requests } = clientReturning(body);
+		it(`sends ${testCase.method} ${testCase.path} and returns the documented body`, async () => {
+			const noContent = testCase.operation === "update_profile";
+			const { fetch, requests } = recordingFetch(() =>
+				noContent ? new Response(null, { status: 204 }) : documentResponse(testCase.operation),
+			);
 
-			const result = await testCase.call(client);
+			const result = await testCase.call(new StatsCC("scc_test", { fetch }));
 
-			expect(result).toEqual(body);
+			expect(result).toEqual(noContent ? undefined : documentBody(testCase.operation));
 			expect(requests).toHaveLength(1);
 			const [request] = requests;
 			expect(request?.method).toBe(testCase.method);
@@ -228,41 +232,31 @@ describe("resources", () => {
 			const expected = Object.entries(testCase.query ?? {}).flatMap(([key, value]) =>
 				(Array.isArray(value) ? value : [value]).map((item) => [key, item]),
 			);
+
 			expect([...(request?.url.searchParams ?? [])].toSorted()).toEqual(expected.toSorted());
 			expect(request?.headers.get("x-api-key")).toBe("scc_test");
 			expect(request?.body).toEqual(testCase.body);
 			expect(request?.headers.get("content-type")).toBe(testCase.body === undefined ? null : "application/json");
+
 			for (const [name, value] of Object.entries(testCase.headers ?? {})) {
 				expect(request?.headers.get(name)).toBe(value);
 			}
 		});
 	});
 
-	it("resolves a 204 to undefined", async () => {
-		const { fetch } = mockFetch(() => new Response(null, { status: 204 }));
-		const { StatsCC } = await import("../src/index.js");
-		const client = new StatsCC("scc_test", { fetch });
-		await expect(client.profiles.requestUpdate(PROFILE)).resolves.toBeUndefined();
-	});
-
 	it("leaves out the locale header when none is given", async () => {
-		const { client, requests } = clientReturning({});
-		await client.config.get();
+		const { fetch, requests } = recordingFetch(() => documentResponse("get_config"));
+		await new StatsCC("scc_test", { fetch }).config.get();
 		expect(requests[0]?.headers.has("x-locale")).toBe(false);
 	});
 
-	it("returns non-JSON success bodies as text", async () => {
-		const { fetch } = mockFetch(() => new Response("plain", { headers: { "content-type": "text/plain" } }));
-		const { StatsCC } = await import("../src/index.js");
-		await expect(new StatsCC(undefined, { fetch }).config.get()).resolves.toBe("plain");
+	it("returns a success body that is not JSON as text", async () => {
+		const { fetch } = recordingFetch(() => new Response("plain", { headers: { "content-type": "text/plain" } }));
+		await expect(new StatsCC("scc_test", { fetch }).config.get()).resolves.toBe("plain");
 	});
 
-	it("keeps JSON response fields untouched", async () => {
-		const { fetch } = mockFetch(() => json({ is_cheating_banned: true, nested: { snake_case: 1 } }));
-		const { StatsCC } = await import("../src/index.js");
-		await expect(new StatsCC(undefined, { fetch }).profiles.get(PROFILE)).resolves.toEqual({
-			is_cheating_banned: true,
-			nested: { snake_case: 1 },
-		});
+	it("throws on a success that claims JSON and is not", async () => {
+		const { fetch } = recordingFetch(() => new Response("{", { headers: { "content-type": "application/json" } }));
+		await expect(new StatsCC("scc_test", { fetch, maxRetries: 0 }).config.get()).rejects.toThrow(/not JSON/);
 	});
 });

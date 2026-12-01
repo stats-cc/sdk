@@ -1,0 +1,69 @@
+{
+	"status": 200,
+	"headers": {
+		"content-type": "application/json",
+		"ratelimit-limit": "2",
+		"ratelimit-remaining": "1",
+		"ratelimit-reset": "1",
+		"x-quota-limit": "250",
+		"x-quota-remaining": "136",
+		"x-quota-reset": "1796169600",
+		"x-request-id": "req_01m8sv1w9za105ggm960xrwzj5"
+	},
+	"body": [
+		{
+			"id": "66ed352f-47e3-4eb5-958a-f45640a1a928",
+			"datacenter": "us-east-2",
+			"playlist": "unranked",
+			"mode": "unranked-bomb",
+			"map": "club-house",
+			"end_reason": "finished",
+			"scores": [
+				1,
+				4
+			],
+			"started_at": "2025-11-26T15:18:13.162Z",
+			"ended_at": "2025-11-26T15:39:51.890Z",
+			"player_summary": {
+				"profile_id": "0193a1f2-0000-7000-8000-00000000000a",
+				"username": "player-a",
+				"team": 1,
+				"outcome": "win",
+				"rounds": 0,
+				"round_wins": 0,
+				"round_losses": 0,
+				"round_abandons": 0,
+				"round_survivals": 0,
+				"round_sole_survivals": 0,
+				"clutch_1v1_wins": 0,
+				"clutch_1v1_losses": 0,
+				"clutch_1v2_wins": 0,
+				"clutch_1v2_losses": 0,
+				"clutch_1v3_wins": 0,
+				"clutch_1v3_losses": 0,
+				"clutch_1v4_wins": 0,
+				"clutch_1v4_losses": 0,
+				"clutch_1v5_wins": 0,
+				"clutch_1v5_losses": 0,
+				"kills": 5,
+				"kills_2k": 0,
+				"kills_3k": 0,
+				"kills_4k": 0,
+				"kills_5k": 0,
+				"opening_kills": 0,
+				"closing_kills": 0,
+				"deaths": 6,
+				"opening_deaths": 0,
+				"closing_deaths": 0,
+				"trades": 0,
+				"suicides": 0,
+				"assists": 0,
+				"team_kills": 0,
+				"forgiven_team_kills": 0,
+				"team_deaths": 0,
+				"headshots": 0,
+				"headshot_only_rounds": 0
+			}
+		}
+	]
+}

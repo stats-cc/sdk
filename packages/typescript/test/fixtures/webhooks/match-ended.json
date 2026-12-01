@@ -1,0 +1,34 @@
+{
+	"created_at": "2026-11-12T20:14:03Z",
+	"data": {
+		"ended_at": "2025-10-10T03:49:41.690Z",
+		"map": "club-house",
+		"match_id": "8e20fb70-5113-4313-b041-4fc71d44f8da",
+		"mode": "ranked-bomb",
+		"profiles": [
+			{
+				"deaths": 4,
+				"kills": 3,
+				"profile_id": "f9d8a673-5ea8-409a-865a-44a857bddf3f",
+				"rank_points_change": 46,
+				"result": "win",
+				"team": 0
+			},
+			{
+				"deaths": 5,
+				"kills": 2,
+				"profile_id": "6188f810-1545-40dc-92e7-c14cafcf4f5c",
+				"result": "loss",
+				"team": 1
+			}
+		],
+		"scores": [
+			4,
+			2
+		],
+		"season": "split-fire",
+		"started_at": "2025-10-10T03:20:56.080Z"
+	},
+	"id": "evt_01k7ddbv88astb5ehs3ajegjxr",
+	"type": "match.ended"
+}

@@ -1,0 +1,16 @@
+{
+	"status": 429,
+	"headers": {
+		"content-type": "application/json",
+		"retry-after": "3600",
+		"x-quota-limit": "250",
+		"x-quota-remaining": "0",
+		"x-quota-reset": "1796169600",
+		"x-request-id": "req_01m8sv1890k29yhmehnp0am6by"
+	},
+	"body": {
+		"kind": "quota_exceeded",
+		"message": "The application's quota is used up until the window resets",
+		"request_id": "req_01m8sv1890k29yhmehnp0am6by"
+	}
+}
