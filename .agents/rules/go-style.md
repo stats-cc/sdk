@@ -6,12 +6,12 @@ paths:
 # Go style
 
 The Go SDK follows the rules every stats.cc repo shares, in Go's idiom. Where a stats.cc rule and standard Go practice
-([Effective Go](https://go.dev/doc/effective_go), the
-[code review comments](https://go.dev/wiki/CodeReviewComments) and the [godoc conventions](https://go.dev/doc/comment))
-pull apart, Go practice wins, and this file says so where it happens.
+([Effective Go](https://go.dev/doc/effective_go), the [code review comments](https://go.dev/wiki/CodeReviewComments) and
+the [godoc conventions](https://go.dev/doc/comment)) pull apart, Go practice wins, and this file says so where it
+happens.
 
-Rules marked **checked** fail CI, through `gofmt`, `go vet`, `golangci-lint` with `packages/go/.golangci.yml`, typos
-and the package's own tests. The rest are held in code review.
+Rules marked **checked** fail CI, through `gofmt`, `go vet`, `golangci-lint` with `packages/go/.golangci.yml`, typos and
+the package's own tests. The rest are held in code review.
 
 ## Formatting
 
@@ -23,12 +23,12 @@ and the package's own tests. The rest are held in code review.
 
 ## Files
 
-- One concern per file, named for it. A resource is `<tag>.go`, after the OpenAPI tag it serves, such as
-  `profiles.go`, and holds its service type, its methods and the pagination wiring they need. The mechanisms each have
-  one file: `client.go`, `option.go`, `request.go`, `retry.go`, `response.go`, `errors.go`, `pagination.go`,
-  `webhook.go`, `webhook_events.go` and `webhook_handler.go`
-- No `util.go`, `helpers.go` or `common.go` outside the tests. A function lives with the concern it serves, and one
-  that serves none is a sign of a missing design
+- One concern per file, named for it. A resource is `<tag>.go`, after the OpenAPI tag it serves, such as `profiles.go`,
+  and holds its service type, its methods and the pagination wiring they need. The mechanisms each have one file:
+  `client.go`, `option.go`, `request.go`, `retry.go`, `response.go`, `errors.go`, `pagination.go`, `webhook.go`,
+  `webhook_events.go` and `webhook_handler.go`
+- No `util.go`, `helpers.go` or `common.go` outside the tests. A function lives with the concern it serves, and one that
+  serves none is a sign of a missing design
 - A test file is named for what it tests, `<concern>_test.go`. Shared test scaffolding lives in `helpers_test.go`
 
 ## Item order
@@ -67,10 +67,10 @@ Go practice wins on doc comments, and the backend's rule of no trailing period i
 ## API design
 
 - One client, `*Client`, built by `NewClient(apiKey, opts...)`, with a service per OpenAPI tag as an exported field. A
-  new setting is a functional `Option`, which works for the client and for a single call alike, never a new parameter
-  or exported field
-- Every method that sends a request takes a `context.Context` first (**checked** by `revive`'s
-  `context-as-argument`), honors it while waiting between retries, and returns the context's own error when it ends
+  new setting is a functional `Option`, which works for the client and for a single call alike, never a new parameter or
+  exported field
+- Every method that sends a request takes a `context.Context` first (**checked** by `revive`'s `context-as-argument`),
+  honors it while waiting between retries, and returns the context's own error when it ends
 - Path parameters are positional, in path order. Query parameters are the generated `<Operation>Params` struct, passed
   by value when some are required and as a pointer, nil for none, when every one is optional. A body is the generated
   body type, by value
@@ -107,8 +107,8 @@ Go practice wins on doc comments, and the backend's rule of no trailing period i
   path segment that is a key or an index
 - An id the API hands out is its own string type, such as `WebhookID`, so one kind of id cannot be passed for another.
   An enum is a string type with a constant per known value, and holds any value the API adds later
-- Use `any`, never `interface{}` (**checked** by `revive`'s `use-any`), and the standard library's `slices`, `maps`
-  and `min`/`max` over hand-written loops (**checked** by `modernize` and `intrange`)
+- Use `any`, never `interface{}` (**checked** by `revive`'s `use-any`), and the standard library's `slices`, `maps` and
+  `min`/`max` over hand-written loops (**checked** by `modernize` and `intrange`)
 
 ## Generated code
 
@@ -144,11 +144,12 @@ Go practice wins on doc comments, and the backend's rule of no trailing period i
   `statscc`, only for a calculation the public surface cannot pin exactly, such as the delay a jittered backoff picks
 - A response the test server sends comes from the OpenAPI document's examples first, built by `exampleResponse`, then
   from a response captured from the API under `testdata/responses/<case>.json`, loaded by `captured`. A body written in
-  the test is kept for an answer the API cannot be made to give on demand, such as a 5xx, a `quota_exceeded` or a
-  conflict
+  the test is kept for an answer the API cannot be made to give on demand, such as a 5xx or a conflict
+- A webhook test verifies a delivery captured from the webhooks service under `testdata/webhooks/delivery-<event>.json`,
+  loaded by `delivery`, and signs the bodies the service's own tests pin, loaded by `webhookBody`, with a test secret
 - Table-driven where several cases share one shape, with the case named in the failure message
-- Every README snippet is the body of an `Example` function, or for the quickstart `internal/examples/quickstart`,
-  which `readme_test.go` checks, and every snippet of the
-  developer site's docs is a function in `docs_test.go`, run against a stand-in API answering with the document's
-  examples. An example with an `// Output:` comment runs, so it prints what it says (**checked** by `go test`)
+- Every README snippet is the body of an `Example` function, or for the quickstart `internal/examples/quickstart`, which
+  `readme_test.go` checks, and every snippet of the developer site's docs is a function in `docs_test.go`, run against a
+  stand-in API answering with the document's examples. An example with an `// Output:` comment runs, so it prints what
+  it says (**checked** by `go test`)
 - `go test -race ./...` passes (**checked** on the latest Go), and `go test ./...` passes on every Go release CI tests

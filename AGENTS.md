@@ -53,7 +53,13 @@ bun run openapi:refresh
 
 Every generator takes `--check`, which fails when the committed output is stale. In TypeScript, `bun run lint` runs
 oxlint, both `tsc` projects and the style check, and `bun run style-check -- --fix` repairs what needs no judgment, such
-as a trailing period or a missing blank line.
+as a trailing period or a missing blank line. In Go, the `check` job runs these from `packages/go`, where `gofmt -l .`
+must print nothing:
+
+```bash
+go run -C codegen . --check && gofmt -l . && go vet ./... && (cd codegen && go vet ./...)
+golangci-lint run && (cd codegen && golangci-lint run) && go test -race ./...
+```
 
 ## Tests
 
