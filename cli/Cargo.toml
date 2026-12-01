@@ -18,17 +18,21 @@ path = "src/main.rs"
 unsafe_code = "forbid"
 
 [lints.clippy]
-expect_used = "warn"
-unwrap_used = "warn"
-panic = "warn"
+dbg_macro = "deny"
+expect_used = "deny"
+panic = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
 
 [dependencies]
 anyhow = "1"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 clap = { version = "4", features = ["derive", "env", "wrap_help"] }
-futures = "0.3"
-http = "1"
 httpdate = "1"
+itertools = "0.14"
 keyring = "4"
 owo-colors = { version = "4", features = ["supports-colors"] }
 rpassword = "7"

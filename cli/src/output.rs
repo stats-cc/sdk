@@ -3,6 +3,7 @@
 use std::fmt::Write as _;
 use std::time::{Duration, SystemTime};
 
+use itertools::Itertools;
 use statscc::types::{
     FullProfileEntity, ItemEntity, LeaderboardEntryEntity, LeaderboardValueEntity,
     MatchDetailsEntity, ProfileMatchEntity, SearchProfileEntity, WebhookEntity,
@@ -11,63 +12,8 @@ use statscc::types::{
 use statscc::webhooks::{WebhookEvent, WebhookEventData};
 use statscc::{Quota, ResponseMeta};
 
-/// A plain text table: a header row, then one row per item, columns padded to their widest cell
-pub fn table(header: &[&str], rows: &[Vec<String>]) -> String {
-    let mut widths: Vec<usize> = header.iter().map(|cell| cell.chars().count()).collect();
-
-    for row in rows {
-        for (index, cell) in row.iter().enumerate() {
-            if let Some(width) = widths.get_mut(index) {
-                *width = (*width).max(cell.chars().count());
-            }
-        }
-    }
-
-    let line = |cells: Vec<&str>| {
-        let padded: Vec<String> = cells
-            .iter()
-            .zip(&widths)
-            .map(|(cell, width)| format!("{cell:<width$}", width = width))
-            .collect();
-
-        padded.join("  ").trim_end().to_owned()
-    };
-
-    let mut out = line(header.to_vec());
-    out.push('\n');
-
-    for row in rows {
-        out.push_str(&line(row.iter().map(String::as_str).collect()));
-        out.push('\n');
-    }
-
-    out
-}
-
-/// `label  value` lines with the labels padded to one width
-fn fields(pairs: &[(&str, String)]) -> String {
-    let width = pairs
-        .iter()
-        .map(|(label, _)| label.len())
-        .max()
-        .unwrap_or(0);
-
-    pairs
-        .iter()
-        .map(|(label, value)| format!("  {label:<width$}  {value}\n"))
-        .collect()
-}
-
-fn ratio(numerator: i32, denominator: i32) -> String {
-    if denominator == 0 {
-        format!("{numerator}.00")
-    } else {
-        format!("{:.2}", f64::from(numerator) / f64::from(denominator))
-    }
-}
-
-/// A profile: identity, level, current ranks and ban state
-pub fn profile(profile: &FullProfileEntity) -> String {
+/// A profile: identity, level, ban state, and its rank in `current_season` when it has played ranked in it
+pub fn profile(profile: &FullProfileEntity, current_season: &str) -> String {
     let mut out = format!("{} ({})\n", profile.username, profile.platform);
     let mut pairs = vec![
         ("id", profile.id.clone()),
@@ -99,9 +45,7 @@ pub fn profile(profile: &FullProfileEntity) -> String {
 
     out.push_str(&fields(&pairs));
 
-    let mut seasons: Vec<_> = profile.ranked_season_records.values().collect();
-    seasons.sort_by(|a, b| b.season.cmp(&a.season));
-    if let Some(record) = seasons.first() {
+    if let Some(record) = profile.ranked_season_records.get(current_season) {
         let _ = writeln!(out, "\nRanked, {}", record.season);
         out.push_str(&fields(&[
             (
@@ -173,19 +117,6 @@ pub fn profile_matches(matches: &[ProfileMatchEntity]) -> String {
         &["ENDED", "PLAYLIST", "MAP", "RESULT", "SCORE", "K/D/A", "ID"],
         &rows,
     )
-}
-
-/// The score from one team's side, its own rounds first
-fn score(scores: &[i32], team: i32) -> String {
-    match (scores, usize::try_from(team)) {
-        ([a, b], Ok(1)) => format!("{b}-{a}"),
-        ([a, b], _) => format!("{a}-{b}"),
-        _ => scores
-            .iter()
-            .map(i32::to_string)
-            .collect::<Vec<_>>()
-            .join("-"),
-    }
 }
 
 /// A match and every player's totals, grouped by team
@@ -377,15 +308,6 @@ pub fn unsubscribed(removed: &WebhookProfilesRemovedEntity) -> String {
     format!("Unsubscribed {}.\n", profiles(removed.removed))
 }
 
-fn profiles(count: impl Into<i64>) -> String {
-    let count = count.into();
-    if count == 1 {
-        "1 profile".to_owned()
-    } else {
-        format!("{count} profiles")
-    }
-}
-
 /// A verified webhook event: its type and id, then a summary of its body
 pub fn webhook_event(event: &WebhookEvent) -> String {
     let mut out = format!(
@@ -403,14 +325,7 @@ pub fn webhook_event(event: &WebhookEvent) -> String {
                     "mode",
                     format!("{} on {}, {}", data.mode, data.map, data.season),
                 ),
-                (
-                    "score",
-                    data.scores
-                        .iter()
-                        .map(u32::to_string)
-                        .collect::<Vec<_>>()
-                        .join("-"),
-                ),
+                ("score", data.scores.iter().join("-")),
             ]));
 
             for player in &data.profiles {
@@ -435,7 +350,8 @@ pub fn webhook_event(event: &WebhookEvent) -> String {
                 (
                     "level",
                     data.level
-                        .map_or_else(|| "unknown".to_owned(), |level| level.to_string()),
+                        .map(|level| level.to_string())
+                        .unwrap_or_else(|| "unknown".to_owned()),
                 ),
                 ("updated", data.updated_at.clone()),
             ]));
@@ -475,16 +391,6 @@ pub fn quota_footer(meta: Option<&ResponseMeta>, now: SystemTime) -> Option<Stri
     ))
 }
 
-fn humanize(duration: Duration) -> String {
-    let seconds = duration.as_secs();
-    match seconds {
-        0..60 => format!("{seconds}s"),
-        60..3_600 => format!("{}m", seconds / 60),
-        3_600..86_400 => format!("{}h {}m", seconds / 3_600, seconds % 3_600 / 60),
-        _ => format!("{}d {}h", seconds / 86_400, seconds % 86_400 / 3_600),
-    }
-}
-
 /// A key shown without its secret part, such as `scc_live...7f3a`
 pub fn mask_key(key: &str) -> String {
     let chars: Vec<char> = key.chars().collect();
@@ -495,6 +401,89 @@ pub fn mask_key(key: &str) -> String {
     let head: String = chars[..8].iter().collect();
     let tail: String = chars[chars.len() - 4..].iter().collect();
     format!("{head}...{tail}")
+}
+
+/// A plain text table: a header row, then one row per item, columns padded to their widest cell
+fn table(header: &[&str], rows: &[Vec<String>]) -> String {
+    let mut widths: Vec<usize> = header.iter().map(|cell| cell.chars().count()).collect();
+
+    for row in rows {
+        for (index, cell) in row.iter().enumerate() {
+            if let Some(width) = widths.get_mut(index) {
+                *width = (*width).max(cell.chars().count());
+            }
+        }
+    }
+
+    let line = |cells: Vec<&str>| {
+        let padded: Vec<String> = cells
+            .iter()
+            .zip(&widths)
+            .map(|(cell, width)| format!("{cell:<width$}", width = width))
+            .collect();
+
+        padded.join("  ").trim_end().to_owned()
+    };
+
+    let mut out = line(header.to_vec());
+    out.push('\n');
+
+    for row in rows {
+        out.push_str(&line(row.iter().map(String::as_str).collect()));
+        out.push('\n');
+    }
+
+    out
+}
+
+/// `label  value` lines with the labels padded to one width
+fn fields(pairs: &[(&str, String)]) -> String {
+    let width = pairs
+        .iter()
+        .map(|(label, _)| label.len())
+        .max()
+        .unwrap_or(0);
+
+    pairs
+        .iter()
+        .map(|(label, value)| format!("  {label:<width$}  {value}\n"))
+        .collect()
+}
+
+fn ratio(numerator: i32, denominator: i32) -> String {
+    if denominator == 0 {
+        format!("{numerator}.00")
+    } else {
+        format!("{:.2}", f64::from(numerator) / f64::from(denominator))
+    }
+}
+
+/// The score from one team's side, its own rounds first
+fn score(scores: &[i32], team: i32) -> String {
+    match (scores, usize::try_from(team)) {
+        ([a, b], Ok(1)) => format!("{b}-{a}"),
+        ([a, b], _) => format!("{a}-{b}"),
+        _ => scores.iter().join("-"),
+    }
+}
+
+fn profiles(count: impl Into<i64>) -> String {
+    let count = count.into();
+    if count == 1 {
+        "1 profile".to_owned()
+    } else {
+        format!("{count} profiles")
+    }
+}
+
+fn humanize(duration: Duration) -> String {
+    let seconds = duration.as_secs();
+    match seconds {
+        0..60 => format!("{seconds}s"),
+        60..3_600 => format!("{}m", seconds / 60),
+        3_600..86_400 => format!("{}h {}m", seconds / 3_600, seconds % 3_600 / 60),
+        _ => format!("{}d {}h", seconds / 86_400, seconds % 86_400 / 3_600),
+    }
 }
 
 #[cfg(test)]

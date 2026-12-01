@@ -1,3 +1,4 @@
+use std::fmt;
 use std::net::IpAddr;
 
 use clap::{Args, Parser, Subcommand};
@@ -22,10 +23,10 @@ pub struct Cli {
 }
 
 /// Options every command takes
-#[derive(Debug, Args)]
+#[derive(Args)]
 pub struct Global {
-    /// API key to use, overriding the one `stats login` stored. Set STATSCC_API_KEY in CI
-    #[arg(long, global = true, env = "STATSCC_API_KEY", hide_env_values = true)]
+    /// API key to use. Defaults to STATSCC_API_KEY, then to the key `stats login` stored
+    #[arg(long, global = true)]
     pub api_key: Option<String>,
 
     /// API base URL
@@ -226,7 +227,7 @@ pub struct WebhookProfileIds {
     pub profile_ids: Vec<String>,
 }
 
-#[derive(Debug, Args)]
+#[derive(Args)]
 pub struct Listen {
     /// The endpoint's signing secret, `whsec_...`. Repeat it while rolling secrets
     #[arg(
@@ -250,6 +251,29 @@ pub struct Listen {
     /// Seconds a webhook-timestamp may be from now
     #[arg(long, default_value_t = 300)]
     pub tolerance: u64,
+}
+
+/// Leaves the API key out
+impl fmt::Debug for Global {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Global")
+            .field("api_key", &self.api_key.as_ref().map(|_| "<redacted>"))
+            .field("base_url", &self.base_url)
+            .field("json", &self.json)
+            .finish()
+    }
+}
+
+/// Leaves the signing secrets out
+impl fmt::Debug for Listen {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Listen")
+            .field("secrets", &self.secrets.len())
+            .field("port", &self.port)
+            .field("host", &self.host)
+            .field("tolerance", &self.tolerance)
+            .finish()
+    }
 }
 
 #[cfg(test)]

@@ -27,8 +27,39 @@ struct Listener {
     err: Sink,
 }
 
+/// Serves until Ctrl-C
+pub async fn serve(address: SocketAddr, webhook: Webhook, json: bool) -> Result<()> {
+    let listener = tokio::net::TcpListener::bind(address)
+        .await
+        .with_context(|| format!("could not listen on {address}"))?;
+
+    let address = listener.local_addr()?;
+    let url = format!("http://{address}");
+    eprintln!(
+        "Listening for webhooks on {}",
+        url.if_supports_color(Stream::Stderr, |url| url.bold())
+    );
+
+    eprintln!(
+        "Expose it with a tunnel, such as `cloudflared tunnel --url {url}`, and set the tunnel's URL on your"
+    );
+
+    eprintln!(
+        "endpoint in the developer dashboard. Send a test event from there. Press Ctrl-C to stop.\n"
+    );
+
+    let out: Sink = Arc::new(Mutex::new(std::io::stdout()));
+    let err: Sink = Arc::new(Mutex::new(std::io::stderr()));
+    axum::serve(listener, router(webhook, json, out, err))
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await
+        .context("the webhook listener failed")
+}
+
 /// The receiver: any method on any path, verified against `webhook`. A verified request gets `204` and its event is
-/// printed; anything else gets `400` with the reason, which is printed too
+/// printed. Anything else gets `400` with the reason, which is printed too
 pub fn router(webhook: Webhook, json: bool, out: Sink, err: Sink) -> Router {
     Router::new().fallback(any(receive)).with_state(Listener {
         webhook: Arc::new(webhook),
@@ -84,37 +115,6 @@ fn write(sink: &Sink, text: &str) {
     let mut sink = sink.lock().unwrap_or_else(PoisonError::into_inner);
     let _ = sink.write_all(text.as_bytes());
     let _ = sink.flush();
-}
-
-/// Serves until Ctrl-C
-pub async fn serve(address: SocketAddr, webhook: Webhook, json: bool) -> Result<()> {
-    let listener = tokio::net::TcpListener::bind(address)
-        .await
-        .with_context(|| format!("could not listen on {address}"))?;
-
-    let address = listener.local_addr()?;
-    let url = format!("http://{address}");
-    eprintln!(
-        "Listening for webhooks on {}",
-        url.if_supports_color(Stream::Stderr, |url| url.bold())
-    );
-
-    eprintln!(
-        "Expose it with a tunnel, such as `cloudflared tunnel --url {url}`, and set the tunnel's URL on your"
-    );
-
-    eprintln!(
-        "endpoint in the developer dashboard. Send a test event from there. Press Ctrl-C to stop.\n"
-    );
-
-    let out: Sink = Arc::new(Mutex::new(std::io::stdout()));
-    let err: Sink = Arc::new(Mutex::new(std::io::stderr()));
-    axum::serve(listener, router(webhook, json, out, err))
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
-        .await
-        .context("the webhook listener failed")
 }
 
 #[cfg(test)]

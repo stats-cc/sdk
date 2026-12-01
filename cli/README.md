@@ -57,7 +57,8 @@ Ranked, y10s4
   peak  champion (5300 RP)
 ```
 
-Every command prints a summary for people. Add `--json` for the API's JSON, to pipe into `jq` or a script:
+Every command prints a summary for people. `stats profiles get` shows the profile's rank in the season in progress,
+which it reads from the API's config, a request that never counts against the quota. Add `--json` for the API's JSON, to pipe into `jq` or a script:
 
 ```sh
 stats profiles get Nordwind --platform pc --json | jq .level
@@ -137,9 +138,12 @@ such restriction `stats profiles search` finds only the listed profiles, and `st
 
 ```sh
 cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked
 ```
+
+The tests run the binary against a local server answering with the OpenAPI document's examples, and with responses
+captured from the API under `tests/fixtures` for what the examples miss.
 
 ## License
 

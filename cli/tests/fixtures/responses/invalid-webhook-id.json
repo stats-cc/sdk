@@ -1,0 +1,25 @@
+{
+	"status": 400,
+	"headers": {
+		"content-type": "application/json",
+		"ratelimit-limit": "2",
+		"ratelimit-remaining": "1",
+		"ratelimit-reset": "1",
+		"x-request-id": "req_01m8sv5mcr8dx1wq7n4h8ykv62"
+	},
+	"body": {
+		"kind": "validation_failure",
+		"message": "Validation failure",
+		"issues": [
+			{
+				"path": [
+					"path",
+					"webhook_id"
+				],
+				"kind": "invalid_id",
+				"message": "Value must be wh_ followed by a 26-character ULID"
+			}
+		],
+		"request_id": "req_01m8sv5mcr8dx1wq7n4h8ykv62"
+	}
+}
