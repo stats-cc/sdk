@@ -39,6 +39,12 @@ linters:
             - path: _test\.go
               linters:
                   - noctx
+                  - unparam
+            - path: example_test\.go|docs_test\.go|internal/examples/
+              text: "unused-parameter|package-comments|unlambda"
+              linters:
+                  - revive
+                  - gocritic
 
 formatters:
     enable:

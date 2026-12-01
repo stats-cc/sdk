@@ -245,3 +245,7 @@ func example(t *testing.T, schema map[string]any, depth int) any {
 func httptestServer(handler http.Handler) *httptest.Server {
 	return httptest.NewServer(handler)
 }
+
+func jsonEncode(w io.Writer, body any) error {
+	return json.NewEncoder(w).Encode(body)
+}

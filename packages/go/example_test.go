@@ -226,10 +226,10 @@ func ExampleCollect() {
 			`"pagination":{"page":1,"per_page":2,"total_items":2,"total_pages":1}}`))
 	})
 	server := httptestServer(api)
-	defer server.Close()
 
 	client := statscc.NewClient("scc_...", statscc.WithBaseURL(server.URL))
 	items, err := statscc.Collect(client.Items.SearchAll(context.Background(), nil), 10)
+	server.Close()
 	if err != nil {
 		log.Fatal(err)
 	}
