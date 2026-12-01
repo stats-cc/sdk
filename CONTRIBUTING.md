@@ -99,8 +99,8 @@ Plus `APIConnectionError`, `APITimeoutError` (a subclass of it), a user-abort er
 
 `403 profile_not_allowed` has no class of its own. Each README's Errors section says what it means: the application is
 restricted to certain profiles and the request reached another. A sandbox application is always restricted, to its
-test profiles (at most 5, added in the developer dashboard), and profile search and recent matches are refused under
-any restriction.
+test profiles (at most 5, added in the developer dashboard). Under any restriction, profile search finds only the listed
+profiles, and recent matches are refused.
 
 **Ids.** An id the developer platform hands out is a prefix and a 26-character Crockford ULID in lowercase, such as
 `wh_01jcq7w8zk5m3n4p6r8t0v2x4z`. Three reach an SDK: `req_` for a request (`x-request-id` and an error body's
