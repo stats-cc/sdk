@@ -43,7 +43,12 @@ describe("verifyWebhook", () => {
 		const secret = newSecret();
 		const body = webhookBody("profile-updated");
 		const id = (JSON.parse(body) as WebhookEvent).id;
-		const signed = { ...headers(secret), "webhook-id": id, "webhook-signature": signature(secret, id, TIMESTAMP, body) };
+		const signed = {
+			...headers(secret),
+			"webhook-id": id,
+			"webhook-signature": signature(secret, id, TIMESTAMP, body),
+		};
+
 		const event = await verifyWebhook({ payload: body, headers: signed, secret, now: NOW });
 		expect(event.type === "profile.updated" && event.data.ranks.map((rank) => rank.rank)).toEqual([
 			"v7-champion-i",
@@ -70,8 +75,13 @@ describe("verifyWebhook", () => {
 		const previous = newSecret();
 		const current = newSecret();
 		const both = headers([previous, current]);
-		await expect(verifyWebhook({ payload: BODY, headers: both, secret: previous, now: NOW })).resolves.toEqual(EVENT);
-		await expect(verifyWebhook({ payload: BODY, headers: both, secret: current, now: NOW })).resolves.toEqual(EVENT);
+		await expect(verifyWebhook({ payload: BODY, headers: both, secret: previous, now: NOW })).resolves.toEqual(
+			EVENT,
+		);
+
+		await expect(verifyWebhook({ payload: BODY, headers: both, secret: current, now: NOW })).resolves.toEqual(
+			EVENT,
+		);
 	});
 
 	it("accepts several secrets on the receiving side", async () => {
@@ -85,7 +95,12 @@ describe("verifyWebhook", () => {
 		const secret = newSecret();
 		const header = `v2,AAAA ${signature(secret, ID, TIMESTAMP, BODY)}`;
 		await expect(
-			verifyWebhook({ payload: BODY, headers: headers(secret, { "webhook-signature": header }), secret, now: NOW }),
+			verifyWebhook({
+				payload: BODY,
+				headers: headers(secret, { "webhook-signature": header }),
+				secret,
+				now: NOW,
+			}),
 		).resolves.toEqual(EVENT);
 	});
 
@@ -102,9 +117,9 @@ describe("verifyWebhook", () => {
 		["a Node Buffer", (body: string) => Buffer.from(body)],
 	])("takes the body as %s", async (_, encode) => {
 		const secret = newSecret();
-		await expect(verifyWebhook({ payload: encode(BODY), headers: headers(secret), secret, now: NOW })).resolves.toEqual(
-			EVENT,
-		);
+		await expect(
+			verifyWebhook({ payload: encode(BODY), headers: headers(secret), secret, now: NOW }),
+		).resolves.toEqual(EVENT);
 	});
 
 	it("takes a Headers object, and header names in any case", async () => {
@@ -117,14 +132,20 @@ describe("verifyWebhook", () => {
 	});
 
 	it.each([
-		["a tampered body", (s: string) => ({ payload: BODY.replace('"kills": 3', '"kills": 30'), headers: headers(s) })],
+		[
+			"a tampered body",
+			(s: string) => ({ payload: BODY.replace('"kills": 3', '"kills": 30'), headers: headers(s) }),
+		],
 		["the wrong secret", () => ({ payload: BODY, headers: headers(newSecret()) })],
 		[
 			"a changed id",
 			(s: string) => ({ payload: BODY, headers: headers(s, { "webhook-id": "evt_01jcq7w8zk5m3n4p6r8t0v2x4y" }) }),
 		],
 		["a missing signature", (s: string) => ({ payload: BODY, headers: headers(s, { "webhook-signature": "" }) })],
-		["a malformed signature", (s: string) => ({ payload: BODY, headers: headers(s, { "webhook-signature": "v1" }) })],
+		[
+			"a malformed signature",
+			(s: string) => ({ payload: BODY, headers: headers(s, { "webhook-signature": "v1" }) }),
+		],
 	])("rejects %s", async (_, build) => {
 		const secret = newSecret();
 		await expect(verifyWebhook({ ...build(secret), secret, now: NOW })).rejects.toBeInstanceOf(
@@ -152,7 +173,9 @@ describe("verifyWebhook", () => {
 	it("rejects a timestamp that is not Unix seconds", async () => {
 		const secret = newSecret();
 		const bad = headers(secret, { "webhook-timestamp": "2026-11-12T20:14:03Z" });
-		await expect(verifyWebhook({ payload: BODY, headers: bad, secret, now: NOW })).rejects.toThrow(/Unix timestamp/);
+		await expect(verifyWebhook({ payload: BODY, headers: bad, secret, now: NOW })).rejects.toThrow(
+			/Unix timestamp/,
+		);
 	});
 
 	it("rejects a body that is not JSON once the signature matches", async () => {
@@ -173,9 +196,9 @@ describe("verifyWebhook", () => {
 
 	it("refuses a secret that is not base64, an empty secret and an empty secret list", async () => {
 		for (const secret of ["whsec_!!!", "whsec_", []]) {
-			await expect(verifyWebhook({ payload: BODY, headers: headers(newSecret()), secret, now: NOW })).rejects.toThrow(
-				TypeError,
-			);
+			await expect(
+				verifyWebhook({ payload: BODY, headers: headers(newSecret()), secret, now: NOW }),
+			).rejects.toThrow(TypeError);
 		}
 	});
 
@@ -200,7 +223,13 @@ describe("verifyWebhookSignature", () => {
 	it("resolves to the raw body once the signature verifies, without parsing it", async () => {
 		const secret = newSecret();
 		const body = "not json, but signed";
-		const verified = await verifyWebhookSignature({ payload: body, headers: headers(secret, {}, body), secret, now: NOW });
+		const verified = await verifyWebhookSignature({
+			payload: body,
+			headers: headers(secret, {}, body),
+			secret,
+			now: NOW,
+		});
+
 		expect(new TextDecoder().decode(verified)).toBe(body);
 	});
 
@@ -230,7 +259,13 @@ describe("verifyWebhookSignature", () => {
 	it("is reachable from the client", async () => {
 		const secret = newSecret();
 		const client = new StatsCC(null);
-		const verified = await client.webhooks.verifySignature({ payload: BODY, headers: headers(secret), secret, now: NOW });
+		const verified = await client.webhooks.verifySignature({
+			payload: BODY,
+			headers: headers(secret),
+			secret,
+			now: NOW,
+		});
+
 		expect(new TextDecoder().decode(verified)).toBe(BODY);
 	});
 });

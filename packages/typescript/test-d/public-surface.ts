@@ -137,7 +137,12 @@ export async function surface(): Promise<void> {
 
 	await client.webhooks.verify({ payload: new Uint8Array(), headers: { "webhook-id": "x" }, secret: "whsec_x" });
 	const raw: Uint8Array = await verifyWebhookSignature({ payload: "{}", headers: new Headers(), secret: "whsec_x" });
-	const viaClient: Uint8Array = await client.webhooks.verifySignature({ payload: raw, headers: {}, secret: "whsec_x" });
+	const viaClient: Uint8Array = await client.webhooks.verifySignature({
+		payload: raw,
+		headers: {},
+		secret: "whsec_x",
+	});
+
 	void viaClient;
 
 	try {

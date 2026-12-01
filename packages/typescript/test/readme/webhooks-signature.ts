@@ -10,7 +10,10 @@ const env = {
 	STATSCC_WEBHOOK_SECRET_OLD: "whsec_c21va2Utc2VjcmV0LXJlYWRtZS1vbGQ=",
 };
 
-const { payload, headers } = signedRequest("match-ended", [env.STATSCC_WEBHOOK_SECRET_OLD, env.STATSCC_WEBHOOK_SECRET_NEW]);
+const { payload, headers } = signedRequest("match-ended", [
+	env.STATSCC_WEBHOOK_SECRET_OLD,
+	env.STATSCC_WEBHOOK_SECRET_NEW,
+]);
 
 const body: Uint8Array = await verifyWebhookSignature({ payload, headers, secret: env.STATSCC_WEBHOOK_SECRET });
 

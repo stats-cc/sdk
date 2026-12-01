@@ -87,7 +87,12 @@ function commentRuns(sourceFile) {
 		const lines = commentLines(sourceFile, range);
 		const first = lines[0];
 		const last = runs.at(-1);
-		if (range.kind === ts.SyntaxKind.SingleLineCommentTrivia && first && last && first.line === previousLineEnd + 1) {
+		if (
+			range.kind === ts.SyntaxKind.SingleLineCommentTrivia &&
+			first &&
+			last &&
+			first.line === previousLineEnd + 1
+		) {
 			last.push(...lines);
 		} else {
 			runs.push(lines);
@@ -142,7 +147,12 @@ function commentLines(sourceFile, range) {
 	for (const raw of body.split("\n")) {
 		const marker = /^\s*\*?\s?/.exec(raw)?.[0] ?? "";
 		const text = raw.slice(marker.length).replace(/\r$/, "");
-		lines.push({ line: sourceFile.getLineAndCharacterOfPosition(offset).line + 1, text, offset: offset + marker.length });
+		lines.push({
+			line: sourceFile.getLineAndCharacterOfPosition(offset).line + 1,
+			text,
+			offset: offset + marker.length,
+		});
+
 		offset += raw.length + 1;
 	}
 
@@ -212,7 +222,8 @@ function checkBlankLines(sourceFile) {
 			const repairAt = sourceFile.getPositionOfLineAndCharacter(lineOf(nextStart), 0);
 			const line = lineOf(nextStart) + 1;
 			const tall = lineOf(current.getEnd()) - lineOf(current.getStart(sourceFile)) >= 2;
-			if (tall && !isImportOrExport(current)) findings.push({ line, rule: "blank-after-statement", fix: repairAt });
+			if (tall && !isImportOrExport(current))
+				findings.push({ line, rule: "blank-after-statement", fix: repairAt });
 			else if (isLoop(current) || isLoop(next)) findings.push({ line, rule: "blank-around-loop", fix: repairAt });
 		}
 

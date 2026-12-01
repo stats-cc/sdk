@@ -52,7 +52,10 @@ describe("retryDelayMs", () => {
 			apiError(503, "timeout"),
 			apiError(429, "rate_limited"),
 		]) {
-			expect(retryDelayMs(error, 0, POLICY, () => 0), error.name).toBe(FIRST_BACKOFF_MS);
+			expect(
+				retryDelayMs(error, 0, POLICY, () => 0),
+				error.name,
+			).toBe(FIRST_BACKOFF_MS);
 		}
 	});
 
@@ -195,9 +198,9 @@ describe("retries", () => {
 	});
 
 	it("throws APIConnectionError once connection retries run out", async () => {
-		await expect(new StatsCC("scc_test", { fetch: unreachable, maxRetries: 0 }).config.get()).rejects.toBeInstanceOf(
-			APIConnectionError,
-		);
+		await expect(
+			new StatsCC("scc_test", { fetch: unreachable, maxRetries: 0 }).config.get(),
+		).rejects.toBeInstanceOf(APIConnectionError);
 	});
 
 	it("stops waiting for a retry when the signal aborts", async () => {

@@ -34,9 +34,7 @@ export interface Route {
 	path: string;
 }
 
-const DOCUMENT = JSON.parse(
-	readFileSync(new URL("../../../openapi/siege.json", import.meta.url), "utf8"),
-) as Document;
+const DOCUMENT = JSON.parse(readFileSync(new URL("../../../openapi/siege.json", import.meta.url), "utf8")) as Document;
 
 const MAX_DEPTH = 12;
 
@@ -94,7 +92,9 @@ export function pagedDocumentFetch(totalPages: number): typeof documentFetch {
 		if (typeof body !== "object" || body === null || !("pagination" in body)) return response;
 		const page = Number(new URL(String(input)).searchParams.get("page") ?? "1");
 		const pagination = Object.assign({}, body.pagination, { page, total_pages: totalPages });
-		return new Response(JSON.stringify({ ...body, pagination }), { headers: { "content-type": "application/json" } });
+		return new Response(JSON.stringify({ ...body, pagination }), {
+			headers: { "content-type": "application/json" },
+		});
 	};
 }
 

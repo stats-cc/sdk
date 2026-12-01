@@ -50,7 +50,10 @@ describe("errors", () => {
 	});
 
 	it("maps a status with no class of its own to a plain APIError", async () => {
-		const error = await failWith(json({ kind: "payload_too_large", message: "Payload too large" }, { status: 413 }));
+		const error = await failWith(
+			json({ kind: "payload_too_large", message: "Payload too large" }, { status: 413 }),
+		);
+
 		expect((error as Error).constructor).toBe(APIError);
 		expect(error).toMatchObject({ status: 413, kind: "payload_too_large" });
 	});
@@ -69,7 +72,10 @@ describe("errors", () => {
 
 	it("falls back to the x-request-id header when the body has none", async () => {
 		const error = await failWith(
-			json(documentBody("get_profile", "404"), { status: 404, headers: { "x-request-id": "req_01jcq7w8zk5m3n4p6r8t0v2x4y" } }),
+			json(documentBody("get_profile", "404"), {
+				status: 404,
+				headers: { "x-request-id": "req_01jcq7w8zk5m3n4p6r8t0v2x4y" },
+			}),
 		);
 
 		expect((error as APIError).requestId).toBe("req_01jcq7w8zk5m3n4p6r8t0v2x4y");
@@ -89,7 +95,11 @@ describe("errors", () => {
 		const error = await failWith(fixtureResponse("validation-failure"));
 		expect(error).toBeInstanceOf(ValidationError);
 		expect((error as ValidationError).issues).toEqual([
-			{ path: ["query", "limit"], kind: "too_large", message: "Value is too large to be processed for this field" },
+			{
+				path: ["query", "limit"],
+				kind: "too_large",
+				message: "Value is too large to be processed for this field",
+			},
 		]);
 	});
 
@@ -106,7 +116,10 @@ describe("errors", () => {
 	});
 
 	it("survives a body that is not the API's shape", async () => {
-		const error = await failWith(new Response("Bad Gateway", { status: 502, headers: { "content-type": "text/html" } }));
+		const error = await failWith(
+			new Response("Bad Gateway", { status: 502, headers: { "content-type": "text/html" } }),
+		);
+
 		expect(error).toBeInstanceOf(InternalServerError);
 		expect(error).toMatchObject({ status: 502, kind: "internal", message: "Bad Gateway", body: "Bad Gateway" });
 	});

@@ -7,7 +7,8 @@ function rules(source: string, requireDocs = false): [number, string][] {
 
 describe("style check", () => {
 	it("flags dashes and semicolons in comments", () => {
-		const source = "/** Loads the file \u2014 then parses it */\nconst a = 1;\n\n// Loads it; parses it\nconst b = 2;\n";
+		const source =
+			"/** Loads the file \u2014 then parses it */\nconst a = 1;\n\n// Loads it; parses it\nconst b = 2;\n";
 		expect(rules(source)).toEqual([
 			[1, "dash"],
 			[4, "semicolon"],
@@ -15,12 +16,14 @@ describe("style check", () => {
 	});
 
 	it("ignores punctuation inside code spans and fenced code", () => {
-		const source = "/**\n * Returns `a; b.` for the caller\n *\n * ```ts\n * const x = 1;\n * ```\n */\nconst a = 1;\n";
+		const source =
+			"/**\n * Returns `a; b.` for the caller\n *\n * ```ts\n * const x = 1;\n * ```\n */\nconst a = 1;\n";
 		expect(rules(source)).toEqual([]);
 	});
 
 	it("flags a period only where a paragraph ends", () => {
-		const source = "/**\n * First sentence. Second one\n *\n * Ends here.\n */\nconst a = 1;\n\n// Trailing note.\nconst b = 2;\n";
+		const source =
+			"/**\n * First sentence. Second one\n *\n * Ends here.\n */\nconst a = 1;\n\n// Trailing note.\nconst b = 2;\n";
 		expect(rules(source)).toEqual([
 			[4, "trailing-period"],
 			[8, "trailing-period"],
@@ -38,12 +41,13 @@ describe("style check", () => {
 	});
 
 	it("reads no comment out of a string or template literal", () => {
-		const source = "const a = \"// looks like a comment; but is not.\";\nconst b = `${a} // nor this.`;\n";
+		const source = 'const a = "// looks like a comment; but is not.";\nconst b = `${a} // nor this.`;\n';
 		expect(rules(source)).toEqual([]);
 	});
 
 	it("flags references to a plan file or a decision id", () => {
-		const source = "// Decided in SPEC.md\nconst a = 1;\n// As D12 chose\nconst b = 2;\n// The CD4 pipeline\nconst c = 3;\n";
+		const source =
+			"// Decided in SPEC.md\nconst a = 1;\n// As D12 chose\nconst b = 2;\n// The CD4 pipeline\nconst c = 3;\n";
 		expect(rules(source)).toEqual([
 			[1, "plan-reference"],
 			[3, "plan-reference"],
@@ -56,7 +60,8 @@ describe("style check", () => {
 	});
 
 	it("lets a single line lead into a multi-line statement, and leaves imports together", () => {
-		const source = 'import {\n\ta,\n} from "a";\nimport b from "b";\n\nfunction c() {\n\tconst d = 1;\n\tif (d) {\n\t\ta(d);\n\t}\n}\n';
+		const source =
+			'import {\n\ta,\n} from "a";\nimport b from "b";\n\nfunction c() {\n\tconst d = 1;\n\tif (d) {\n\t\ta(d);\n\t}\n}\n';
 		expect(rules(source)).toEqual([]);
 	});
 
@@ -73,13 +78,15 @@ describe("style check", () => {
 	});
 
 	it("asks for a doc comment on each exported declaration when docs are required", () => {
-		const source = "/** Documented */\nexport const a = 1;\n// Not a doc comment\nexport function b() {}\nconst c = 1;\n";
+		const source =
+			"/** Documented */\nexport const a = 1;\n// Not a doc comment\nexport function b() {}\nconst c = 1;\n";
 		expect(rules(source, true)).toEqual([[4, "missing-doc"]]);
 		expect(rules(source)).toEqual([]);
 	});
 
 	it("repairs trailing periods and blank lines, leaving the rest for a person", () => {
-		const source = "/** Runs it. */\nfunction a() {\n\tconst b = c({\n\t\td: 1,\n\t});\n\te(b); // done; really.\n}\n";
+		const source =
+			"/** Runs it. */\nfunction a() {\n\tconst b = c({\n\t\td: 1,\n\t});\n\te(b); // done; really.\n}\n";
 		const fixed = fix(source, "file.ts");
 		expect(fixed).toBe(
 			"/** Runs it */\nfunction a() {\n\tconst b = c({\n\t\td: 1,\n\t});\n\n\te(b); // done; really\n}\n",
@@ -90,6 +97,8 @@ describe("style check", () => {
 
 	it("keeps CRLF line endings when it repairs", () => {
 		const source = "function a() {\r\n\tconst b = c({\r\n\t\td: 1,\r\n\t});\r\n\te(b);\r\n}\r\n";
-		expect(fix(source, "file.ts")).toBe("function a() {\r\n\tconst b = c({\r\n\t\td: 1,\r\n\t});\r\n\r\n\te(b);\r\n}\r\n");
+		expect(fix(source, "file.ts")).toBe(
+			"function a() {\r\n\tconst b = c({\r\n\t\td: 1,\r\n\t});\r\n\r\n\te(b);\r\n}\r\n",
+		);
 	});
 });

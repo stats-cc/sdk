@@ -16,7 +16,12 @@ interface Page<TItem> {
 function documentPage(operationId: string, list: "items" | "entries", page: number, totalPages: number, count = 2) {
 	const base = documentBody(operationId) as Page<Record<string, unknown>>;
 	const [item] = base[list];
-	const marked = Array.from({ length: count }, (_, index) => ({ ...item, id: `${page}-${index}`, position: page * 10 + index }));
+	const marked = Array.from({ length: count }, (_, index) => ({
+		...item,
+		id: `${page}-${index}`,
+		position: page * 10 + index,
+	}));
+
 	return { ...base, [list]: marked, pagination: { ...base.pagination, page, total_pages: totalPages } };
 }
 
@@ -30,7 +35,11 @@ function matchHistory(...ids: string[]) {
 function subscriptions(profileIds: string[], nextCursor: string | null) {
 	const page = documentBody("list_webhook_profiles") as { profiles: Record<string, unknown>[] };
 	const [subscription] = page.profiles;
-	return { ...page, profiles: profileIds.map((profile_id) => ({ ...subscription, profile_id })), next_cursor: nextCursor };
+	return {
+		...page,
+		profiles: profileIds.map((profile_id) => ({ ...subscription, profile_id })),
+		next_cursor: nextCursor,
+	};
 }
 
 function pageNumber(url: URL): number {
@@ -75,7 +84,10 @@ describe("pagination", () => {
 	});
 
 	it("moves on from the page asked for even when a response repeats an earlier page number", async () => {
-		const { fetch, requests } = recordingFetch(() => json(documentPage("get_level_leaderboard", "entries", 1, 3, 1)));
+		const { fetch, requests } = recordingFetch(() =>
+			json(documentPage("get_level_leaderboard", "entries", 1, 3, 1)),
+		);
+
 		await new StatsCC("scc_test", { fetch }).leaderboards.getLevel({ platform: "pc" }).toArray();
 		expect(requests.map((r) => r.url.searchParams.get("page"))).toEqual([null, "2", "3"]);
 	});
@@ -130,7 +142,11 @@ describe("pagination", () => {
 	});
 
 	it("walks webhook subscriptions by cursor, sending none for the first page", async () => {
-		const { fetch, requests } = recordingFetch([json(subscriptions(["p1"], "c2")), json(subscriptions(["p2"], null))]);
+		const { fetch, requests } = recordingFetch([
+			json(subscriptions(["p1"], "c2")),
+			json(subscriptions(["p2"], null)),
+		]);
+
 		const profiles = await new StatsCC("scc_test", { fetch }).webhooks.profiles.list(WEBHOOK).toArray();
 		expect(profiles.map((p) => p.profile_id)).toEqual(["p1", "p2"]);
 		expect(requests.map((r) => r.url.search)).toEqual(["", "?cursor=c2"]);
