@@ -7,95 +7,106 @@
 		"perf": "error"
 	},
 	"rules": {
+		"eqeqeq": "error",
+		"prefer-const": "error",
+		"no-var": "error",
 		"no-console": "error",
+		"no-await-in-loop": "off",
+		"import/no-cycle": "error",
+		"import/no-default-export": "error",
+		"typescript/ban-ts-comment": [
+			"error",
+			{
+				"ts-expect-error": true,
+				"ts-ignore": true,
+				"ts-nocheck": true,
+				"ts-check": false
+			}
+		],
+		"typescript/consistent-type-definitions": ["error", "interface"],
 		"typescript/consistent-type-imports": "error",
 		"typescript/no-explicit-any": "error",
-		"import/no-cycle": "error",
+		"typescript/no-non-null-assertion": "error",
 		"no-restricted-imports": [
 			"error",
 			{
 				"patterns": [
 					{
-						"group": ["node:*"],
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					}
-				],
-				"paths": [
-					{
-						"name": "buffer",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "child_process",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "crypto",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "events",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "fs",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "http",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "https",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "net",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "os",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "path",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "stream",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "tls",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "url",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "util",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "worker_threads",
-						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
-					},
-					{
-						"name": "zlib",
+						"group": [
+							"node:*",
+							"buffer",
+							"child_process",
+							"crypto",
+							"events",
+							"fs",
+							"http",
+							"https",
+							"net",
+							"os",
+							"path",
+							"stream",
+							"tls",
+							"url",
+							"util",
+							"worker_threads",
+							"zlib"
+						],
 						"message": "The SDK runs on browsers and Workers too: use web platform APIs"
 					}
 				]
 			}
-		],
-		"no-await-in-loop": "off"
+		]
 	},
 	"overrides": [
 		{
-			"files": ["test/**", "scripts/**", "test-d/**", "vitest.config.ts"],
+			"files": ["test/**", "test-d/**", "scripts/**", "vitest.config.ts"],
 			"rules": {
 				"no-restricted-imports": "off",
 				"no-console": "off"
+			}
+		},
+		{
+			"files": ["test/**"],
+			"rules": {
+				"vitest/valid-expect": ["error", { "maxArgs": 2 }],
+				"no-restricted-properties": [
+					"error",
+					{
+						"object": "vi",
+						"property": "mock",
+						"message": "Drive the SDK through its public API and the fetch option, never a mocked module"
+					},
+					{
+						"object": "vi",
+						"property": "doMock",
+						"message": "Drive the SDK through its public API and the fetch option, never a mocked module"
+					},
+					{
+						"object": "vi",
+						"property": "spyOn",
+						"message": "Test the logic as a pure function with its inputs instead of spying on it"
+					}
+				]
+			}
+		},
+		{
+			"files": ["test-d/**"],
+			"rules": {
+				"typescript/ban-ts-comment": [
+					"error",
+					{
+						"ts-expect-error": false,
+						"ts-ignore": true,
+						"ts-nocheck": true,
+						"ts-check": false
+					}
+				]
+			}
+		},
+		{
+			"files": ["vitest.config.ts", "test/readme/webhooks-workers.ts"],
+			"rules": {
+				"import/no-default-export": "off"
 			}
 		},
 		{
