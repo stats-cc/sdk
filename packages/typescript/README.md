@@ -159,8 +159,8 @@ try {
 | `WebhookVerificationError` | a webhook request failed verification                                       |
 
 A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another.
-A sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard, and
-under any such restriction `profiles.search` and `matches.listRecent` are refused.
+A sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under
+any such restriction `profiles.search` finds only the listed profiles, and `matches.listRecent` is refused.
 
 Quote `requestId` when you contact support. It is `req_` and a ULID, such as `req_01jcq7w8zk5m3n4p6r8t0v2x4z`, the
 same value the response's `x-request-id` header carries.
@@ -218,7 +218,7 @@ Items and leaderboards advance `page` until `pagination.total_pages`. Match hist
 `before` until a page comes back shorter than `limit`, 20 by default. Webhook subscriptions follow `next_cursor` until
 it is null, sending no `cursor` for the first page.
 
-Each page is a request and counts against the quota, so cap long walks with `maxItems`.
+Each page is a request, and outside the webhook routes counts against the quota, so cap long walks with `maxItems`.
 
 ## Webhooks
 
@@ -278,8 +278,8 @@ app.post("/webhooks/statscc", express.raw({ type: "application/json" }), async (
 times out after 10 s is retried, with the same `event.id`, so use it to skip duplicates. It is `evt_` and a ULID, such
 as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`, and the `webhook-id` header carries the same value.
 
-**Rolling a secret.** For 24 hours after a roll, each request carries one signature per valid secret, so a receiver
-holding either secret keeps verifying. To switch over without a gap, pass both:
+**Rolling a secret.** A roll keeps the old secret signing for the grace you choose, none, 1 hour or 24 hours, and until
+then each request carries one signature per valid secret, so a receiver holding either secret keeps verifying. To switch over without a gap, pass both:
 
 ```ts
 await verifyWebhook({ payload, headers, secret: [env.STATSCC_WEBHOOK_SECRET_NEW, env.STATSCC_WEBHOOK_SECRET_OLD] });

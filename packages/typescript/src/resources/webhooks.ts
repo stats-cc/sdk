@@ -38,8 +38,8 @@ export class Webhooks extends APIResource {
 }
 
 /**
- * Profile subscriptions of a webhook endpoint, named by the `wh_` id `webhooks.list` gives it. Each call counts once
- * against the quota. An id of another form throws `ValidationError` with an `invalid_id` issue.
+ * Profile subscriptions of a webhook endpoint, named by the `wh_` id `webhooks.list` gives it. No call counts against
+ * the quota. An id of another form throws `ValidationError` with an `invalid_id` issue.
  */
 export class WebhookProfiles extends APIResource {
 	/**

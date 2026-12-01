@@ -10,7 +10,7 @@ export class Matches extends APIResource {
 		return this.request({ method: "GET", path: `/v2/matches/${segment(matchId)}` }, options);
 	}
 
-	/** `POST /v2/matches/batch`: a minimal view of up to 10 matches. Counts once per id against the quota. */
+	/** `POST /v2/matches/batch`: a minimal view of up to 10 matches. Counts once against the quota, whatever the number of ids. */
 	batch(body: BodyOf<"batch_matches">, options?: RequestOptions): APIPromise<ResponseOf<"batch_matches">> {
 		return this.request({ method: "POST", path: "/v2/matches/batch", body }, options);
 	}

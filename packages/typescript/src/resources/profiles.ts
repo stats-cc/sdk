@@ -52,7 +52,7 @@ export class Profiles extends APIResource {
 		return this.request({ method: "GET", path: "/v2/profiles/search", query: params }, options);
 	}
 
-	/** `POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once per id against the quota. */
+	/** `POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once against the quota, whatever the number of ids. */
 	batch(body: BodyOf<"batch_profiles">, options?: RequestOptions): APIPromise<ResponseOf<"batch_profiles">> {
 		return this.request({ method: "POST", path: "/v2/profiles/batch", body }, options);
 	}
