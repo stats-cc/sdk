@@ -1,8 +1,8 @@
-//! Verifying the webhook requests stats.cc sends, and the events they carry.
+//! Verifying the webhook requests stats.cc sends, and the events they carry
 //!
 //! stats.cc signs each request by the [Standard Webhooks](https://www.standardwebhooks.com) specification.
 //! [`Webhook`] checks the signature against your endpoint's secret and the timestamp against a tolerance, then returns
-//! the typed [`WebhookEvent`]. Pass the raw body: a parsed and re-serialized one will not verify.
+//! the typed [`WebhookEvent`]. Pass the raw body: a parsed and re-serialized one will not verify
 //!
 //! ```no_run
 //! use statscc::webhooks::{Webhook, WebhookEventData};
@@ -20,13 +20,13 @@
 //! ```
 //!
 //! Answer with a 2xx quickly and do slow work afterwards: a request that fails or takes longer than 10 s is retried
-//! with the same [`WebhookEvent::id`], so use it to skip duplicates.
+//! with the same [`WebhookEvent::id`], so use it to skip duplicates
 
 mod events;
 mod verify;
 
 pub use events::{
-	MatchEndedData, MatchEndedProfile, ProfileUpdatedData, ProfileUpdatedRank, WebhookEvent, WebhookEventData,
-	WebhookEventId,
+    MatchEndedData, MatchEndedProfile, ProfileUpdatedData, ProfileUpdatedRank, WebhookEvent,
+    WebhookEventData, WebhookEventId,
 };
 pub use verify::{DEFAULT_TOLERANCE, Webhook, WebhookHeaders, WebhookVerificationError};

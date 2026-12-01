@@ -1,4 +1,4 @@
-//! Webhook signature verification and the typed events.
+//! Webhook signature verification and the typed events
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -17,274 +17,403 @@ const ID: &str = "evt_01jcq7w8zk5m3n4p6r8t0v2x4z";
 const TIMESTAMP: u64 = 1_800_000_000;
 
 fn now() -> SystemTime {
-	UNIX_EPOCH + Duration::from_secs(TIMESTAMP)
+    UNIX_EPOCH + Duration::from_secs(TIMESTAMP)
 }
 
 fn match_event() -> Value {
-	json!({
-		"id": ID,
-		"type": "match.ended",
-		"created_at": "2026-11-12T20:14:03Z",
-		"data": {
-			"match_id": "7d1faf77-1b21-4ad3-b6df-3368e087a9f4",
-			"season": "y10s4",
-			"mode": "ranked-bomb",
-			"map": "club-house",
-			"started_at": "2026-11-12T19:40:00Z",
-			"ended_at": "2026-11-12T20:13:41Z",
-			"scores": [4, 2],
-			"profiles": [{
-				"profile_id": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
-				"team": 0,
-				"result": "win",
-				"kills": 9,
-				"deaths": 4,
-				"rank_points_change": 24,
-			}],
-		},
-	})
+    json!({
+        "id": ID,
+        "type": "match.ended",
+        "created_at": "2026-11-12T20:14:03Z",
+        "data": {
+            "match_id": "7d1faf77-1b21-4ad3-b6df-3368e087a9f4",
+            "season": "y10s4",
+            "mode": "ranked-bomb",
+            "map": "club-house",
+            "started_at": "2026-11-12T19:40:00Z",
+            "ended_at": "2026-11-12T20:13:41Z",
+            "scores": [4, 2],
+            "profiles": [{
+                "profile_id": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
+                "team": 0,
+                "result": "win",
+                "kills": 9,
+                "deaths": 4,
+                "rank_points_change": 24,
+            }],
+        },
+    })
 }
 
 fn profile_event() -> Value {
-	json!({
-		"id": ID,
-		"type": "profile.updated",
-		"created_at": "2026-11-12T20:14:03Z",
-		"data": {
-			"profile_id": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
-			"username": "Nordwind",
-			"platform": "pc",
-			"level": 312,
-			"ranks": [{ "playlist": "ranked", "rank": "champion", "rank_points": 5120 }],
-			"updated_at": "2026-11-12T20:14:00Z",
-		},
-	})
+    json!({
+        "id": ID,
+        "type": "profile.updated",
+        "created_at": "2026-11-12T20:14:03Z",
+        "data": {
+            "profile_id": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
+            "username": "Nordwind",
+            "platform": "pc",
+            "level": 312,
+            "ranks": [{ "playlist": "ranked", "rank": "champion", "rank_points": 5120 }],
+            "updated_at": "2026-11-12T20:14:00Z",
+        },
+    })
 }
 
 fn new_secret(seed: u8) -> String {
-	format!("whsec_{}", STANDARD.encode([seed; 24]))
+    format!("whsec_{}", STANDARD.encode([seed; 24]))
 }
 
 fn sign(secret: &str, id: &str, timestamp: u64, body: &[u8]) -> String {
-	let key = STANDARD.decode(secret.trim_start_matches("whsec_")).unwrap();
-	let mut mac = Hmac::<Sha256>::new_from_slice(&key).unwrap();
-	mac.update(format!("{id}.{timestamp}.").as_bytes());
-	mac.update(body);
-	format!("v1,{}", STANDARD.encode(mac.finalize().into_bytes()))
+    let key = STANDARD
+        .decode(secret.trim_start_matches("whsec_"))
+        .unwrap();
+
+    let mut mac = Hmac::<Sha256>::new_from_slice(&key).unwrap();
+    mac.update(format!("{id}.{timestamp}.").as_bytes());
+    mac.update(body);
+    format!("v1,{}", STANDARD.encode(mac.finalize().into_bytes()))
 }
 
 fn headers(secrets: &[&str], body: &[u8]) -> http::HeaderMap {
-	let signature = secrets.iter().map(|secret| sign(secret, ID, TIMESTAMP, body)).collect::<Vec<_>>().join(" ");
-	let mut headers = http::HeaderMap::new();
-	headers.insert("webhook-id", ID.parse().unwrap());
-	headers.insert("webhook-timestamp", TIMESTAMP.to_string().parse().unwrap());
-	headers.insert("webhook-signature", signature.parse().unwrap());
-	headers
+    let signature = secrets
+        .iter()
+        .map(|secret| sign(secret, ID, TIMESTAMP, body))
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    let mut headers = http::HeaderMap::new();
+    headers.insert("webhook-id", ID.parse().unwrap());
+    headers.insert("webhook-timestamp", TIMESTAMP.to_string().parse().unwrap());
+    headers.insert("webhook-signature", signature.parse().unwrap());
+    headers
 }
 
 fn verification_error(result: statscc::Result<impl std::fmt::Debug>) -> WebhookVerificationError {
-	match result {
-		Err(Error::WebhookVerification(error)) => error,
-		other => panic!("expected a verification error, got {other:?}"),
-	}
+    match result {
+        Err(Error::WebhookVerification(error)) => error,
+        other => panic!("expected a verification error, got {other:?}"),
+    }
 }
 
 #[test]
 fn passes_the_standard_webhooks_reference_vector() {
-	let webhook = Webhook::new("whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw").unwrap();
-	let headers = [
-		("webhook-id", "msg_p5jXN8AQM9LWM0D4loKWxJek"),
-		("webhook-timestamp", "1614265330"),
-		("webhook-signature", "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="),
-	];
-	let at = UNIX_EPOCH + Duration::from_secs(1_614_265_330);
-	webhook.verify_signature_at(br#"{"test": 2432232314}"#, &headers, at).unwrap();
-	let tampered = verification_error(webhook.verify_signature_at(br#"{"test": 2432232315}"#, &headers, at));
-	assert_eq!(tampered, WebhookVerificationError::NoMatchingSignature);
+    let webhook = Webhook::new("whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw").unwrap();
+    let headers = [
+        ("webhook-id", "msg_p5jXN8AQM9LWM0D4loKWxJek"),
+        ("webhook-timestamp", "1614265330"),
+        (
+            "webhook-signature",
+            "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=",
+        ),
+    ];
+
+    let at = UNIX_EPOCH + Duration::from_secs(1_614_265_330);
+    webhook
+        .verify_signature_at(br#"{"test": 2432232314}"#, &headers, at)
+        .unwrap();
+
+    let tampered =
+        verification_error(webhook.verify_signature_at(br#"{"test": 2432232315}"#, &headers, at));
+    assert_eq!(tampered, WebhookVerificationError::NoMatchingSignature);
 }
 
 #[test]
 fn returns_a_typed_match_ended_event() {
-	let secret = new_secret(1);
-	let body = serde_json::to_vec(&match_event()).unwrap();
-	let event = Webhook::new(&secret).unwrap().verify_at(&body, &headers(&[&secret], &body), now()).unwrap();
-	assert_eq!(event.id, ID);
-	assert_eq!(event.event_type(), "match.ended");
-	let WebhookEventData::MatchEnded(data) = &event.data else { panic!("{event:?}") };
-	assert_eq!(data.scores, [4, 2]);
-	assert_eq!(data.profiles[0].rank_points_change, Some(24));
-	assert_eq!(serde_json::to_value(&event).unwrap(), match_event());
+    let secret = new_secret(1);
+    let body = serde_json::to_vec(&match_event()).unwrap();
+    let event = Webhook::new(&secret)
+        .unwrap()
+        .verify_at(&body, &headers(&[&secret], &body), now())
+        .unwrap();
+
+    assert_eq!(event.id, ID);
+    assert_eq!(event.event_type(), "match.ended");
+    let WebhookEventData::MatchEnded(data) = &event.data else {
+        panic!("{event:?}")
+    };
+
+    assert_eq!(data.scores, [4, 2]);
+    assert_eq!(data.profiles[0].rank_points_change, Some(24));
+    assert_eq!(serde_json::to_value(&event).unwrap(), match_event());
 }
 
 #[test]
 fn returns_a_typed_profile_updated_event() {
-	let secret = new_secret(2);
-	let body = serde_json::to_vec(&profile_event()).unwrap();
-	let event = Webhook::new(&secret).unwrap().verify_at(&body, &headers(&[&secret], &body), now()).unwrap();
-	let WebhookEventData::ProfileUpdated(data) = &event.data else { panic!("{event:?}") };
-	assert_eq!(data.username, "Nordwind");
-	assert_eq!(data.ranks[0].rank_points, 5120);
-	assert_eq!(serde_json::to_value(&event).unwrap(), profile_event());
+    let secret = new_secret(2);
+    let body = serde_json::to_vec(&profile_event()).unwrap();
+    let event = Webhook::new(&secret)
+        .unwrap()
+        .verify_at(&body, &headers(&[&secret], &body), now())
+        .unwrap();
+
+    let WebhookEventData::ProfileUpdated(data) = &event.data else {
+        panic!("{event:?}")
+    };
+
+    assert_eq!(data.username, "Nordwind");
+    assert_eq!(data.ranks[0].rank_points, 5120);
+    assert_eq!(serde_json::to_value(&event).unwrap(), profile_event());
 }
 
 #[test]
 fn leaves_level_unset_when_the_game_reported_none() {
-	let secret = new_secret(4);
-	let mut event = profile_event();
-	event["data"].as_object_mut().unwrap().remove("level");
-	let body = serde_json::to_vec(&event).unwrap();
-	let event = Webhook::new(&secret).unwrap().verify_at(&body, &headers(&[&secret], &body), now()).unwrap();
-	let WebhookEventData::ProfileUpdated(data) = &event.data else { panic!("{event:?}") };
-	assert_eq!(data.level, None);
+    let secret = new_secret(4);
+    let mut event = profile_event();
+    event["data"].as_object_mut().unwrap().remove("level");
+    let body = serde_json::to_vec(&event).unwrap();
+    let event = Webhook::new(&secret)
+        .unwrap()
+        .verify_at(&body, &headers(&[&secret], &body), now())
+        .unwrap();
+
+    let WebhookEventData::ProfileUpdated(data) = &event.data else {
+        panic!("{event:?}")
+    };
+
+    assert_eq!(data.level, None);
 }
 
 #[test]
 fn keeps_unknown_event_types_as_json() {
-	let secret = new_secret(3);
-	let body = br#"{"id":"evt_01jcq7w8zk5m3n4p6r8t0v2x4y","type":"profile.renamed","created_at":"2026-11-12T20:14:03Z","data":{"x":1}}"#;
-	let event = Webhook::new(&secret).unwrap().verify_at(body, &headers(&[&secret], body), now()).unwrap();
-	assert_eq!(event.event_type(), "profile.renamed");
-	assert!(matches!(&event.data, WebhookEventData::Unknown { data, .. } if data == &json!({ "x": 1 })));
+    let secret = new_secret(3);
+    let body = br#"{"id":"evt_01jcq7w8zk5m3n4p6r8t0v2x4y","type":"profile.renamed","created_at":"2026-11-12T20:14:03Z","data":{"x":1}}"#;
+    let event = Webhook::new(&secret)
+        .unwrap()
+        .verify_at(body, &headers(&[&secret], body), now())
+        .unwrap();
+
+    assert_eq!(event.event_type(), "profile.renamed");
+    assert!(
+        matches!(&event.data, WebhookEventData::Unknown { data, .. } if data == &json!({ "x": 1 }))
+    );
 }
 
 #[test]
 fn accepts_any_of_several_signatures_as_sent_during_a_secret_roll() {
-	let (previous, current) = (new_secret(4), new_secret(5));
-	let body = serde_json::to_vec(&match_event()).unwrap();
-	let both = headers(&[&previous, &current], &body);
-	Webhook::new(&previous).unwrap().verify_at(&body, &both, now()).unwrap();
-	Webhook::new(&current).unwrap().verify_at(&body, &both, now()).unwrap();
+    let (previous, current) = (new_secret(4), new_secret(5));
+    let body = serde_json::to_vec(&match_event()).unwrap();
+    let both = headers(&[&previous, &current], &body);
+    Webhook::new(&previous)
+        .unwrap()
+        .verify_at(&body, &both, now())
+        .unwrap();
+
+    Webhook::new(&current)
+        .unwrap()
+        .verify_at(&body, &both, now())
+        .unwrap();
 }
 
 #[test]
 fn accepts_several_secrets_on_the_receiving_side() {
-	let current = new_secret(6);
-	let body = serde_json::to_vec(&match_event()).unwrap();
-	let webhook = Webhook::with_secrets([new_secret(7), current.clone()]).unwrap();
-	webhook.verify_at(&body, &headers(&[&current], &body), now()).unwrap();
+    let current = new_secret(6);
+    let body = serde_json::to_vec(&match_event()).unwrap();
+    let webhook = Webhook::with_secrets([new_secret(7), current.clone()]).unwrap();
+    webhook
+        .verify_at(&body, &headers(&[&current], &body), now())
+        .unwrap();
 }
 
 #[test]
 fn ignores_signature_versions_it_does_not_know() {
-	let secret = new_secret(8);
-	let body = serde_json::to_vec(&match_event()).unwrap();
-	let mut headers = headers(&[&secret], &body);
-	let signature = format!("v2,AAAA v1,!!notbase64 {}", sign(&secret, ID, TIMESTAMP, &body));
-	headers.insert("webhook-signature", signature.parse().unwrap());
-	Webhook::new(&secret).unwrap().verify_at(&body, &headers, now()).unwrap();
+    let secret = new_secret(8);
+    let body = serde_json::to_vec(&match_event()).unwrap();
+    let mut headers = headers(&[&secret], &body);
+    let signature = format!(
+        "v2,AAAA v1,!!notbase64 {}",
+        sign(&secret, ID, TIMESTAMP, &body)
+    );
 
-	headers.insert("webhook-signature", format!("v2,{}", &sign(&secret, ID, TIMESTAMP, &body)[3..]).parse().unwrap());
-	let error = verification_error(Webhook::new(&secret).unwrap().verify_at(&body, &headers, now()));
-	assert_eq!(error, WebhookVerificationError::NoMatchingSignature);
+    headers.insert("webhook-signature", signature.parse().unwrap());
+    Webhook::new(&secret)
+        .unwrap()
+        .verify_at(&body, &headers, now())
+        .unwrap();
+
+    headers.insert(
+        "webhook-signature",
+        format!("v2,{}", &sign(&secret, ID, TIMESTAMP, &body)[3..])
+            .parse()
+            .unwrap(),
+    );
+
+    let error = verification_error(Webhook::new(&secret).unwrap().verify_at(
+        &body,
+        &headers,
+        now(),
+    ));
+
+    assert_eq!(error, WebhookVerificationError::NoMatchingSignature);
 }
 
 #[test]
 fn accepts_a_secret_without_the_prefix() {
-	let secret = new_secret(9);
-	let body = serde_json::to_vec(&match_event()).unwrap();
-	let bare = secret.trim_start_matches("whsec_");
-	Webhook::new(bare).unwrap().verify_at(&body, &headers(&[&secret], &body), now()).unwrap();
+    let secret = new_secret(9);
+    let body = serde_json::to_vec(&match_event()).unwrap();
+    let bare = secret.trim_start_matches("whsec_");
+    Webhook::new(bare)
+        .unwrap()
+        .verify_at(&body, &headers(&[&secret], &body), now())
+        .unwrap();
 }
 
 #[test]
 fn refuses_a_request_missing_a_header() {
-	let secret = new_secret(10);
-	let body = serde_json::to_vec(&match_event()).unwrap();
-	let webhook = Webhook::new(&secret).unwrap();
-	for name in ["webhook-id", "webhook-timestamp", "webhook-signature"] {
-		let mut headers = headers(&[&secret], &body);
-		headers.remove(name);
-		let error = verification_error(webhook.verify_at(&body, &headers, now()));
-		assert_eq!(error, WebhookVerificationError::MissingHeader(name));
-	}
+    let secret = new_secret(10);
+    let body = serde_json::to_vec(&match_event()).unwrap();
+    let webhook = Webhook::new(&secret).unwrap();
+
+    for name in ["webhook-id", "webhook-timestamp", "webhook-signature"] {
+        let mut headers = headers(&[&secret], &body);
+        headers.remove(name);
+        let error = verification_error(webhook.verify_at(&body, &headers, now()));
+        assert_eq!(error, WebhookVerificationError::MissingHeader(name));
+    }
 }
 
 #[test]
 fn refuses_a_timestamp_outside_the_tolerance() {
-	let secret = new_secret(11);
-	let body = serde_json::to_vec(&match_event()).unwrap();
-	let headers = headers(&[&secret], &body);
-	let webhook = Webhook::new(&secret).unwrap();
+    let secret = new_secret(11);
+    let body = serde_json::to_vec(&match_event()).unwrap();
+    let headers = headers(&[&secret], &body);
+    let webhook = Webhook::new(&secret).unwrap();
 
-	webhook.verify_at(&body, &headers, now() + Duration::from_secs(300)).unwrap();
-	webhook.verify_at(&body, &headers, now() - Duration::from_secs(300)).unwrap();
-	let old = verification_error(webhook.verify_at(&body, &headers, now() + Duration::from_secs(301)));
-	assert_eq!(old, WebhookVerificationError::TimestampTooOld);
-	let future = verification_error(webhook.verify_at(&body, &headers, now() - Duration::from_secs(301)));
-	assert_eq!(future, WebhookVerificationError::TimestampTooNew);
+    webhook
+        .verify_at(&body, &headers, now() + Duration::from_secs(300))
+        .unwrap();
 
-	let strict = webhook.tolerance(Duration::from_secs(10));
-	let error = verification_error(strict.verify_at(&body, &headers, now() + Duration::from_secs(11)));
-	assert_eq!(error, WebhookVerificationError::TimestampTooOld);
+    webhook
+        .verify_at(&body, &headers, now() - Duration::from_secs(300))
+        .unwrap();
+
+    let old =
+        verification_error(webhook.verify_at(&body, &headers, now() + Duration::from_secs(301)));
+    assert_eq!(old, WebhookVerificationError::TimestampTooOld);
+    let future =
+        verification_error(webhook.verify_at(&body, &headers, now() - Duration::from_secs(301)));
+    assert_eq!(future, WebhookVerificationError::TimestampTooNew);
+
+    let strict = webhook.tolerance(Duration::from_secs(10));
+    let error =
+        verification_error(strict.verify_at(&body, &headers, now() + Duration::from_secs(11)));
+    assert_eq!(error, WebhookVerificationError::TimestampTooOld);
 }
 
 #[test]
 fn refuses_a_signature_over_a_changed_timestamp() {
-	let secret = new_secret(12);
-	let body = serde_json::to_vec(&match_event()).unwrap();
-	let mut headers = headers(&[&secret], &body);
-	headers.insert("webhook-timestamp", (TIMESTAMP + 1).to_string().parse().unwrap());
-	let error = verification_error(Webhook::new(&secret).unwrap().verify_at(&body, &headers, now()));
-	assert_eq!(error, WebhookVerificationError::NoMatchingSignature);
+    let secret = new_secret(12);
+    let body = serde_json::to_vec(&match_event()).unwrap();
+    let mut headers = headers(&[&secret], &body);
+    headers.insert(
+        "webhook-timestamp",
+        (TIMESTAMP + 1).to_string().parse().unwrap(),
+    );
+
+    let error = verification_error(Webhook::new(&secret).unwrap().verify_at(
+        &body,
+        &headers,
+        now(),
+    ));
+
+    assert_eq!(error, WebhookVerificationError::NoMatchingSignature);
 }
 
 #[test]
 fn refuses_the_wrong_secret_and_a_changed_body() {
-	let secret = new_secret(13);
-	let body = serde_json::to_vec(&match_event()).unwrap();
-	let headers = headers(&[&secret], &body);
-	let wrong = verification_error(Webhook::new(&new_secret(14)).unwrap().verify_at(&body, &headers, now()));
-	assert_eq!(wrong, WebhookVerificationError::NoMatchingSignature);
-	let mut changed = body.clone();
-	changed.push(b' ');
-	let changed = verification_error(Webhook::new(&secret).unwrap().verify_at(&changed, &headers, now()));
-	assert_eq!(changed, WebhookVerificationError::NoMatchingSignature);
+    let secret = new_secret(13);
+    let body = serde_json::to_vec(&match_event()).unwrap();
+    let headers = headers(&[&secret], &body);
+    let wrong = verification_error(Webhook::new(&new_secret(14)).unwrap().verify_at(
+        &body,
+        &headers,
+        now(),
+    ));
+
+    assert_eq!(wrong, WebhookVerificationError::NoMatchingSignature);
+    let mut changed = body.clone();
+    changed.push(b' ');
+    let changed = verification_error(Webhook::new(&secret).unwrap().verify_at(
+        &changed,
+        &headers,
+        now(),
+    ));
+
+    assert_eq!(changed, WebhookVerificationError::NoMatchingSignature);
 }
 
 #[test]
 fn reports_a_verified_body_that_is_not_an_event() {
-	let secret = new_secret(15);
-	let body = br#"{"test": 1}"#;
-	let error = verification_error(Webhook::new(&secret).unwrap().verify_at(body, &headers(&[&secret], body), now()));
-	assert!(matches!(error, WebhookVerificationError::InvalidPayload(_)), "{error:?}");
+    let secret = new_secret(15);
+    let body = br#"{"test": 1}"#;
+    let error = verification_error(Webhook::new(&secret).unwrap().verify_at(
+        body,
+        &headers(&[&secret], body),
+        now(),
+    ));
+
+    assert!(
+        matches!(error, WebhookVerificationError::InvalidPayload(_)),
+        "{error:?}"
+    );
 }
 
 #[test]
 fn rejects_a_malformed_secret() {
-	assert!(matches!(Webhook::new("whsec_!!!"), Err(Error::Config(_))));
-	assert!(matches!(Webhook::with_secrets(Vec::<String>::new()), Err(Error::Config(_))));
+    assert!(matches!(Webhook::new("whsec_!!!"), Err(Error::Config(_))));
+    assert!(matches!(
+        Webhook::with_secrets(Vec::<String>::new()),
+        Err(Error::Config(_))
+    ));
 }
 
 #[test]
 fn reads_headers_case_insensitively_from_any_shape() {
-	let secret = new_secret(16);
-	let body = serde_json::to_vec(&match_event()).unwrap();
-	let signature = sign(&secret, ID, TIMESTAMP, &body);
-	let timestamp = TIMESTAMP.to_string();
-	let webhook = Webhook::new(&secret).unwrap();
+    let secret = new_secret(16);
+    let body = serde_json::to_vec(&match_event()).unwrap();
+    let signature = sign(&secret, ID, TIMESTAMP, &body);
+    let timestamp = TIMESTAMP.to_string();
+    let webhook = Webhook::new(&secret).unwrap();
 
-	let pairs =
-		vec![("Webhook-Id", ID), ("WEBHOOK-TIMESTAMP", timestamp.as_str()), ("Webhook-Signature", signature.as_str())];
-	webhook.verify_at(&body, &pairs, now()).unwrap();
+    let pairs = vec![
+        ("Webhook-Id", ID),
+        ("WEBHOOK-TIMESTAMP", timestamp.as_str()),
+        ("Webhook-Signature", signature.as_str()),
+    ];
 
-	let map: HashMap<String, String> = pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
-	webhook.verify_at(&body, &map, now()).unwrap();
+    webhook.verify_at(&body, &pairs, now()).unwrap();
+
+    let map: HashMap<String, String> = pairs
+        .iter()
+        .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+        .collect();
+
+    webhook.verify_at(&body, &map, now()).unwrap();
 }
 
 #[test]
 fn verifies_from_the_client_against_the_current_time() {
-	let secret = new_secret(17);
-	let body = serde_json::to_vec(&match_event()).unwrap();
-	let timestamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
-	let signature = sign(&secret, ID, timestamp, &body);
-	let timestamp = timestamp.to_string();
-	let fresh =
-		[("webhook-id", ID), ("webhook-timestamp", timestamp.as_str()), ("webhook-signature", signature.as_str())];
-	let client = StatsCC::builder().no_api_key().build().unwrap();
-	let event = client.webhooks().verify(&body, &fresh, [&secret]).unwrap();
-	assert_eq!(event.event_type(), "match.ended");
+    let secret = new_secret(17);
+    let body = serde_json::to_vec(&match_event()).unwrap();
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
 
-	let stale = headers(&[&secret], &body);
-	let error = verification_error(client.webhooks().verify(&body, &stale, [&secret]));
-	assert_eq!(error, WebhookVerificationError::TimestampTooNew);
+    let signature = sign(&secret, ID, timestamp, &body);
+    let timestamp = timestamp.to_string();
+    let fresh = [
+        ("webhook-id", ID),
+        ("webhook-timestamp", timestamp.as_str()),
+        ("webhook-signature", signature.as_str()),
+    ];
+
+    let client = StatsCC::builder().no_api_key().build().unwrap();
+    let event = client.webhooks().verify(&body, &fresh, [&secret]).unwrap();
+    assert_eq!(event.event_type(), "match.ended");
+
+    let stale = headers(&[&secret], &body);
+    let error = verification_error(client.webhooks().verify(&body, &stale, [&secret]));
+    assert_eq!(error, WebhookVerificationError::TimestampTooNew);
 }

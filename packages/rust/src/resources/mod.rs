@@ -1,5 +1,5 @@
 //! The API's resources, one struct per tag of the OpenAPI document. Reach them from the client, such as
-//! [`StatsCC::profiles`](crate::StatsCC::profiles).
+//! [`StatsCC::profiles`](crate::StatsCC::profiles)
 
 mod bans;
 mod config;

@@ -6,19 +6,21 @@ use http::{HeaderMap, HeaderName, HeaderValue};
 use url::Url;
 
 use crate::error::{Error, Result};
-use crate::resources::{Bans, Config, Distributions, Items, Leaderboards, Matches, Profiles, Webhooks};
+use crate::resources::{
+    Bans, Config, Distributions, Items, Leaderboards, Matches, Profiles, Webhooks,
+};
 use crate::response::ResponseMeta;
 
-/// The production Siege API.
+/// The production Siege API
 pub const DEFAULT_BASE_URL: &str = "https://api.stats.cc/siege";
 
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 const DEFAULT_MAX_RETRIES: u32 = 2;
 const DEFAULT_MAX_RETRY_DELAY: Duration = Duration::from_secs(60);
 
-/// The stats.cc Siege API client.
+/// The stats.cc Siege API client
 ///
-/// Cheap to clone: clones share one connection pool and one [`last_response`](Self::last_response).
+/// Cheap to clone: clones share one connection pool and one [`last_response`](Self::last_response)
 ///
 /// ```no_run
 /// # async fn run() -> statscc::Result<()> {
@@ -29,133 +31,144 @@ const DEFAULT_MAX_RETRY_DELAY: Duration = Duration::from_secs(60);
 /// ```
 #[derive(Clone)]
 pub struct StatsCC {
-	pub(crate) inner: Arc<Inner>,
+    pub(crate) inner: Arc<Inner>,
 }
 
 pub(crate) struct Inner {
-	pub(crate) http: reqwest::Client,
-	pub(crate) api_key: Option<HeaderValue>,
-	pub(crate) base_url: Url,
-	pub(crate) timeout: Duration,
-	pub(crate) max_retries: u32,
-	pub(crate) max_retry_delay: Duration,
-	pub(crate) headers: HeaderMap,
-	last_response: Mutex<Option<ResponseMeta>>,
+    pub(crate) http: reqwest::Client,
+    pub(crate) api_key: Option<HeaderValue>,
+    pub(crate) base_url: Url,
+    pub(crate) timeout: Duration,
+    pub(crate) max_retries: u32,
+    pub(crate) max_retry_delay: Duration,
+    pub(crate) headers: HeaderMap,
+    last_response: Mutex<Option<ResponseMeta>>,
 }
 
 impl StatsCC {
-	/// A client sending `api_key`, secret or publishable, with every other option at its default. The base URL comes
-	/// from `STATSCC_BASE_URL`, else production. [`builder`](Self::builder) sets the other options.
-	///
-	/// ```no_run
-	/// # fn run() -> statscc::Result<()> {
-	/// let statscc = statscc::StatsCC::new("scc_pub_...")?;
-	/// # Ok(())
-	/// # }
-	/// ```
-	///
-	/// # Errors
-	///
-	/// [`Error::Config`] when the key is not a valid header value or `STATSCC_BASE_URL` is not usable.
-	pub fn new(api_key: impl Into<String>) -> Result<Self> {
-		Self::builder().api_key(api_key).build()
-	}
+    /// A client sending `api_key`, secret or publishable, with every other option at its default. The base URL comes
+    /// from `STATSCC_BASE_URL`, else production. [`builder`](Self::builder) sets the other options
+    ///
+    /// ```no_run
+    /// # fn run() -> statscc::Result<()> {
+    /// let statscc = statscc::StatsCC::new("scc_pub_...")?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Config`] when the key is not a valid header value or `STATSCC_BASE_URL` is not usable
+    pub fn new(api_key: impl Into<String>) -> Result<Self> {
+        Self::builder().api_key(api_key).build()
+    }
 
-	/// A client with every default: the key from `STATSCC_API_KEY`, or none when it is unset, and the base URL from
-	/// `STATSCC_BASE_URL`, else production.
-	///
-	/// # Errors
-	///
-	/// [`Error::Config`] when `STATSCC_BASE_URL` or `STATSCC_API_KEY` is not usable.
-	pub fn from_env() -> Result<Self> {
-		Self::builder().build()
-	}
+    /// A client with every default: the key from `STATSCC_API_KEY`, or none when it is unset, and the base URL from
+    /// `STATSCC_BASE_URL`, else production
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Config`] when `STATSCC_BASE_URL` or `STATSCC_API_KEY` is not usable
+    pub fn from_env() -> Result<Self> {
+        Self::builder().build()
+    }
 
-	/// Starts configuring a client, the key included. Left unset, the key is read from `STATSCC_API_KEY`.
-	pub fn builder() -> ClientBuilder {
-		ClientBuilder::default()
-	}
+    /// Starts configuring a client, the key included. Left unset, the key is read from `STATSCC_API_KEY`
+    pub fn builder() -> ClientBuilder {
+        ClientBuilder::default()
+    }
 
-	/// Game concepts every other response refers to by slug.
-	pub fn config(&self) -> Config<'_> {
-		Config::new(self)
-	}
+    /// Game concepts every other response refers to by slug
+    pub fn config(&self) -> Config<'_> {
+        Config::new(self)
+    }
 
-	/// Profiles: lookups, search, and each profile's stats and history.
-	pub fn profiles(&self) -> Profiles<'_> {
-		Profiles::new(self)
-	}
+    /// Profiles: lookups, search, and each profile's stats and history
+    pub fn profiles(&self) -> Profiles<'_> {
+        Profiles::new(self)
+    }
 
-	/// Matches.
-	pub fn matches(&self) -> Matches<'_> {
-		Matches::new(self)
-	}
+    /// Matches
+    pub fn matches(&self) -> Matches<'_> {
+        Matches::new(self)
+    }
 
-	/// Leaderboards.
-	pub fn leaderboards(&self) -> Leaderboards<'_> {
-		Leaderboards::new(self)
-	}
+    /// Leaderboards
+    pub fn leaderboards(&self) -> Leaderboards<'_> {
+        Leaderboards::new(self)
+    }
 
-	/// Rank distributions.
-	pub fn distributions(&self) -> Distributions<'_> {
-		Distributions::new(self)
-	}
+    /// Rank distributions
+    pub fn distributions(&self) -> Distributions<'_> {
+        Distributions::new(self)
+    }
 
-	/// The bans timeline.
-	pub fn bans(&self) -> Bans<'_> {
-		Bans::new(self)
-	}
+    /// The bans timeline
+    pub fn bans(&self) -> Bans<'_> {
+        Bans::new(self)
+    }
 
-	/// Marketplace items.
-	pub fn items(&self) -> Items<'_> {
-		Items::new(self)
-	}
+    /// Marketplace items
+    pub fn items(&self) -> Items<'_> {
+        Items::new(self)
+    }
 
-	/// Webhook endpoints, their profile subscriptions, and signature verification.
-	pub fn webhooks(&self) -> Webhooks<'_> {
-		Webhooks::new(self)
-	}
+    /// Webhook endpoints, their profile subscriptions, and signature verification
+    pub fn webhooks(&self) -> Webhooks<'_> {
+        Webhooks::new(self)
+    }
 
-	/// The status, request id, rate-limit and quota state of the latest response this client or a clone of it
-	/// received, retries included. With requests in flight at once, prefer
-	/// [`Request::with_response`](crate::Request::with_response) on the call itself.
-	///
-	/// ```no_run
-	/// # async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
-	/// statscc.profiles().get(id).await?;
-	/// if let Some(quota) = statscc.last_response().and_then(|response| response.quota) {
-	///     println!("{} of {} requests left", quota.remaining, quota.limit);
-	/// }
-	/// # Ok(())
-	/// # }
-	/// ```
-	pub fn last_response(&self) -> Option<ResponseMeta> {
-		self.inner.last_response.lock().unwrap_or_else(PoisonError::into_inner).clone()
-	}
+    /// The status, request id, rate-limit and quota state of the latest response this client or a clone of it
+    /// received, retries included. With requests in flight at once, prefer
+    /// [`Request::with_response`](crate::Request::with_response) on the call itself
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
+    /// statscc.profiles().get(id).await?;
+    /// if let Some(quota) = statscc.last_response().and_then(|response| response.quota) {
+    ///     println!("{} of {} requests left", quota.remaining, quota.limit);
+    /// }
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn last_response(&self) -> Option<ResponseMeta> {
+        self.inner
+            .last_response
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
 
-	pub(crate) fn record_response(&self, meta: &ResponseMeta) {
-		*self.inner.last_response.lock().unwrap_or_else(PoisonError::into_inner) = Some(meta.clone());
-	}
+    pub(crate) fn record_response(&self, meta: &ResponseMeta) {
+        *self
+            .inner
+            .last_response
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(meta.clone());
+    }
 
-	/// The base URL requests go to.
-	pub fn base_url(&self) -> &str {
-		self.inner.base_url.as_str()
-	}
+    /// The base URL requests go to
+    pub fn base_url(&self) -> &str {
+        self.inner.base_url.as_str()
+    }
 }
 
 impl fmt::Debug for StatsCC {
-	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-		f.debug_struct("StatsCC")
-			.field("base_url", &self.inner.base_url.as_str())
-			.field("api_key", &self.inner.api_key.as_ref().map(|_| "<redacted>"))
-			.field("timeout", &self.inner.timeout)
-			.field("max_retries", &self.inner.max_retries)
-			.field("max_retry_delay", &self.inner.max_retry_delay)
-			.finish_non_exhaustive()
-	}
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("StatsCC")
+            .field("base_url", &self.inner.base_url.as_str())
+            .field(
+                "api_key",
+                &self.inner.api_key.as_ref().map(|_| "<redacted>"),
+            )
+            .field("timeout", &self.inner.timeout)
+            .field("max_retries", &self.inner.max_retries)
+            .field("max_retry_delay", &self.inner.max_retry_delay)
+            .finish_non_exhaustive()
+    }
 }
 
-/// Configures a [`StatsCC`]. Every option has a default, so `StatsCC::builder().build()` is a working client.
+/// Configures a [`StatsCC`]. Every option has a default, so `StatsCC::builder().build()` is a working client
 ///
 /// ```no_run
 /// use std::time::Duration;
@@ -173,138 +186,152 @@ impl fmt::Debug for StatsCC {
 #[derive(Default)]
 #[must_use]
 pub struct ClientBuilder {
-	api_key: Option<Option<String>>,
-	base_url: Option<String>,
-	timeout: Option<Duration>,
-	max_retries: Option<u32>,
-	max_retry_delay: Option<Duration>,
-	headers: Vec<(String, String)>,
-	http: Option<reqwest::Client>,
+    api_key: Option<Option<String>>,
+    base_url: Option<String>,
+    timeout: Option<Duration>,
+    max_retries: Option<u32>,
+    max_retry_delay: Option<Duration>,
+    headers: Vec<(String, String)>,
+    http: Option<reqwest::Client>,
 }
 
 impl ClientBuilder {
-	/// The application's API key, secret or publishable. Defaults to `STATSCC_API_KEY`. Every route needs one;
-	/// only webhook verification works without it.
-	pub fn api_key(mut self, api_key: impl Into<String>) -> Self {
-		self.api_key = Some(Some(api_key.into()));
-		self
-	}
+    /// The application's API key, secret or publishable. Defaults to `STATSCC_API_KEY`. Every route needs one;
+    /// only webhook verification works without it
+    pub fn api_key(mut self, api_key: impl Into<String>) -> Self {
+        self.api_key = Some(Some(api_key.into()));
+        self
+    }
 
-	/// Sends no API key, even when `STATSCC_API_KEY` is set.
-	pub fn no_api_key(mut self) -> Self {
-		self.api_key = Some(None);
-		self
-	}
+    /// Sends no API key, even when `STATSCC_API_KEY` is set
+    pub fn no_api_key(mut self) -> Self {
+        self.api_key = Some(None);
+        self
+    }
 
-	/// Defaults to `STATSCC_BASE_URL`, then [`DEFAULT_BASE_URL`].
-	pub fn base_url(mut self, base_url: impl Into<String>) -> Self {
-		self.base_url = Some(base_url.into());
-		self
-	}
+    /// Defaults to `STATSCC_BASE_URL`, then [`DEFAULT_BASE_URL`]
+    pub fn base_url(mut self, base_url: impl Into<String>) -> Self {
+        self.base_url = Some(base_url.into());
+        self
+    }
 
-	/// How long each attempt may take, its body included, before it is abandoned and retried. Defaults to 30 s.
-	pub fn timeout(mut self, timeout: Duration) -> Self {
-		self.timeout = Some(timeout);
-		self
-	}
+    /// How long each attempt may take, its body included, before it is abandoned and retried. Defaults to 30 s
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.timeout = Some(timeout);
+        self
+    }
 
-	/// Retries of a 429 or 5xx response, a timeout or a connection failure. Defaults to 2.
-	pub fn max_retries(mut self, max_retries: u32) -> Self {
-		self.max_retries = Some(max_retries);
-		self
-	}
+    /// Retries of a 429 or 5xx response, a timeout or a connection failure. Defaults to 2
+    pub fn max_retries(mut self, max_retries: u32) -> Self {
+        self.max_retries = Some(max_retries);
+        self
+    }
 
-	/// The longest `Retry-After` the client waits out before retrying. A longer one returns the error at once.
-	/// Defaults to 60 s.
-	pub fn max_retry_delay(mut self, max_retry_delay: Duration) -> Self {
-		self.max_retry_delay = Some(max_retry_delay);
-		self
-	}
+    /// The longest `Retry-After` the client waits out before retrying. A longer one returns the error at once.
+    /// Defaults to 60 s
+    pub fn max_retry_delay(mut self, max_retry_delay: Duration) -> Self {
+        self.max_retry_delay = Some(max_retry_delay);
+        self
+    }
 
-	/// A header sent with every request.
-	pub fn header(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
-		self.headers.push((name.into(), value.into()));
-		self
-	}
+    /// A header sent with every request
+    pub fn header(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
+        self.headers.push((name.into(), value.into()));
+        self
+    }
 
-	/// The `reqwest` client to send requests with, to share a connection pool or set a proxy. Its own timeout, if
-	/// any, applies on top of [`timeout`](Self::timeout).
-	pub fn http_client(mut self, client: reqwest::Client) -> Self {
-		self.http = Some(client);
-		self
-	}
+    /// The `reqwest` client to send requests with, to share a connection pool or set a proxy. Its own timeout, if
+    /// any, applies on top of [`timeout`](Self::timeout)
+    pub fn http_client(mut self, client: reqwest::Client) -> Self {
+        self.http = Some(client);
+        self
+    }
 
-	/// Builds the client.
-	///
-	/// # Errors
-	///
-	/// [`Error::Config`] when the base URL is not an absolute `http` or `https` URL, a header or the API key is not a
-	/// valid header value, or the HTTP client cannot start.
-	pub fn build(self) -> Result<StatsCC> {
-		let api_key = match self.api_key {
-			Some(api_key) => api_key,
-			None => read_env("STATSCC_API_KEY"),
-		};
-		let api_key = api_key
-			.map(|key| {
-				let mut value = HeaderValue::from_str(&key)
-					.map_err(|_| Error::Config("the API key is not a valid header value".into()))?;
-				value.set_sensitive(true);
-				Ok::<_, Error>(value)
-			})
-			.transpose()?;
+    /// Builds the client
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Config`] when the base URL is not an absolute `http` or `https` URL, a header or the API key is not a
+    /// valid header value, or the HTTP client cannot start
+    pub fn build(self) -> Result<StatsCC> {
+        let api_key = match self.api_key {
+            Some(api_key) => api_key,
+            None => read_env("STATSCC_API_KEY"),
+        };
 
-		let base_url = self.base_url.or_else(|| read_env("STATSCC_BASE_URL"));
-		let base_url = base_url.as_deref().unwrap_or(DEFAULT_BASE_URL);
-		let base_url = Url::parse(base_url.trim_end_matches('/'))
-			.map_err(|error| Error::Config(format!("invalid base URL {base_url:?}: {error}")))?;
-		if !matches!(base_url.scheme(), "http" | "https") || base_url.cannot_be_a_base() {
-			return Err(Error::Config(format!("invalid base URL {:?}: not an http(s) URL", base_url.as_str())));
-		}
+        let api_key = api_key
+            .map(|key| {
+                let mut value = HeaderValue::from_str(&key)
+                    .map_err(|_| Error::Config("the API key is not a valid header value".into()))?;
+                value.set_sensitive(true);
+                Ok::<_, Error>(value)
+            })
+            .transpose()?;
 
-		let mut headers = HeaderMap::new();
-		for (name, value) in self.headers {
-			let name = HeaderName::try_from(name.as_str())
-				.map_err(|_| Error::Config(format!("invalid header name {name:?}")))?;
-			let value =
-				HeaderValue::try_from(value).map_err(|_| Error::Config(format!("invalid value for header {name}")))?;
-			headers.insert(name, value);
-		}
+        let base_url = self.base_url.or_else(|| read_env("STATSCC_BASE_URL"));
+        let base_url = base_url.as_deref().unwrap_or(DEFAULT_BASE_URL);
+        let base_url = Url::parse(base_url.trim_end_matches('/'))
+            .map_err(|error| Error::Config(format!("invalid base URL {base_url:?}: {error}")))?;
+        if !matches!(base_url.scheme(), "http" | "https") || base_url.cannot_be_a_base() {
+            return Err(Error::Config(format!(
+                "invalid base URL {:?}: not an http(s) URL",
+                base_url.as_str()
+            )));
+        }
 
-		let http = match self.http {
-			Some(http) => http,
-			None => reqwest::Client::builder()
-				.build()
-				.map_err(|error| Error::Config(format!("could not start the HTTP client: {error}")))?,
-		};
+        let mut headers = HeaderMap::new();
 
-		Ok(StatsCC {
-			inner: Arc::new(Inner {
-				http,
-				api_key,
-				base_url,
-				timeout: self.timeout.unwrap_or(DEFAULT_TIMEOUT),
-				max_retries: self.max_retries.unwrap_or(DEFAULT_MAX_RETRIES),
-				max_retry_delay: self.max_retry_delay.unwrap_or(DEFAULT_MAX_RETRY_DELAY),
-				headers,
-				last_response: Mutex::new(None),
-			}),
-		})
-	}
+        for (name, value) in self.headers {
+            let name = HeaderName::try_from(name.as_str())
+                .map_err(|_| Error::Config(format!("invalid header name {name:?}")))?;
+            let value = HeaderValue::try_from(value)
+                .map_err(|_| Error::Config(format!("invalid value for header {name}")))?;
+            headers.insert(name, value);
+        }
+
+        let http = match self.http {
+            Some(http) => http,
+            None => reqwest::Client::builder().build().map_err(|error| {
+                Error::Config(format!("could not start the HTTP client: {error}"))
+            })?,
+        };
+
+        Ok(StatsCC {
+            inner: Arc::new(Inner {
+                http,
+                api_key,
+                base_url,
+                timeout: self.timeout.unwrap_or(DEFAULT_TIMEOUT),
+                max_retries: self.max_retries.unwrap_or(DEFAULT_MAX_RETRIES),
+                max_retry_delay: self.max_retry_delay.unwrap_or(DEFAULT_MAX_RETRY_DELAY),
+                headers,
+                last_response: Mutex::new(None),
+            }),
+        })
+    }
 }
 
 impl fmt::Debug for ClientBuilder {
-	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-		f.debug_struct("ClientBuilder")
-			.field("api_key", &self.api_key.as_ref().map(|key| key.as_ref().map(|_| "<redacted>")))
-			.field("base_url", &self.base_url)
-			.field("timeout", &self.timeout)
-			.field("max_retries", &self.max_retries)
-			.field("max_retry_delay", &self.max_retry_delay)
-			.finish_non_exhaustive()
-	}
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ClientBuilder")
+            .field(
+                "api_key",
+                &self
+                    .api_key
+                    .as_ref()
+                    .map(|key| key.as_ref().map(|_| "<redacted>")),
+            )
+            .field("base_url", &self.base_url)
+            .field("timeout", &self.timeout)
+            .field("max_retries", &self.max_retries)
+            .field("max_retry_delay", &self.max_retry_delay)
+            .finish_non_exhaustive()
+    }
 }
 
 fn read_env(name: &str) -> Option<String> {
-	std::env::var(name).ok().map(|value| value.trim().to_owned()).filter(|value| !value.is_empty())
+    std::env::var(name)
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
 }

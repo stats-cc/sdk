@@ -1,3 +1,3 @@
-hard_tabs = true
-max_width = 120
-use_small_heuristics = "Max"
+# Stable options only. Indentation and width stay at rustfmt's defaults
+newline_style = "Unix"
+use_field_init_shorthand = true
