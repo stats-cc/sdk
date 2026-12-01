@@ -59,8 +59,8 @@ pub enum WebhookVerificationError {
 /// # }
 /// ```
 ///
-/// **Rolling a secret.** For 24 hours after a roll, each request carries one signature per valid secret, so a receiver
-/// holding either secret keeps verifying. To switch over without a gap, pass both to [`Webhook::with_secrets`].
+/// **Rolling a secret.** A roll keeps the old secret signing for the grace you choose, none, 1 hour or 24 hours, and
+/// until then each request carries one signature per valid secret, so a receiver holding either secret keeps verifying. To switch over without a gap, pass both to [`Webhook::with_secrets`].
 #[derive(Clone)]
 pub struct Webhook {
 	keys: Vec<Vec<u8>>,

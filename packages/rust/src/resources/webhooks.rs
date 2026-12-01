@@ -61,8 +61,8 @@ impl<'a> Webhooks<'a> {
 	}
 }
 
-/// Profile subscriptions of a webhook endpoint, named by the [`WebhookId`] that [`Webhooks::list`] gives it. Each call
-/// counts once against the quota. An id of another form returns [`Error::Validation`](crate::Error::Validation) with
+/// Profile subscriptions of a webhook endpoint, named by the [`WebhookId`] that [`Webhooks::list`] gives it. No call
+/// counts against the quota. An id of another form returns [`Error::Validation`](crate::Error::Validation) with
 /// an `invalid_id` issue.
 #[derive(Clone, Copy, Debug)]
 pub struct WebhookProfiles<'a> {

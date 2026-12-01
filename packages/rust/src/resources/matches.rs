@@ -28,7 +28,7 @@ impl<'a> Matches<'a> {
 		Request::new(self.client, Ok(Spec::get(["v2", "matches", match_id])))
 	}
 
-	/// `POST /v2/matches/batch`: a minimal view of up to 10 matches. Counts once per id against the quota.
+	/// `POST /v2/matches/batch`: a minimal view of up to 10 matches. Counts once against the quota, whatever the number of ids.
 	pub fn batch(&self, body: BatchMatchesBody) -> Request<Vec<MinimalMatchEntity>> {
 		Request::new(self.client, Spec::new(Method::POST, ["v2", "matches", "batch"]).json(&body))
 	}

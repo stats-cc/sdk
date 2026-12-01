@@ -147,7 +147,7 @@ impl Paginated for WebhookProfilesPageEntity {
 /// # }
 /// ```
 ///
-/// Each page is a request and counts against the quota, so cap long walks.
+/// Each page is a request, and outside the webhook routes counts against the quota, so cap long walks.
 #[must_use = "a request does nothing until it is awaited or streamed"]
 pub struct PageRequest<T, P = ()> {
 	request: Request<T, P>,

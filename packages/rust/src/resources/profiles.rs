@@ -84,7 +84,7 @@ impl<'a> Profiles<'a> {
 		Request::new(self.client, Spec::get(["v2", "profiles", "search"]).query(&params))
 	}
 
-	/// `POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once per id against the quota.
+	/// `POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once against the quota, whatever the number of ids.
 	pub fn batch(&self, body: BatchProfilesBody) -> Request<Vec<FullProfileEntity>> {
 		Request::new(self.client, Spec::new(Method::POST, ["v2", "profiles", "batch"]).json(&body))
 	}
