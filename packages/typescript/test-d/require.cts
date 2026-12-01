@@ -1,4 +1,4 @@
-// Compiles a CommonJS consumer against the `require` types of the built package.
+// Compiles a CommonJS consumer against the `require` types of the built package
 
 import sdk = require("@stats-cc/sdk");
 

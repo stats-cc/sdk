@@ -1,5 +1,5 @@
 // Compiles the public surface, as a consumer imports it from the built package, under the strictest settings. It
-// never runs: `bun run test:types` type-checks it after `bun run build`.
+// never runs: `bun run test:types` type-checks it after `bun run build`
 
 import {
 	APIError,
@@ -10,6 +10,7 @@ import {
 	StatsCC,
 	ValidationError,
 	verifyWebhook,
+	verifyWebhookSignature,
 	type APIPromise,
 	type ClientOptions,
 	type FullProfileEntity,
@@ -39,9 +40,10 @@ const options: ClientOptions = {
 	maxRetryDelay: 30_000,
 	headers: { "x-team": "a" },
 };
+
 const client = new StatsCC("scc_...", options);
 export const publishable = new StatsCC("scc_pub_...");
-// @ts-expect-error The key is the first argument, not an option.
+// @ts-expect-error The key is the first argument, not an option
 export const keyInOptions = new StatsCC(undefined, { apiKey: "scc_..." });
 export const fromEnvironment = new StatsCC();
 export const keyless = new StatsCC(null);
@@ -72,19 +74,22 @@ export async function surface(): Promise<void> {
 	// @ts-expect-error query parameters are checked against the document
 	client.profiles.get("id", { increment_views: "yes" });
 	// @ts-expect-error unknown query parameters are refused
-	client.items.search({ colour: "red" });
+	client.items.search({ rarity: "legendary" });
 
 	const batch: FullProfileEntity[] = await client.profiles.batch({ profile_ids: [id] });
 	const queued: void = await client.profiles.requestUpdate(id);
 
 	const items: PagePromise<object, unknown, ItemEntity> = client.items.search({ tags: ["a"], per_page: 100 });
+
 	for await (const item of client.items.search({ name: "ice" })) {
 		const itemId: string = item.id;
 		void itemId;
 	}
+
 	const entries: LeaderboardEntryEntity[] = await client.leaderboards
 		.getRanked({ stat: "rp", platform: "pc" })
 		.toArray({ maxItems: 100 });
+
 	const firstPage = await client.leaderboards.getPlaylist("ranked", { stat: "rp", platform: "pc" });
 	const lastUpdated: string = firstPage.last_updated;
 
@@ -97,6 +102,7 @@ export async function surface(): Promise<void> {
 	const webhookId: WebhookId = endpoints[0]?.id ?? "wh_01jcq7w8zk5m3n4p6r8t0v2x4z";
 	const added: number = (await client.webhooks.profiles.add(webhookId, { profile_ids: [id] })).already_subscribed;
 	const removed: number = (await client.webhooks.profiles.remove(webhookId, { profile_ids: [id] })).removed;
+
 	for await (const subscription of client.webhooks.profiles.list(webhookId)) {
 		const subscribed: string = subscription.profile_id;
 		void subscribed;
@@ -108,6 +114,7 @@ export async function surface(): Promise<void> {
 		secret: ["whsec_old", "whsec_new"],
 		tolerance: 300,
 	});
+
 	const eventId: WebhookEventId = event.id;
 	void eventId;
 	switch (event.type) {
@@ -127,7 +134,11 @@ export async function surface(): Promise<void> {
 			void exhaustive;
 		}
 	}
+
 	await client.webhooks.verify({ payload: new Uint8Array(), headers: { "webhook-id": "x" }, secret: "whsec_x" });
+	const raw: Uint8Array = await verifyWebhookSignature({ payload: "{}", headers: new Headers(), secret: "whsec_x" });
+	const viaClient: Uint8Array = await client.webhooks.verifySignature({ payload: raw, headers: {}, secret: "whsec_x" });
+	void viaClient;
 
 	try {
 		await client.matches.get("id");
