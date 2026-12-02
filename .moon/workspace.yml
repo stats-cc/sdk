@@ -1,0 +1,19 @@
+# https://moonrepo.dev/docs/config/workspace
+$schema: "./cache/schemas/workspace.json"
+
+projects:
+    repo: "."
+    typescript: "packages/typescript"
+    python: "packages/python"
+    rust: "packages/rust"
+    go: "packages/go"
+    cli: "cli"
+
+vcs:
+    client: "git"
+    defaultBranch: "main"
+    hookFormat: "bash"
+    sync: true
+    hooks:
+        commit-msg:
+            - 'sh .config/commit-msg.sh "$ARG1"'

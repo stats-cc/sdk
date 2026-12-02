@@ -1,0 +1,6 @@
+# https://moonrepo.dev/docs/config/tasks
+$schema: "../cache/schemas/tasks.json"
+
+taskOptions:
+    # Scripts chain commands with `&&` and use POSIX shell syntax. On Windows that is the Bash Git for Windows installs
+    windowsShell: "bash"

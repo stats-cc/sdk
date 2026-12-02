@@ -1,0 +1,134 @@
+# https://moonrepo.dev/docs/config/project
+# The repo itself: formatting, spelling, the agent files, the workflows and the pinned OpenAPI document.
+$schema: "./.moon/cache/schemas/project.json"
+
+language: "javascript"
+
+fileGroups:
+    everything:
+        - "/**/*"
+    workflows:
+        - "/.github/workflows/**/*"
+
+tasks:
+    setup:
+        description: "Install the root tools: oxfmt, oxlint and moon itself."
+        command: "bun install --frozen-lockfile"
+        options:
+            cache: false
+
+    fix:
+        description: "Sync the agent files, then format."
+        command: "noop"
+        deps: ["agents-sync", "style-fix", "format"]
+        options:
+            runDepsInParallel: false
+            runInCI: false
+
+    check:
+        description: "Every repo check CI runs."
+        command: "noop"
+        deps:
+            [
+                "format-check",
+                "lint",
+                "style-check",
+                "typos-check",
+                "agents-check",
+                "actionlint-check",
+                "openapi-validate",
+                "openapi-slugs-check",
+            ]
+        inputs: ["group://everything"]
+
+    format:
+        description: "Format Markdown, JSON, YAML, the scripts and the TypeScript package."
+        command: "bun x --no-install oxfmt"
+        deps: ["setup"]
+        options:
+            cache: false
+            runInCI: false
+
+    format-check:
+        command: "bun x --no-install oxfmt --check"
+        deps: ["setup"]
+        inputs: ["group://everything"]
+
+    lint:
+        description: "Lint the JavaScript under scripts/."
+        command: "bun x --no-install oxlint --deny-warnings scripts"
+        deps: ["setup"]
+        inputs: ["/scripts/**/*", "/.oxlintrc.json"]
+
+    style-check:
+        description: "Hold scripts/ to the TypeScript style rules no linter covers."
+        command: "node scripts/style-check.mjs"
+        inputs: ["/scripts/**/*", "/packages/typescript/scripts/style.mjs"]
+
+    style-fix:
+        description: "Repair what style-check finds that needs no judgment, such as a trailing period."
+        command: "node scripts/style-check.mjs --fix"
+        options:
+            cache: false
+            runInCI: false
+
+    typos-check:
+        description: "Spelling in American English."
+        command: "typos"
+        inputs: ["group://everything"]
+
+    agents-sync:
+        description: "Copy .agents/rules and .agents/skills into .claude/."
+        command: "node scripts/agents-sync.mjs"
+        options:
+            cache: false
+            runInCI: false
+
+    agents-check:
+        command: "node scripts/agents-sync.mjs --check"
+        inputs: ["/.agents/**/*", "/.claude/**/*", "/scripts/agents-sync.mjs"]
+
+    actionlint-check:
+        description: "Lint the workflows with actionlint and shellcheck, from actionlint's pinned Docker image."
+        command: "node scripts/actionlint.mjs"
+        inputs: ["group://workflows", "/scripts/actionlint.mjs"]
+
+    openapi-validate:
+        description: "Check that openapi/siege.json is an OpenAPI 3 document."
+        command: "node scripts/openapi.mjs validate"
+        inputs: ["/openapi/siege.json", "/scripts/openapi.mjs"]
+
+    openapi-slugs-check:
+        description: "Fail when openapi/slugs.json names a schema, property or parameter openapi/siege.json lacks."
+        command: "node scripts/openapi.mjs slugs"
+        inputs: ["/openapi/**/*", "/scripts/openapi.mjs"]
+
+    openapi-check:
+        description: "Fail when openapi/siege.json differs from the document production serves."
+        command: "node scripts/openapi.mjs check"
+        options:
+            cache: false
+            runInCI: false
+
+    openapi-refresh:
+        description: "Rewrite openapi/siege.json from production, or from the URL passed after --."
+        command: "node scripts/openapi.mjs refresh"
+        options:
+            cache: false
+            runInCI: false
+
+    openapi-update:
+        description: "Refresh openapi/siege.json, check openapi/slugs.json against it, then regenerate every package."
+        command: "noop"
+        deps:
+            [
+                "openapi-refresh",
+                "openapi-slugs-check",
+                "typescript:generate",
+                "python:generate",
+                "rust:generate",
+                "go:generate",
+            ]
+        options:
+            runDepsInParallel: false
+            runInCI: false
