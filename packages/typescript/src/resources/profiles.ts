@@ -141,9 +141,27 @@ export class Profiles extends APIResource {
 		);
 	}
 
-	/** `GET /v2/profiles/{profile_id}/sessions`: this season's ranked play grouped into sessions */
-	listSessions(profileId: string, options?: RequestOptions): APIPromise<ResponseOf<"get_profile_sessions">> {
-		return this.request({ method: "GET", path: `/v2/profiles/${segment(profileId)}/sessions` }, options);
+	/**
+	 * `GET /v2/profiles/{profile_id}/sessions`: this season's ranked play grouped into sessions, Ranked Flex unless
+	 * `playlist` is `ranked-solo`
+	 */
+	listSessions(
+		profileId: string,
+		params?: QueryOf<"get_profile_sessions">,
+		options?: RequestOptions,
+	): APIPromise<ResponseOf<"get_profile_sessions">> {
+		return this.request(
+			{ method: "GET", path: `/v2/profiles/${segment(profileId)}/sessions`, query: params },
+			options,
+		);
+	}
+
+	/**
+	 * `GET /v2/profiles/{profile_id}/wrapped`: the profile's stats.cc Wrapped, its Siege year in review. An unlisted,
+	 * private or removed profile's throws `NotFoundError`
+	 */
+	getWrapped(profileId: string, options?: RequestOptions): APIPromise<ResponseOf<"get_profile_wrapped">> {
+		return this.request({ method: "GET", path: `/v2/profiles/${segment(profileId)}/wrapped` }, options);
 	}
 
 	/**

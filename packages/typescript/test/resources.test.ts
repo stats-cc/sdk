@@ -103,9 +103,16 @@ const CASES: Case[] = [
 	},
 	{
 		operation: "get_profile_sessions",
-		call: (c) => c.profiles.listSessions(PROFILE),
+		call: (c) => c.profiles.listSessions(PROFILE, { playlist: "ranked-solo" }),
 		method: "GET",
 		path: `/v2/profiles/${PROFILE}/sessions`,
+		query: { playlist: "ranked-solo" },
+	},
+	{
+		operation: "get_profile_wrapped",
+		call: (c) => c.profiles.getWrapped(PROFILE),
+		method: "GET",
+		path: `/v2/profiles/${PROFILE}/wrapped`,
 	},
 	{
 		operation: "update_profile",
@@ -159,10 +166,10 @@ const CASES: Case[] = [
 	},
 	{
 		operation: "get_rank_distribution",
-		call: (c) => c.distributions.getRanks({ platform: "pc" }),
+		call: (c) => c.distributions.getRanks({ platform: "pc", playlist: "ranked-solo" }),
 		method: "GET",
 		path: "/v2/distributions/ranks",
-		query: { platform: "pc" },
+		query: { platform: "pc", playlist: "ranked-solo" },
 	},
 	{
 		operation: "get_ban_timeline",

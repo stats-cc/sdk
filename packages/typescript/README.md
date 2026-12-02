@@ -67,7 +67,8 @@ One method per operation. Path parameters come first, then the query or body, th
 | `profiles.listMaps(id, query?)`                          | `GET /v2/profiles/{profile_id}/maps`          | `profiles`            |
 | `profiles.listOperators(id, query?)`                     | `GET /v2/profiles/{profile_id}/operators`     | `profiles`            |
 | `profiles.listDatacenters(id, query?)`                   | `GET /v2/profiles/{profile_id}/datacenters`   | `profiles`            |
-| `profiles.listSessions(id)`                              | `GET /v2/profiles/{profile_id}/sessions`      | `profiles`            |
+| `profiles.listSessions(id, query?)`                      | `GET /v2/profiles/{profile_id}/sessions`      | `profiles`            |
+| `profiles.getWrapped(id)`                                | `GET /v2/profiles/{profile_id}/wrapped`       | `profiles`            |
 | `profiles.requestUpdate(id)`                             | `POST /v2/profiles/{profile_id}/update`       | `profiles:update`     |
 | `matches.get(id)`                                        | `GET /v2/matches/{match_id}`                  | `matches`             |
 | `matches.batch({ match_ids })`                           | `POST /v2/matches/batch`                      | `matches`             |

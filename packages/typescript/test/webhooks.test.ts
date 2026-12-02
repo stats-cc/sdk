@@ -50,9 +50,10 @@ describe("verifyWebhook", () => {
 		};
 
 		const event = await verifyWebhook({ payload: body, headers: signed, secret, now: NOW });
-		expect(event.type === "profile.updated" && event.data.ranks.map((rank) => rank.rank)).toEqual([
-			"v7-champion-i",
-			"legend-division",
+		expect(event.type === "profile.updated" && event.data.ranks.map((rank) => [rank.playlist, rank.rank])).toEqual([
+			["ranked", "v7-champion-i"],
+			["ranked-solo", "v7-diamond-iii"],
+			["legend-division", "legend-division"],
 		]);
 	});
 
