@@ -187,7 +187,8 @@ The shared rules are in `.agents/rules/testing.md`. In this package:
 - A response comes from the document first: `test/document.ts` builds an operation's body from
   `../../openapi/siege.json`, its example where it has one and its schema otherwise. What the document leaves out, such
   as a request id, rate-limit headers or a page of a real walk, is a capture in `test/fixtures/responses/`, stripped of
-  keys and personal data. Webhook bodies in `test/fixtures/webhooks/` are the ones the stats.cc webhooks service pins
+  keys and personal data. Webhook bodies in `test/fixtures/webhooks/` are real deliveries and sample bodies written to
+  each event's documented shape, as [testing.md](testing.md) says
 - Timing logic is a pure function, such as `retryDelayMs`, tested with its inputs, jitter included. The request loop
   around it skips its waits with Vitest's fake timers, never a real sleep or a stubbed `Math.random`
 - Webhook tests sign with `node:crypto`, an implementation independent of the SDK's, and pass the Standard Webhooks

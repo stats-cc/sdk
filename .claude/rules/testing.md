@@ -54,10 +54,10 @@ A response a test serves is the API's own, never one written to fit the code:
   in the middle of a walk or an enum value the SDK does not know yet. Capture the real response, keep it to the smallest
   payload that still covers the case, strip keys, emails and any other personal data, and commit it as JSON in the
   package's test data directory, named for the case it covers
-- **Webhook requests** are deliveries captured from the stats.cc webhooks service: the headers, the raw body as a string
-  and the signing secret of the throwaway local endpoint it went to, so a test verifies the very signature the service
-  sent. A field the local data cannot produce, such as a ranked `rank_points_change` or a profile's `ranks`, comes from
-  the sample bodies the webhooks service's own tests pin, signed in the test with a test secret
+- **Webhook requests** are real deliveries from stats.cc: the headers, the raw body as a string and the signing secret
+  of the throwaway endpoint it went to, so a test verifies the very signature stats.cc sent. A field a captured delivery
+  does not carry, such as a ranked `rank_points_change` or a profile's `ranks`, comes from a sample body written to the
+  event's documented shape, signed in the test with a test secret
 
 Each package keeps its fixtures where its language expects them, next to the helper that serves the document's examples
 and the tests that run its README samples:

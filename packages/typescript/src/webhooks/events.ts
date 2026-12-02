@@ -1,5 +1,5 @@
 // The OpenAPI document describes the API's routes, not the requests stats.cc sends to an endpoint, so the event bodies
-// are the one set of types written by hand. They follow the sample bodies the stats.cc webhooks service pins in its tests
+// are the one set of types written by hand, to the shape stats.cc sends
 
 import type {
 	MapSlug,

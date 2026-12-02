@@ -130,7 +130,7 @@ func captured(t *testing.T, name string) response {
 	return response{status: recording.Status, header: recording.Headers, body: string(recording.Body)}
 }
 
-// webhookBody is a body the stats.cc webhooks service's own tests pin, from testdata/webhooks/<name>.json.
+// webhookBody is a sample body written to an event's documented shape, from testdata/webhooks/<name>.json.
 func webhookBody(t *testing.T, name string) []byte {
 	t.Helper()
 	body, err := os.ReadFile("testdata/webhooks/" + name + ".json")

@@ -213,8 +213,9 @@ Go practice wins on doc comments, which end in a period, unlike comments in the 
 - A response the test server sends comes from the OpenAPI document's examples first, built by `exampleResponse`, then
   from a response captured from the API under `testdata/responses/<case>.json`, loaded by `captured`. A body written in
   the test is kept for an answer the API cannot be made to give on demand, such as a 5xx or a conflict
-- A webhook test verifies a delivery captured from the webhooks service under `testdata/webhooks/delivery-<event>.json`,
-  loaded by `delivery`, and signs the bodies the service's own tests pin, loaded by `webhookBody`, with a test secret
+- A webhook test verifies a real delivery from stats.cc under `testdata/webhooks/delivery-<event>.json`, loaded by
+  `delivery`, and signs sample bodies written to each event's documented shape, loaded by `webhookBody`, with a test
+  secret
 - Table-driven where several cases share one shape, with the case named in the failure message
 - Every README snippet is the body of an `Example` function or part of a program under `internal/examples/`, which
   `readme_test.go` checks, and every snippet of the developer site's docs is a function in `docs_test.go`, run against a

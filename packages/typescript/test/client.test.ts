@@ -21,10 +21,10 @@ describe("StatsCC", () => {
 
 	it("reads the key and base URL from the environment", async () => {
 		vi.stubEnv("STATSCC_API_KEY", "scc_env");
-		vi.stubEnv("STATSCC_BASE_URL", "http://localhost:17000/");
+		vi.stubEnv("STATSCC_BASE_URL", "http://localhost:8080/");
 		const { fetch, requests } = recordingFetch(() => json({}));
 		await new StatsCC(undefined, { fetch }).config.get();
-		expect(requests[0]?.url.toString()).toBe("http://localhost:17000/v2/config");
+		expect(requests[0]?.url.toString()).toBe("http://localhost:8080/v2/config");
 		expect(requests[0]?.headers.get("x-api-key")).toBe("scc_env");
 	});
 

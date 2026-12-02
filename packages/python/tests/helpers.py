@@ -61,7 +61,7 @@ def captured(name: str, **headers: str) -> httpx.Response:
 
 
 def webhook_body(name: str) -> str:
-    """A webhook request body the stats.cc webhooks service pins, from `fixtures/webhooks/<name>.json`."""
+    """A sample webhook body written to an event's documented shape, from `fixtures/webhooks/<name>.json`."""
     return (FIXTURES / "webhooks" / f"{name}.json").read_text(encoding="utf-8")
 
 

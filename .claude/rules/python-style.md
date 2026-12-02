@@ -172,8 +172,8 @@ This is the layout most typed Python API clients share: a `src/` package, privat
   `Retry-After` measured from `now`
 - A response comes from the document first, through `tests/document.py`: `example_body` for an operation's 200 and
   `example_error` for a documented error. A list walk sets only the fields the walk reads, such as `pagination.page`.
-  What the document lacks is a captured response in `tests/fixtures/responses/`, and a webhook request is a delivery
-  captured from the stats.cc webhooks service, or a body its own tests pin, in `tests/fixtures/webhooks/`
+  What the document lacks is a captured response in `tests/fixtures/responses/`, and a webhook request is a real
+  delivery from stats.cc, or a sample body written to the event's documented shape, in `tests/fixtures/webhooks/`
 - Every documented 200 response validates against its generated model with no fallback (**checked** by
   `tests/test_resources.py`), and every operation in the document has a case there (**checked** by
   `test_every_operation_in_the_document_has_a_method`)
