@@ -79,8 +79,8 @@ func ExampleAPIError() {
 	switch {
 	case err == nil:
 		fmt.Println(profile.Username)
-	case errors.Is(err, statscc.ErrNotFound):
-		fmt.Println("hidden:", errors.Is(err, statscc.KindHiddenProfile))
+	case errors.Is(err, statscc.KindUnknownProfile):
+		fmt.Println("no profile at this id, or a hidden one")
 	case errors.Is(err, statscc.ErrQuotaExceeded) && errors.As(err, &apiErr):
 		fmt.Println("quota resets in", apiErr.RetryAfter)
 	case errors.As(err, &apiErr):

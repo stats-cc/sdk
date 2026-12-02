@@ -75,7 +75,7 @@ func TestMatchesEachStatusToItsClass(t *testing.T) {
 			t.Errorf("%d %s does not match its kind", c.answer.status, sent.Kind)
 		}
 
-		if errors.Is(err, statscc.KindHiddenProfile) {
+		if errors.Is(err, statscc.KindUnknownWrapped) {
 			t.Errorf("%d %s matches another kind", c.answer.status, sent.Kind)
 		}
 
