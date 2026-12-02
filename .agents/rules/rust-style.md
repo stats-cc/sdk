@@ -67,10 +67,11 @@ for (name, value) in &self.headers {
 
 - A crate's `Cargo.toml` orders its tables `package`, `lib` or `bin`, `lints`, `features`, `dependencies`,
   `dev-dependencies`, then the `workspace` tables when the manifest is a workspace root
-- Every external crate of the `statscc` workspace is declared once in its `[workspace.dependencies]` with its version
-  and the features every member needs, and each member takes it as `{ workspace = true }`, adding only its own features
-- The `stats` command line is its own workspace with its own lockfile, so it builds against `statscc` the way a
-  published consumer would
+- One Cargo workspace holds the three crates, with its root at `packages/rust`: `statscc`, the generator in `codegen`,
+  and `cli`, which names the root with `workspace = "../packages/rust"`. They share one lockfile and one `target`
+  directory, and `statscc` and `statscc-cli` are still published on their own
+- Every external crate of the workspace is declared once in its `[workspace.dependencies]` with its version and the
+  features every member needs, and each member takes it as `{ workspace = true }`, adding only its own features
 
 ## Comments
 
