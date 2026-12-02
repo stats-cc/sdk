@@ -1,0 +1,81 @@
+# https://moonrepo.dev/docs/config/project
+$schema: "../../.moon/cache/schemas/project.json"
+
+language: "rust"
+
+fileGroups:
+    sources:
+        - "**/*"
+        - "/openapi/**/*"
+        # the workspace manifest, lockfile and lint and format settings the crates share
+        - "/Cargo.{toml,lock}"
+        - "/{clippy,rustfmt}.toml"
+        - "/.github/workflows/rust.yml"
+
+tasks:
+    generate:
+        description: "Write src/generated.rs from openapi/siege.json, through the codegen crate."
+        command: "cargo generate"
+        options:
+            cache: false
+            runInCI: false
+
+    generate-check:
+        description: "Fail when src/generated.rs is stale."
+        command: "cargo generate --check"
+        inputs: ["group://sources"]
+
+    fmt-check:
+        command: "cargo fmt --package statscc --package statscc-codegen --check"
+        inputs: ["group://sources"]
+
+    blank-lines-check:
+        description: "Fail where a blank line the style rule asks for is missing, in the SDK or its generator."
+        command: "cargo run --quiet --package statscc-codegen --bin blank-lines --locked -- src tests codegen/src"
+        inputs: ["group://sources"]
+
+    clippy:
+        command: "cargo clippy --package statscc --package statscc-codegen --all-targets --locked"
+        inputs: ["group://sources"]
+
+    fix:
+        description: "Format the crate and its generator, then add the missing blank lines."
+        script:
+            "cargo fmt --package statscc --package statscc-codegen && cargo run --quiet --package statscc-codegen --bin
+            blank-lines -- --fix src tests codegen/src"
+        options:
+            cache: false
+            runInCI: false
+
+    test:
+        description: "The tests, and every Rust sample in the README as a doc test."
+        command: "cargo test --package statscc --package statscc-codegen --locked"
+        inputs: ["group://sources"]
+
+    doc:
+        description: "The API docs, with any rustdoc warning an error."
+        command: "cargo doc --package statscc --no-deps --locked"
+        env:
+            RUSTDOCFLAGS: "-D warnings"
+        inputs: ["group://sources"]
+
+    native-tls:
+        description: "The native-tls feature builds without the default one."
+        command: "cargo check --package statscc --no-default-features --features native-tls --locked"
+        inputs: ["group://sources"]
+
+    package:
+        description: "The published package builds from its own files."
+        command: "cargo package --package statscc --locked"
+        inputs: ["group://sources"]
+
+    msrv:
+        description: "statscc builds on its minimum supported Rust, 1.88."
+        command: "cargo +1.88 check --package statscc --locked"
+        inputs: ["group://sources"]
+
+    check:
+        description: "Every check CI runs on the crate, on stable Rust. msrv runs on its own."
+        command: "noop"
+        deps: ["generate-check", "fmt-check", "blank-lines-check", "clippy", "test", "doc", "native-tls", "package"]
+        inputs: ["group://sources"]

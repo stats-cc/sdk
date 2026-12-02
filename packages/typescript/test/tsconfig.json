@@ -1,0 +1,12 @@
+{
+	"extends": "../tsconfig.json",
+	"compilerOptions": {
+		"lib": ["ES2023", "ESNext.Disposable", "DOM"],
+		"types": ["node"],
+		"allowJs": true,
+		"checkJs": true,
+		"paths": { "@stats-cc/sdk": ["../src/index.ts"] }
+	},
+	"include": [".", "../src", "../scripts", "../vitest.config.ts"],
+	"exclude": ["../scripts/smoke.*"]
+}

@@ -1,0 +1,86 @@
+# https://moonrepo.dev/docs/config/project
+$schema: "../../.moon/cache/schemas/project.json"
+
+language: "go"
+
+fileGroups:
+    sources:
+        - "**/*"
+        - "/openapi/**/*"
+        - "/.github/workflows/go.yml"
+
+tasks:
+    generate:
+        description: "Write generated.go and generated_slugs.go from openapi/siege.json and openapi/slugs.json."
+        command: "go generate"
+        options:
+            cache: false
+            runInCI: false
+
+    generate-check:
+        description: "Fail when a generated file is stale."
+        command: "go run -C codegen . --check"
+        inputs: ["group://sources"]
+
+    fmt-check:
+        description: "Fail when gofumpt or goimports would change a file, in the SDK or the generator."
+        script: "golangci-lint fmt --diff ./... && cd codegen && golangci-lint fmt --diff ./..."
+        inputs: ["group://sources"]
+
+    blank-lines-check:
+        description: "Fail where a blank line the style rule asks for is missing, in the SDK or the generator."
+        command: "go run -C codegen ./cmd/blanklines .."
+        inputs: ["group://sources"]
+
+    vet:
+        description: "go vet over the SDK, on any supported Go."
+        command: "go vet ./..."
+        inputs: ["group://sources"]
+
+    vet-codegen:
+        description: "go vet over the generator, which needs a newer Go than the SDK."
+        script: "cd codegen && go vet ./..."
+        inputs: ["group://sources"]
+
+    lint:
+        description: "golangci-lint over the SDK and the generator."
+        script: "golangci-lint run && cd codegen && golangci-lint run"
+        inputs: ["group://sources"]
+
+    fix:
+        description: "Format every file with gofumpt and goimports, then add the missing blank lines."
+        script:
+            "golangci-lint fmt ./... && (cd codegen && golangci-lint fmt ./...) && go run -C codegen ./cmd/blanklines
+            -fix .."
+        options:
+            cache: false
+            runInCI: false
+
+    test:
+        description: "The tests, on any supported Go."
+        command: "go test ./..."
+        inputs: ["group://sources"]
+
+    test-codegen:
+        description: "The generator's and the blank-line check's own tests."
+        script: "cd codegen && go test ./..."
+        inputs: ["group://sources"]
+
+    test-race:
+        description: "The tests under the race detector, which needs cgo and a C compiler."
+        command: "go test -race ./..."
+        inputs: ["group://sources"]
+
+    check:
+        description: "Every check CI runs on the module, on the newest Go."
+        command: "noop"
+        deps:
+            - "generate-check"
+            - "fmt-check"
+            - "blank-lines-check"
+            - "vet"
+            - "vet-codegen"
+            - "lint"
+            - "test-codegen"
+            - "test-race"
+        inputs: ["group://sources"]

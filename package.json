@@ -1,0 +1,16 @@
+{
+	"name": "@stats-cc/sdk-repo",
+	"private": true,
+	"description": "Repo tooling only: moon, oxfmt and oxlint. Each SDK is its own package under packages/.",
+	"license": "MIT",
+	"type": "module",
+	"devDependencies": {
+		"@moonrepo/cli": "2.6.8",
+		"oxfmt": "0.78.0",
+		"oxlint": "1.93.0"
+	},
+	"engines": {
+		"node": ">=20.12"
+	},
+	"packageManager": "bun@1.4.2"
+}

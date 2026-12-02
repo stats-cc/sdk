@@ -1,0 +1,85 @@
+# https://moonrepo.dev/docs/config/project
+$schema: "../../.moon/cache/schemas/project.json"
+
+language: "typescript"
+
+fileGroups:
+    sources:
+        - "**/*"
+        - "/openapi/**/*"
+        - "/.github/workflows/typescript.yml"
+
+tasks:
+    setup:
+        description: "Install the package's dependencies."
+        command: "bun install --frozen-lockfile"
+        options:
+            cache: false
+
+    generate:
+        description: "Write src/generated/ from openapi/siege.json and openapi/slugs.json."
+        command: "node scripts/generate.mjs"
+        deps: ["setup"]
+        options:
+            cache: false
+            runInCI: false
+
+    generate-check:
+        description: "Fail when src/generated/ is stale."
+        command: "node scripts/generate.mjs --check"
+        deps: ["setup"]
+        inputs: ["group://sources"]
+
+    lint:
+        description: "oxlint, both tsc projects and the style check."
+        script: >-
+            bun x --no-install oxlint --deny-warnings && bun x --no-install tsc -p tsconfig.json && bun x --no-install
+            tsc -p test/tsconfig.json && node scripts/style-check.mjs
+        deps: ["setup"]
+        inputs: ["group://sources"]
+
+    fix:
+        description: "Repair what the style check finds that needs no judgment, such as a trailing period."
+        command: "node scripts/style-check.mjs --fix"
+        options:
+            cache: false
+            runInCI: false
+
+    test:
+        description: "The unit tests, under Vitest."
+        command: "bun x --no-install vitest run"
+        deps: ["setup"]
+        inputs: ["group://sources"]
+
+    build:
+        description: "The ESM and CommonJS builds in dist/."
+        script: >-
+            node scripts/clean.mjs && bun x --no-install tsc -p tsconfig.esm.json && bun x --no-install tsc -p
+            tsconfig.cjs.json && node scripts/postbuild.mjs
+        deps: ["setup"]
+        inputs: ["group://sources", "!dist/**/*"]
+        outputs: ["dist/**/*"]
+
+    test-types:
+        description: "Type-check the public surface as a consumer sees it."
+        command: "bun x --no-install tsc -p test-d/tsconfig.json"
+        deps: ["build"]
+        inputs: ["group://sources"]
+
+    test-smoke:
+        description: "Import the built package from ESM and CommonJS on the current Node."
+        script: "node scripts/smoke.mjs && node scripts/smoke.cjs"
+        deps: ["build"]
+        inputs: ["group://sources"]
+
+    test-package:
+        description: "publint and Are the Types Wrong over the packed package."
+        script: "bun x --no-install publint --strict && bun x --no-install attw --pack ."
+        deps: ["build"]
+        inputs: ["group://sources"]
+
+    check:
+        description: "Every check CI runs on the package."
+        command: "noop"
+        deps: ["generate-check", "lint", "test", "build", "test-types", "test-smoke", "test-package"]
+        inputs: ["group://sources"]

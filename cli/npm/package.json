@@ -1,0 +1,39 @@
+{
+	"name": "@stats-cc/cli",
+	"version": "0.1.0",
+	"description": "The stats command line for the stats.cc Rainbow Six Siege API",
+	"keywords": [
+		"cli",
+		"r6",
+		"rainbow six siege",
+		"stats.cc",
+		"webhooks"
+	],
+	"homepage": "https://github.com/stats-cc/sdk/tree/main/cli#readme",
+	"bugs": "https://github.com/stats-cc/sdk/issues",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/stats-cc/sdk.git",
+		"directory": "cli/npm"
+	},
+	"bin": {
+		"stats": "bin/stats.js"
+	},
+	"files": [
+		"bin",
+		"README.md",
+		"LICENSE"
+	],
+	"type": "module",
+	"optionalDependencies": {
+		"@stats-cc/cli-darwin-arm64": "0.1.0",
+		"@stats-cc/cli-darwin-x64": "0.1.0",
+		"@stats-cc/cli-linux-arm64": "0.1.0",
+		"@stats-cc/cli-linux-x64": "0.1.0",
+		"@stats-cc/cli-win32-x64": "0.1.0"
+	},
+	"engines": {
+		"node": ">=18"
+	}
+}

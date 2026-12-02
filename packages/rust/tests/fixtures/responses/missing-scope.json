@@ -1,0 +1,18 @@
+{
+	"status": 403,
+	"headers": {
+		"content-type": "application/json",
+		"x-quota-limit": "250",
+		"x-quota-remaining": "135",
+		"x-quota-reset": "1796169600",
+		"ratelimit-limit": "2",
+		"ratelimit-remaining": "0",
+		"ratelimit-reset": "1",
+		"x-request-id": "req_01m8sv3bxa6hkw3asryc0fx4df"
+	},
+	"body": {
+		"kind": "missing_scope",
+		"message": "API key lacks the scope this route needs",
+		"request_id": "req_01m8sv3bxa6hkw3asryc0fx4df"
+	}
+}

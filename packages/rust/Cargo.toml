@@ -1,0 +1,50 @@
+[package]
+name = "statscc"
+version = "0.1.0"
+description = "Rust SDK for the stats.cc Rainbow Six Siege API"
+documentation = "https://docs.rs/statscc"
+homepage = "https://github.com/stats-cc/sdk/tree/main/packages/rust#readme"
+readme = "README.md"
+keywords = ["api", "r6", "siege", "stats", "webhooks"]
+categories = ["api-bindings", "web-programming::http-client"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+include = ["src/**", "README.md", "LICENSE", "Cargo.toml"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[lints]
+workspace = true
+
+[features]
+default = ["rustls-tls"]
+# TLS through rustls with the Mozilla root certificates bundled in
+rustls-tls = ["reqwest/rustls-tls"]
+# TLS through the platform's own library: SChannel, Security.framework or OpenSSL
+native-tls = ["reqwest/native-tls"]
+
+[dependencies]
+base64 = { workspace = true }
+fastrand = { workspace = true }
+futures-core = { workspace = true }
+futures-util = { workspace = true }
+hmac = { workspace = true }
+http = { workspace = true }
+httpdate = { workspace = true }
+reqwest = { workspace = true, features = ["json", "http2", "charset"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["rt", "sync", "time"] }
+url = { workspace = true }
+
+[dev-dependencies]
+axum = { workspace = true }
+futures = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+wiremock = { workspace = true }

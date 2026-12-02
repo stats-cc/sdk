@@ -1,0 +1,73 @@
+# https://moonrepo.dev/docs/config/project
+$schema: "../.moon/cache/schemas/project.json"
+
+language: "rust"
+
+dependsOn: ["rust"]
+
+fileGroups:
+    sources:
+        - "**/*"
+        - "/packages/rust/**/*"
+        - "!/packages/rust/codegen/**/*"
+        - "/.github/workflows/{rust,cli-release}.yml"
+        # the workspace manifest, lockfile and lint and format settings the crates share
+        - "/Cargo.{toml,lock}"
+        - "/{clippy,rustfmt}.toml"
+
+tasks:
+    fmt-check:
+        command: "cargo fmt --package statscc-cli --check"
+        inputs: ["group://sources"]
+        options:
+            # rustfmt's output is the same on every platform, so CI checks it once
+            os: "linux"
+
+    blank-lines-check:
+        description: "Fail where a blank line the style rule asks for is missing, through the SDK generator's check."
+        command: "cargo run --quiet --package statscc-codegen --bin blank-lines --locked -- src tests"
+        inputs: ["group://sources", "/packages/rust/codegen/src/bin/blank-lines.rs"]
+        options:
+            # the check reads only the source, so CI runs it once
+            os: "linux"
+
+    clippy:
+        command: "cargo clippy --package statscc-cli --all-targets --locked"
+        inputs: ["group://sources"]
+
+    fix:
+        description: "Format the crate, then add the missing blank lines."
+        script:
+            "cargo fmt --package statscc-cli && cargo run --quiet --package statscc-codegen --bin blank-lines -- --fix
+            src tests"
+        options:
+            cache: false
+            runInCI: false
+
+    test:
+        command: "cargo test --package statscc-cli --locked"
+        inputs: ["group://sources"]
+
+    package:
+        description: "The published crate builds from its own files, against the SDK at the same version."
+        command: "cargo package --package statscc --package statscc-cli --locked"
+        inputs: ["group://sources"]
+        options:
+            os: "linux"
+
+    npm-check:
+        description: "The npm package's version and platform packages match cli/Cargo.toml."
+        command: "node npm/stage.mjs check"
+        inputs: ["npm/**/*", "Cargo.toml"]
+
+    release-build:
+        description: "The optimized stats binary, for the target CARGO_BUILD_TARGET names or this machine's."
+        command: "cargo build --release --package statscc-cli --locked"
+        options:
+            cache: false
+
+    check:
+        description: "Every check CI runs on the CLI."
+        command: "noop"
+        deps: ["fmt-check", "blank-lines-check", "clippy", "test", "package", "npm-check"]
+        inputs: ["group://sources"]

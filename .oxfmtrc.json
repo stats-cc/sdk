@@ -1,0 +1,15 @@
+{
+	"useTabs": true,
+	"tabWidth": 4,
+	"printWidth": 120,
+	"proseWrap": "always",
+	"ignorePatterns": [
+		"openapi/",
+		"**/generated/",
+		"**/dist/",
+		"**/node_modules/",
+		"**/target/",
+		"bun.lock",
+		"**/bun.lock"
+	]
+}

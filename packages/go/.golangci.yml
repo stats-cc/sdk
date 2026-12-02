@@ -1,0 +1,120 @@
+version: "2"
+
+run:
+    go: "1.23"
+    relative-path-mode: gitroot
+
+linters:
+    default: standard
+    enable:
+        - bodyclose
+        - containedctx
+        - contextcheck
+        - copyloopvar
+        - dupword
+        - embeddedstructfieldcheck
+        - fatcontext
+        - funcorder
+        - godoclint
+        - nestif
+        - recvcheck
+        - thelper
+        - usetesting
+        - whitespace
+        - errorlint
+        - exhaustive
+        - forbidigo
+        - gocritic
+        - godot
+        - gosec
+        - intrange
+        - lll
+        - misspell
+        - modernize
+        - nilerr
+        - noctx
+        - nolintlint
+        - perfsprint
+        - predeclared
+        - revive
+        - unconvert
+        - unparam
+        - usestdlibvars
+    settings:
+        exhaustive:
+            default-signifies-exhaustive: true
+        forbidigo:
+            forbid:
+                - pattern: ^(fmt\.Print.*|print|println|log\..*)$
+                  msg: a library never prints or logs, it returns an error
+        gosec:
+            excludes:
+                # retry jitter needs no cryptographic randomness
+                - G404
+        godot:
+            scope: declarations
+        lll:
+            line-length: 120
+            tab-width: 4
+        misspell:
+            locale: US
+        nolintlint:
+            require-explanation: true
+            require-specific: true
+        revive:
+            rules:
+                - name: blank-imports
+                - name: context-as-argument
+                - name: context-keys-type
+                - name: dot-imports
+                - name: empty-block
+                - name: error-naming
+                - name: error-return
+                - name: error-strings
+                - name: errorf
+                - name: exported
+                - name: increment-decrement
+                - name: indent-error-flow
+                - name: package-comments
+                - name: range
+                - name: receiver-naming
+                - name: redefines-builtin-id
+                - name: superfluous-else
+                - name: time-naming
+                - name: unexported-return
+                - name: unreachable-code
+                - name: unused-parameter
+                - name: use-any
+                - name: var-declaration
+                - name: var-naming
+    exclusions:
+        generated: strict
+        rules:
+            - path: _test\.go
+              linters:
+                  - gosec
+                  - noctx
+                  - unparam
+            - path: _test\.go|internal/examples/|packages/go/codegen/
+              linters:
+                  - forbidigo
+            # the generator and the blank-line check read and write the files they are pointed at
+            - path: packages/go/codegen/
+              text: G304|G306|G703
+              linters:
+                  - gosec
+            - path: example_test\.go|docs_test\.go|internal/examples/
+              text: "unused-parameter|package-comments|unlambda"
+              linters:
+                  - revive
+                  - gocritic
+
+formatters:
+    enable:
+        - gofumpt
+        - goimports
+    settings:
+        gofumpt:
+            extra:
+                group-params: true
+                clothe-returns: true

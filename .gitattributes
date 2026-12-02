@@ -1,0 +1,3 @@
+* text=auto eol=lf
+openapi/*.json linguist-generated
+packages/typescript/src/generated/** linguist-generated
