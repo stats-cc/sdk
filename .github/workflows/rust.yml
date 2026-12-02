@@ -47,7 +47,7 @@ jobs:
               with:
                   workspaces: packages/rust
             - run: bun install --frozen-lockfile
-            - run: bun moon ci rust:check
+            - run: bun moon ci rust:check --downstream none
 
     msrv:
         name: statscc on Rust 1.88
@@ -66,7 +66,7 @@ jobs:
               with:
                   workspaces: packages/rust
             - run: bun install --frozen-lockfile
-            - run: bun moon ci rust:msrv
+            - run: bun moon ci rust:msrv --downstream none
 
     cli:
         name: stats CLI on ${{ matrix.os }}
@@ -90,4 +90,4 @@ jobs:
               with:
                   workspaces: cli
             - run: bun install --frozen-lockfile
-            - run: bun moon ci cli:check
+            - run: bun moon ci cli:check --downstream none

@@ -31,4 +31,4 @@ jobs:
               with:
                   tool: typos@1.50.2
             - run: bun install --frozen-lockfile
-            - run: bun moon ci repo:check
+            - run: bun moon ci repo:check --downstream none

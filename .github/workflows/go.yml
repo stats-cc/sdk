@@ -44,7 +44,7 @@ jobs:
                   version: v2.15.0
                   install-only: true
             - run: bun install --frozen-lockfile
-            - run: bun moon ci go:check
+            - run: bun moon ci go:check --downstream none
 
     test:
         name: go ${{ matrix.go }}
@@ -67,4 +67,4 @@ jobs:
                   go-version: ${{ matrix.go }}
                   cache: false
             - run: bun install --frozen-lockfile
-            - run: bun moon ci go:vet go:test
+            - run: bun moon ci go:vet go:test --downstream none

@@ -39,7 +39,7 @@ jobs:
               with:
                   node-version: 24
             - run: bun install --frozen-lockfile
-            - run: bun moon ci typescript:check
+            - run: bun moon ci typescript:check --downstream none
 
     node:
         name: node ${{ matrix.node }}
@@ -60,8 +60,8 @@ jobs:
                   node-version: ${{ matrix.node }}
             - run: bun install --frozen-lockfile
             - name: Smoke-test the built package
-              run: bun moon ci typescript:test-smoke
+              run: bun moon ci typescript:test-smoke --downstream none
             # Vitest needs Node 22, while the package supports Node 20
             - name: Unit tests
               if: matrix.node != 20
-              run: bun moon ci typescript:test
+              run: bun moon ci typescript:test --downstream none

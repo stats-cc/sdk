@@ -41,7 +41,7 @@ jobs:
                   python-version: "3.14"
             - run: bun install --frozen-lockfile
             # pytest runs in the matrix below
-            - run: bun moon ci python:generate-check python:lint python:typecheck python:build
+            - run: bun moon ci python:generate-check python:lint python:typecheck python:build --downstream none
 
     test:
         name: python ${{ matrix.python }}
@@ -62,4 +62,4 @@ jobs:
                   version: 0.13.7
                   python-version: ${{ matrix.python }}
             - run: bun install --frozen-lockfile
-            - run: bun moon ci python:test
+            - run: bun moon ci python:test --downstream none
