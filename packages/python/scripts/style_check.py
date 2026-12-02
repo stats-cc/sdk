@@ -1,7 +1,7 @@
 """Checks the blank-line rules of python-style.md that ruff does not cover, and with --fix adds each missing line.
 
-    uv run python scripts/style_check.py         exit 1 when a blank line is missing
-    uv run python scripts/style_check.py --fix   add the missing blank lines, then check
+    bun moon run python:lint   exit 1 when a blank line is missing, after ruff's checks
+    bun moon run python:fix    add the missing blank lines, between ruff's fixes and its formatter
 
 A statement of three or more lines needs a blank line before the statement after it, and a loop needs one on both
 sides, unless it opens or closes its block. Imports and docstrings are exempt, and an attribute docstring counts as

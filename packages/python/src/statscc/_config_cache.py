@@ -24,14 +24,16 @@ DEFAULT_REFRESH_INTERVAL = 3600.0
 
 _log = logging.getLogger("statscc")
 
-
 _Outcome = SiegeConfig | StatsCCError
 """How a fetch ended: the new copy, or the error it failed with."""
 
 
 @dataclass(frozen=True)
 class ConfigCacheOptions:
-    """How a client caches `GET /v2/config`, passed as `config_cache` when the client is built."""
+    """How a client caches `GET /v2/config`, passed as `config_cache` when the client is built.
+
+    Raises `ValueError` for a `refresh_interval` that is not a positive number of seconds.
+    """
 
     refresh_interval: float = DEFAULT_REFRESH_INTERVAL
     """Seconds a copy is served before `cached()` refetches it, and the period of background refresh."""

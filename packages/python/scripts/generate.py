@@ -1,7 +1,7 @@
 """Generates the models, request parameters, slug types and `SiegeConfig` from the pinned OpenAPI document.
 
-    uv run python scripts/generate.py           write the four generated files
-    uv run python scripts/generate.py --check   exit 1 when a committed file is stale
+    bun moon run python:generate          write the four generated files
+    bun moon run python:generate-check    exit 1 when a committed file is stale
 
 `types/siege.py` holds a pydantic model per schema, from datamodel-code-generator. `types/params.py` holds a TypedDict
 per operation of its query parameters or JSON body, which the client's methods take as keyword arguments.
@@ -121,7 +121,7 @@ def main() -> int:
         stale = [path for path, text in outputs.items() if read(path) != text]
 
         for path in stale:
-            print(f"{path.relative_to(ROOT)} is stale, run `uv run python scripts/generate.py`", file=sys.stderr)
+            print(f"{path.relative_to(ROOT)} is stale, run `bun moon run python:generate`", file=sys.stderr)
 
         if not stale:
             print("generated types are current")

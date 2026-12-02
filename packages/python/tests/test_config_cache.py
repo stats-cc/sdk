@@ -51,6 +51,11 @@ def test_the_cache_is_off_unless_the_client_turns_it_on() -> None:
         client.config.start_background_refresh()
 
 
+def test_the_refresh_interval_must_be_positive() -> None:
+    with pytest.raises(ValueError, match="refresh_interval"):
+        ConfigCacheOptions(refresh_interval=0)
+
+
 def test_cached_fetches_once_and_then_serves_the_copy() -> None:
     api = FakeAPI(lambda _: config())
     client = api.client(config_cache=ConfigCacheOptions(now=Clock()))
