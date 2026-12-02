@@ -52,6 +52,37 @@ func ExampleNewClient() {
 	_ = client
 }
 
+func ExampleConfigService_Cached() {
+	ctx := context.Background()
+
+	client := statscc.NewClient("scc_...", statscc.WithConfigCache(statscc.ConfigCacheOptions{
+		RefreshInterval: 15 * time.Minute,
+	}))
+
+	stop, err := client.Config.StartBackgroundRefresh(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	defer stop()
+
+	config, err := client.Config.Cached(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	profile, err := client.Profiles.Get(ctx, profileID, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	season := config.Data.Constants.Slugs.CurrentSeason
+	if record, ok := profile.RankedSeasonRecords[season]; ok {
+		rank, _ := config.Rank(record.Rank)
+		fmt.Println(profile.Username, "is", rank.Display, "this season")
+	}
+}
+
 func ExampleProfilesService_Get() {
 	ctx := context.Background()
 	client := statscc.NewClient("scc_...")
@@ -73,20 +104,16 @@ func ExampleAPIError() {
 	client := statscc.NewClient("scc_...")
 
 	profile, err := client.Profiles.Get(ctx, profileID, nil)
+
 	var apiErr *statscc.APIError
+
 	switch {
 	case err == nil:
 		fmt.Println(profile.Username)
 	case errors.Is(err, statscc.ErrNotFound):
-		// the kind is unknown_profile or hidden_profile
-		fmt.Println("not found:", errors.Is(err, statscc.KindHiddenProfile))
-
+		fmt.Println("hidden:", errors.Is(err, statscc.KindHiddenProfile))
 	case errors.Is(err, statscc.ErrQuotaExceeded) && errors.As(err, &apiErr):
 		fmt.Println("quota resets in", apiErr.RetryAfter)
-	case errors.Is(err, statscc.ErrMissingScope):
-		// ask for the scope in the developer dashboard
-		fmt.Println(err)
-
 	case errors.As(err, &apiErr):
 		log.Println(apiErr.Status, apiErr.Kind, apiErr.Message, apiErr.RequestID)
 	default:
@@ -102,17 +129,12 @@ func ExampleClient_LastResponse() {
 		log.Fatal(err)
 	}
 
-	if last := client.LastResponse(); last != nil {
-		if last.Quota != nil {
-			fmt.Println(last.Quota.Remaining, "of", last.Quota.Limit, "left until", last.Quota.ResetAt)
-		}
-
-		if last.RateLimit != nil {
-			fmt.Println(last.RateLimit.Remaining, "requests left in the bucket, full in", last.RateLimit.Reset)
-		}
+	if last := client.LastResponse(); last != nil && last.Quota != nil {
+		fmt.Println(last.Quota.Remaining, "of", last.Quota.Limit, "left until", last.Quota.ResetAt)
 	}
 
 	var meta statscc.ResponseMeta
+
 	profile, err := client.Profiles.Get(ctx, profileID, nil, statscc.WithResponse(&meta))
 	_, _ = profile, err
 }
@@ -142,7 +164,6 @@ func ExampleLeaderboardsService_GetRankedAll() {
 		fmt.Println(len(page.Items))
 	}
 
-	// Match history pages backwards through before, stopping at a short page
 	recent, err := statscc.Collect(client.Profiles.ListMatchesAll(ctx, profileID, nil), 100)
 	_, _ = recent, err
 }
@@ -156,7 +177,7 @@ func ExampleWebhook_Handler() {
 	http.Handle("POST /webhooks/statscc", webhook.Handler(func(ctx context.Context, event *statscc.WebhookEvent) error {
 		switch data := event.Data.(type) {
 		case *statscc.MatchEndedData:
-			fmt.Println(data.MatchID, data.Scores)
+			fmt.Println(data.MatchID, data.Map, data.Scores)
 		case *statscc.ProfileUpdatedData:
 			fmt.Println(data.Username, data.Ranks)
 		default:
@@ -181,26 +202,22 @@ func ExampleWebhookProfilesService_Add() {
 		log.Fatal(err)
 	}
 
-	endpoint := endpoints[0]
-
 	body := statscc.WebhookProfilesBody{ProfileIDs: []string{profileID}}
-	added, err := client.Webhooks.Profiles.Add(ctx, endpoint.ID, body)
+
+	added, err := client.Webhooks.Profiles.Add(ctx, endpoints[0].ID, body)
 	if err != nil {
 		log.Fatal(err)
 	}
 
 	fmt.Println(added.Added, "added,", added.AlreadySubscribed, "already subscribed")
 
-	for subscription, err := range client.Webhooks.Profiles.ListAll(ctx, endpoint.ID) {
+	for subscription, err := range client.Webhooks.Profiles.ListAll(ctx, endpoints[0].ID) {
 		if err != nil {
 			log.Fatal(err)
 		}
 
 		fmt.Println(subscription.ProfileID, "since", subscription.CreatedAt)
 	}
-
-	_, err = client.Webhooks.Profiles.Remove(ctx, endpoint.ID, body)
-	_ = err
 }
 
 // ExampleWebhook_Verify runs: it signs a request the way stats.cc does and verifies it.
