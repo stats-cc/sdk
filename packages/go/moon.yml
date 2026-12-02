@@ -1,0 +1,66 @@
+# https://moonrepo.dev/docs/config/project
+$schema: "../../.moon/cache/schemas/project.json"
+
+language: "go"
+
+fileGroups:
+    sources:
+        - "**/*"
+        - "/openapi/siege.json"
+        - "/.github/workflows/go.yml"
+
+tasks:
+    generate:
+        description: "Write generated.go and each params struct's query encoding from openapi/siege.json."
+        command: "go generate"
+        options:
+            cache: false
+            runInCI: false
+
+    generate-check:
+        description: "Fail when generated.go is stale."
+        command: "go run -C codegen . --check"
+        inputs: ["group://sources"]
+
+    fmt-check:
+        description: "Fail when gofmt would change a file."
+        script: 'test -z "$(gofmt -l . | tee /dev/stderr)"'
+        inputs: ["group://sources"]
+
+    vet:
+        description: "go vet over the SDK, on any supported Go."
+        command: "go vet ./..."
+        inputs: ["group://sources"]
+
+    vet-codegen:
+        description: "go vet over the generator, which needs a newer Go than the SDK."
+        script: "cd codegen && go vet ./..."
+        inputs: ["group://sources"]
+
+    lint:
+        description: "golangci-lint over the SDK and the generator."
+        script: "golangci-lint run && cd codegen && golangci-lint run"
+        inputs: ["group://sources"]
+
+    fix:
+        description: "Format every file with gofmt."
+        command: "gofmt -w ."
+        options:
+            cache: false
+            runInCI: false
+
+    test:
+        description: "The tests, on any supported Go."
+        command: "go test ./..."
+        inputs: ["group://sources"]
+
+    test-race:
+        description: "The tests under the race detector, which needs cgo and a C compiler."
+        command: "go test -race ./..."
+        inputs: ["group://sources"]
+
+    check:
+        description: "Every check CI runs on the module, on the newest Go."
+        command: "noop"
+        deps: ["generate-check", "fmt-check", "vet", "vet-codegen", "lint", "test-race"]
+        inputs: ["group://sources"]

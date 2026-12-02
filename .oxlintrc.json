@@ -3,6 +3,15 @@
 	"plugins": ["unicorn", "oxc", "import", "promise"],
 	"categories": {
 		"correctness": "error",
-		"suspicious": "warn"
+		"suspicious": "error",
+		"perf": "error"
+	},
+	"rules": {
+		"eqeqeq": "error",
+		"prefer-const": "error",
+		"no-var": "error",
+		"no-await-in-loop": "off",
+		"import/no-cycle": "error",
+		"import/no-default-export": "error"
 	}
 }
