@@ -108,8 +108,9 @@ An endpoint lands in the API first, then in every SDK.
 ## Adding a package
 
 A new language adds `packages/<language>/` (with its manifest, lockfile, README, a copy of `LICENSE` and a `moon.yml`
-with the same task names as the others), a `.github/workflows/<language>.yml` that calls its moon tasks, its style rules
-in `.agents/rules/<language>-style.md`, its project in `.moon/workspace.yml`, and its name as a commit scope in
+with the same task names as the others), a `.github/workflows/<language>.yml` that calls its moon tasks, a
+`.github/workflows/<language>-release.yml` with its tag in `scripts/release.mjs`, its style rules in
+`.agents/rules/<language>-style.md`, its project in `.moon/workspace.yml`, and its name as a commit scope in
 `.config/commit-msg.sh`.
 
 ## Code style and tests
@@ -134,4 +135,31 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 The commit-msg hook checks this. Open a pull request against `main`, with `Fixes #<issue>` in its description when it
 closes an issue. It merges once every check in `repo.yml` and the changed packages' workflows passes.
 
-Releases are not set up yet. Nothing is published from this repo until they are.
+## Releasing
+
+Each package is released on its own, by pushing a tag that names the package and its new version. The tag's workflow
+checks that the tag names the version the package declares and runs the package's checks, and only then publishes, from
+the `release` environment, through the registry's trusted publishing, so the repo stores no registry token. A workflow
+that fails partway can be rerun: it skips whatever is already published.
+
+| Package    | Version in                                  | Tag                      | Workflow                 | Publishes to                                                                               |
+| ---------- | ------------------------------------------- | ------------------------ | ------------------------ | ------------------------------------------------------------------------------------------ |
+| TypeScript | `packages/typescript/package.json`          | `typescript-v<version>`  | `typescript-release.yml` | npm, as `@stats-cc/sdk`, with provenance                                                   |
+| Python     | `packages/python/src/statscc/_version.py`   | `python-v<version>`      | `python-release.yml`     | PyPI, as `statscc`                                                                         |
+| Rust       | `packages/rust/Cargo.toml`                  | `rust-v<version>`        | `rust-release.yml`       | crates.io, as `statscc`                                                                    |
+| Go         | `packages/go/client.go`'s `Version`         | `packages/go/v<version>` | `go-release.yml`         | nothing: the tag is the release                                                            |
+| CLI        | `cli/Cargo.toml` and `cli/npm/package.json` | `cli-v<version>`         | `cli-release.yml`        | crates.io as `statscc-cli`, npm as `@stats-cc/cli`, and a GitHub release with the binaries |
+
+To release a package:
+
+1. Set the new version everywhere the table lists for it. The TypeScript version is also in `src/version.ts`, and a test
+   keeps the two equal. For the CLI, `bun moon run cli:npm-check` says which npm versions to change
+2. Merge that change to `main` in a pull request, such as `chore(python): release 0.2.0`
+3. Tag the merged commit and push the tag, such as `git tag python-v0.2.0 && git push origin python-v0.2.0`
+4. Watch the workflow in the Actions tab. If it stops on the version check, the tag is wrong: delete it, fix the version
+   or the tag, and tag again
+
+Release the Rust SDK before a CLI that needs its new version: the CLI's crate depends on `statscc` from crates.io, and
+`cli-release.yml` stops at its checks until that version is there. A Go release cannot be taken back once the module
+proxy has fetched it, so if `go-release.yml` fails, delete the tag right away, fix the cause and release the next
+version.

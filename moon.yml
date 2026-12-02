@@ -36,6 +36,7 @@ tasks:
                 "typos-check",
                 "agents-check",
                 "actionlint-check",
+                "release-versions-check",
                 "openapi-validate",
                 "openapi-slugs-check",
             ]
@@ -95,6 +96,16 @@ tasks:
         description: "Lint the workflows with actionlint and shellcheck, from actionlint's pinned Docker image."
         command: "node scripts/actionlint.mjs"
         inputs: ["group://workflows", "/scripts/actionlint.mjs"]
+
+    release-versions-check:
+        description: "Fail when a package's version, which its release tag must name, can no longer be read."
+        command: "node scripts/release.mjs"
+        inputs:
+            - "/scripts/release.mjs"
+            - "/packages/typescript/package.json"
+            - "/packages/python/src/statscc/_version.py"
+            - "/packages/rust/Cargo.toml"
+            - "/packages/go/client.go"
 
     openapi-validate:
         description: "Check that openapi/siege.json is an OpenAPI 3 document."

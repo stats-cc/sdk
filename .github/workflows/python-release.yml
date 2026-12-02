@@ -1,0 +1,60 @@
+name: python-release
+
+# Publishes statscc to PyPI when a tag `python-v<version>` is pushed, the version being
+# packages/python/src/statscc/_version.py's. PyPI trusts this workflow file in the release environment, so no token is
+# stored
+
+on:
+    push:
+        tags: ["python-v*"]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: python-release
+    cancel-in-progress: false
+
+jobs:
+    check:
+        name: the tag names the package's version, and the package passes its checks
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version: 1.4.2
+            - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+              with:
+                  version: 0.13.7
+                  python-version: "3.14"
+                  enable-cache: false
+            - run: bun install --frozen-lockfile
+            - run: node scripts/release.mjs "$GITHUB_REF_NAME"
+            # python:build, one of the checks, writes the wheel and sdist to dist/
+            - run: bun moon run python:check
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: dist
+                  path: packages/python/dist/
+                  if-no-files-found: error
+
+    pypi:
+        name: statscc on PyPI
+        needs: check
+        runs-on: ubuntu-latest
+        environment: release
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+              with:
+                  version: 0.13.7
+                  enable-cache: false
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: dist
+                  path: dist
+            # --check-url skips a file PyPI already has, so a rerun uploads only what a failed run did not
+            - run: uv publish --trusted-publishing always --check-url https://pypi.org/simple/ dist/*
