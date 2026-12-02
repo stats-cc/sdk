@@ -63,22 +63,6 @@ pub fn profile(profile: &FullProfileEntity, config: &SiegeConfig) -> String {
     out
 }
 
-/// A season's display name, or its slug when the config has no such season
-fn season_name(config: &SiegeConfig, season: &SeasonSlug) -> String {
-    config
-        .season(season)
-        .map(|entry| entry.display.to_string())
-        .unwrap_or_else(|| season.to_string())
-}
-
-/// A rank's display name, or its slug when the config has no such rank
-fn rank_name(config: &SiegeConfig, rank: &RankSlug) -> String {
-    config
-        .rank(rank)
-        .map(|entry| entry.display.to_string())
-        .unwrap_or_else(|| rank.to_string())
-}
-
 /// Search results, one row each
 pub fn search_results(results: &[SearchProfileEntity]) -> String {
     if results.is_empty() {
@@ -418,6 +402,22 @@ pub fn mask_key(key: &str) -> String {
     let head: String = chars[..8].iter().collect();
     let tail: String = chars[chars.len() - 4..].iter().collect();
     format!("{head}...{tail}")
+}
+
+/// A season's display name, or its slug when the config has no such season
+fn season_name(config: &SiegeConfig, season: &SeasonSlug) -> String {
+    config
+        .season(season)
+        .map(|entry| entry.display.to_string())
+        .unwrap_or_else(|| season.to_string())
+}
+
+/// A rank's display name, or its slug when the config has no such rank
+fn rank_name(config: &SiegeConfig, rank: &RankSlug) -> String {
+    config
+        .rank(rank)
+        .map(|entry| entry.display.to_string())
+        .unwrap_or_else(|| rank.to_string())
 }
 
 /// A plain text table: a header row, then one row per item, columns padded to their widest cell
