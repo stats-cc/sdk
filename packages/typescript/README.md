@@ -44,8 +44,8 @@ const statscc = new StatsCC("scc_...", {
 });
 ```
 
-The first argument is the API key, secret or publishable (`scc_pub_...`). Leave it out and the client reads
-`STATSCC_API_KEY`. Pass `null` for a client that only verifies webhooks, which needs no key.
+The first argument is the API key. Leave it out and the client reads `STATSCC_API_KEY`, or pass `null` for a client that
+only verifies webhooks. In a browser, use a publishable key (`scc_pub_...`), never a secret one.
 
 ## Resources
 
@@ -153,7 +153,7 @@ const profile = await statscc.profiles.get(id, undefined, {
 ## Errors
 
 Everything the SDK throws is a `StatsCCError`. A response outside 2xx is an `APIError` with the API's `status`, `kind`,
-`message` and `requestId`, plus the headers, body, and rate-limit and quota state.
+`message` and `requestId` (quote it to support), plus the headers, body, and rate-limit and quota state.
 
 ```ts
 import { APIError, MissingScopeError, NotFoundError, QuotaExceededError, RateLimitError } from "@stats-cc/sdk";
@@ -198,8 +198,6 @@ try {
 `403 profile_not_allowed` means the application may read only certain profiles and the request reached another. A
 sandbox application is always limited this way, to its test profiles (at most 5, added in the developer dashboard).
 While limited, `profiles.search` finds only those profiles and `matches.listRecent` is refused.
-
-Quote `requestId` when you contact support. It looks like `req_01jcq7w8zk5m3n4p6r8t0v2x4z`.
 
 ## Retries
 
@@ -359,11 +357,6 @@ type Leaderboard = ResponseOf<"get_ranked_leaderboard">;
 - Slugs have their own types, as [above](#config-and-slugs)
 - A field with a listed set of values, such as an encounter's `type`, is a union. The API may add a value later, so keep
   a `default` branch in a `switch` over it
-
-## Runtimes
-
-The SDK uses only web platform APIs: `fetch`, `URL`, `AbortController`, `TextEncoder` and Web Crypto. In a browser, use
-a publishable key (`scc_pub_...`), never a secret one.
 
 ## Development
 
