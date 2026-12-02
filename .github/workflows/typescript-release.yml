@@ -30,7 +30,7 @@ jobs:
             - run: node scripts/release.mjs "$GITHUB_REF_NAME"
             - run: bun moon run typescript:check
             - name: pack the package the checks built
-              run: npm pack --pack-destination "$RUNNER_TEMP/package"
+              run: mkdir "$RUNNER_TEMP/package" && npm pack --pack-destination "$RUNNER_TEMP/package"
               working-directory: packages/typescript
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
