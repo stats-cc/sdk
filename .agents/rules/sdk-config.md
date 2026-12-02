@@ -26,8 +26,9 @@ One type per config collection, 23 in all, named in `openapi/slugs.json` under `
 - A field or parameter with `also` takes those extra values too, which name no entry, such as `all` for every platform
   family. Each gets a constant: `ALL_PLATFORM_FAMILIES` in TypeScript and Python, `PlatformFamilySlug::all()` in Rust
   and `statscc.AllPlatformFamilies` in Go
-- A Rust params builder takes `impl Into<RankSlug>`, so a literal works there. TypeScript and Python callers wrap a
-  literal in the constructor, as the type checker requires
+- A request parameter takes a plain string as well as the slug type, in every language, so a quickstart can write
+  `season: "y11s4"`: a union with `string` in TypeScript, `SeasonSlug | str` in Python, `impl Into<SeasonSlug>` in Rust,
+  and an untyped constant in Go. Response fields and the config lookups take only the slug type
 
 ## The config and its lookups
 
