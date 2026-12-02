@@ -8,15 +8,14 @@ paths:
 
 # TypeScript style
 
-Rules marked **checked** fail CI. `bun run lint` in `packages/typescript` runs oxlint with the package's
-`.oxlintrc.json`, `tsc` under the strict settings in its `tsconfig.json`, and `scripts/style-check.mjs` for the comment
-and blank line rules no linter covers. `bun run style-check -- --fix` repairs trailing periods and blank lines. The rest
-are held in code review.
+Rules marked **checked** fail CI. `bun moon run typescript:lint` runs oxlint with the package's `.oxlintrc.json`, `tsc`
+under the strict settings in its `tsconfig.json`, and `scripts/style-check.mjs` for the comment and blank line rules no
+linter covers. `bun moon run typescript:fix` repairs trailing periods and blank lines. The rest are held in code review.
 
 ## Formatting
 
 - oxfmt with the root `.oxfmtrc.json`: tabs at width 4, 120 columns, double quotes, trailing commas (**checked** by
-  `bun run format:check` at the repo root)
+  `bun moon run repo:format-check`)
 - Blank lines group a function body into steps, the way paragraphs group prose:
     - A blank line after a statement or class member of three or more lines when another follows (**checked**). Single
       lines sit together, and a single line may lead straight into a multi-line statement such as an `if` or a call with
@@ -60,15 +59,18 @@ return items;
 ## Modules and exports
 
 - One job per file. `src/core/` holds the transport: the request loop, retries, response headers, errors, pagination and
-  the promise every method returns. `src/resources/` holds one class per OpenAPI tag, `src/webhooks/` signature
-  verification and the event types, and `src/generated/` the types generated from the OpenAPI document
+  the promise every method returns. `src/resources/` holds one class per OpenAPI tag, `src/config/` the config cache,
+  `src/webhooks/` signature verification and the event types, and `src/generated/` what `scripts/generate.mjs` writes:
+  the document's types, the slug types and the `SiegeConfig` lookups
 - `src/index.ts` is the public surface. Everything a consumer may import is re-exported there by name, and anything it
-  leaves out is internal even when its own module exports it. A change to it is a change to the public API
+  leaves out is internal even when its own module exports it. A change to it is a change to the public API. The
+  generated document types and slug types are re-exported whole, since every name in them is public
 - Named exports only (**checked**). A config file a tool loads by its default export, and the README's Workers sample,
   are the exceptions
 - `import type` for an import used only as a type (**checked**), and no import cycle (**checked**)
 - Relative imports name the `.js` file they compile to (**checked** by `tsc` under `NodeNext`)
-- Private state is a `#private` field, never the `private` keyword, so it stays private at runtime too
+- Private state is a `#private` field, never the `private` keyword, so it stays private at runtime too. A constructor
+  kept for a static factory, such as `SiegeConfig.from`, is the one `private`, since a constructor has no `#` form
 
 ## Comments
 
@@ -122,10 +124,14 @@ reverses:
   `test-d/`, where the expected error is the assertion (**checked**)
 - `===` and `!==`, never `==` (**checked**)
 - `src/generated/` is never edited by hand. Change `openapi/siege.json` through its refresh script, or
-  `scripts/generate.mjs`, and regenerate (**checked** by `bun run generate:check`)
+  `scripts/generate.mjs`, and regenerate (**checked** by `bun moon run typescript:generate-check`)
 - Reuse a generated type before writing one. Parameters are `QueryOf<"operation_id">`, bodies `BodyOf` and responses
   `ResponseOf`. Hand-written types cover only what the document does not describe: the webhook events, the client's
   options and the response state
+- A slug is the branded type `openapi/slugs.json` generates for its collection, such as `RankSlug`, so one kind is never
+  passed where another is expected. A request parameter takes `SlugParam<RankSlug>`, which also takes a plain string, a
+  response field carries the slug type, and a `SiegeConfig` lookup takes only the slug type.
+  `.agents/rules/sdk-config.md` holds the names every SDK shares
 - `interface` for an object shape, `type` for a union, an alias or a mapped type (**checked**)
 - An optional property is typed `?: T | undefined`, so a caller compiling under `exactOptionalPropertyTypes` can pass a
   value that may be undefined
@@ -166,7 +172,7 @@ reverses:
 The shared rules are in `.agents/rules/testing.md`. In this package:
 
 - `vitest`, with a file per concern under `test/`. `test-d/` holds compile-only checks of the public types, built
-  against `dist/` by `bun run test:types`
+  against `dist/` by `bun moon run typescript:test-types`
 - A test drives the SDK through its public API. The `fetch` option is the documented seam between the SDK and the
   network, so a test passes a `fetch` from `test/helpers.ts` that answers with real `Response` objects, as the API
   would, and asserts on the requests it received. No `vi.mock` or `vi.doMock` of a module and no `vi.spyOn`
@@ -188,7 +194,7 @@ The shared rules are in `.agents/rules/testing.md`. In this package:
 
 - `package.json` ships ESM and CommonJS builds, each with its own declarations under its `exports` condition,
   `sideEffects: false`, and `files` limited to `dist`, `README.md` and `LICENSE` (**checked** by `publint --strict` and
-  `attw` in `bun run test:package`, and by `bun run test:smoke` on every supported Node)
+  `attw` in `typescript:test-package`, and by `typescript:test-smoke` on every supported Node)
 - `VERSION` in `src/version.ts` equals the `version` in `package.json` (**checked** by a test)
-- Every script in `package.json` works from a cold clone after `bun install`, and `bun run check` runs everything CI
-  runs
+- Every task in `moon.yml` works from a cold clone, and `bun moon run typescript:check` runs everything CI runs. A new
+  step is a new task there, never a `package.json` script

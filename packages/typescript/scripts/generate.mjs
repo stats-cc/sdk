@@ -42,7 +42,7 @@ for (const [name, output] of Object.entries(files)) {
 		await writeFile(target, output);
 		console.log(`wrote src/generated/${name}`);
 	} else if ((await readFile(target, "utf8").catch(() => "")) !== output) {
-		console.error(`src/generated/${name} is stale, run \`bun run generate\``);
+		console.error(`src/generated/${name} is stale, run \`bun moon run typescript:generate\``);
 		stale = true;
 	}
 }

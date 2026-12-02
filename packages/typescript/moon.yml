@@ -17,7 +17,7 @@ tasks:
             cache: false
 
     generate:
-        description: "Write src/generated/ from openapi/siege.json."
+        description: "Write src/generated/ from openapi/siege.json and openapi/slugs.json."
         command: "node scripts/generate.mjs"
         deps: ["setup"]
         options:

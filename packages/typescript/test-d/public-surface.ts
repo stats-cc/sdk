@@ -1,5 +1,5 @@
 // Compiles the public surface, as a consumer imports it from the built package, under the strictest settings. It
-// never runs: `bun run test:types` type-checks it after `bun run build`
+// never runs: `bun moon run typescript:test-types` type-checks it after building the package
 
 import {
 	APIError,
