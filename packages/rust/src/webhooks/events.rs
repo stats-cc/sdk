@@ -4,6 +4,10 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
+use crate::types::{
+    MapSlug, ModeSlug, PlatformSlug, PlaylistSlug, ProfileMatchOutcomeSlug, RankSlug, SeasonSlug,
+};
+
 /// A webhook event's id: `evt_` and a 26-character ULID, such as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`. Every retry of an
 /// event repeats it, in the body's `id` and the `webhook-id` header alike
 pub type WebhookEventId = String;
@@ -54,12 +58,12 @@ pub enum WebhookEventData {
 pub struct MatchEndedData {
     /// The match id
     pub match_id: String,
-    /// Key into `seasons` in `GET /v2/config`
-    pub season: String,
-    /// Key into `modes` in `GET /v2/config`
-    pub mode: String,
-    /// Key into `maps` in `GET /v2/config`
-    pub map: String,
+    /// The season the match was played in
+    pub season: SeasonSlug,
+    /// The mode played
+    pub mode: ModeSlug,
+    /// The map played
+    pub map: MapSlug,
     /// RFC 3339
     pub started_at: String,
     /// RFC 3339
@@ -78,8 +82,8 @@ pub struct MatchEndedProfile {
     pub profile_id: String,
     /// An index into `scores`
     pub team: u32,
-    /// Key into `profile_match_outcomes` in `GET /v2/config`
-    pub result: String,
+    /// How the match ended for the profile
+    pub result: ProfileMatchOutcomeSlug,
     /// Kills in the match
     pub kills: u32,
     /// Deaths in the match
@@ -97,8 +101,8 @@ pub struct ProfileUpdatedData {
     pub profile_id: String,
     /// Current username on the platform
     pub username: String,
-    /// Key into `platforms` in `GET /v2/config`
-    pub platform: String,
+    /// The platform the profile plays on
+    pub platform: PlatformSlug,
     /// Clearance level, `None` while the game has reported none
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<u32>,
@@ -112,10 +116,10 @@ pub struct ProfileUpdatedData {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ProfileUpdatedRank {
-    /// Key into `playlists` in `GET /v2/config`
-    pub playlist: String,
-    /// Key into `ranks` in `GET /v2/config`
-    pub rank: String,
+    /// The ranked playlist
+    pub playlist: PlaylistSlug,
+    /// The profile's rank in it
+    pub rank: RankSlug,
     /// Rank points in the playlist
     pub rank_points: u32,
 }

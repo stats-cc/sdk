@@ -29,54 +29,22 @@ native-tls = ["reqwest/native-tls"]
 
 [dependencies]
 base64 = { workspace = true }
-fastrand = "2"
-futures-core = "0.3"
-futures-util = { version = "0.3", default-features = false, features = ["std"] }
+fastrand = { workspace = true }
+futures-core = { workspace = true }
+futures-util = { workspace = true }
 hmac = { workspace = true }
-http = "1"
-httpdate = "1"
-reqwest = { version = "0.12", default-features = false, features = ["json", "http2", "charset"] }
-serde = { version = "1", features = ["derive"] }
+http = { workspace = true }
+httpdate = { workspace = true }
+reqwest = { workspace = true, features = ["json", "http2", "charset"] }
+serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
-thiserror = "2"
-tokio = { version = "1", features = ["time"] }
-url = "2"
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["rt", "sync", "time"] }
+url = { workspace = true }
 
 [dev-dependencies]
-axum = { version = "0.8", default-features = false }
-futures = "0.3"
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-wiremock = "0.6"
-
-[workspace]
-members = [".", "codegen"]
-resolver = "3"
-
-[workspace.package]
-edition = "2024"
-license = "MIT"
-repository = "https://github.com/stats-cc/sdk"
-rust-version = "1.88"
-
-[workspace.dependencies]
-base64 = "0.22"
-hmac = "0.12"
-serde_json = "1"
-sha2 = "0.10"
-
-[workspace.lints.rust]
-missing_debug_implementations = "deny"
-missing_docs = "deny"
-unnameable_types = "deny"
-unsafe_code = "forbid"
-
-[workspace.lints.clippy]
-dbg_macro = "deny"
-expect_used = "deny"
-panic = "deny"
-print_stderr = "deny"
-print_stdout = "deny"
-todo = "deny"
-unimplemented = "deny"
-unwrap_used = "deny"
+axum = { workspace = true }
+futures = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+wiremock = { workspace = true }

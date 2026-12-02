@@ -5,7 +5,8 @@ use crate::pagination::PageRequest;
 use crate::request::{Request, Spec};
 use crate::types::{
     GetLevelLeaderboardQuery, GetModeLeaderboardQuery, GetPlaylistLeaderboardQuery,
-    GetRankedLeaderboardQuery, GetStandardLeaderboardQuery, LeaderboardEntity,
+    GetRankedLeaderboardQuery, GetStandardLeaderboardQuery, LeaderboardEntity, ModeSlug,
+    PlaylistSlug,
 };
 
 /// Leaderboards. Need a key with the `leaderboards` scope
@@ -100,10 +101,13 @@ impl<'a> Leaderboards<'a> {
     /// ```
     pub fn get_mode(
         &self,
-        mode: &str,
+        mode: impl Into<ModeSlug>,
         params: GetModeLeaderboardQuery,
     ) -> PageRequest<LeaderboardEntity> {
-        self.page(["v2", "leaderboards", "modes", mode], &params)
+        self.page(
+            ["v2", "leaderboards", "modes", mode.into().as_ref()],
+            &params,
+        )
     }
 
     /// `GET /v2/leaderboards/playlists/{playlist}`: a playlist's board for a stat, platform, region and season
@@ -126,10 +130,13 @@ impl<'a> Leaderboards<'a> {
     /// ```
     pub fn get_playlist(
         &self,
-        playlist: &str,
+        playlist: impl Into<PlaylistSlug>,
         params: GetPlaylistLeaderboardQuery,
     ) -> PageRequest<LeaderboardEntity> {
-        self.page(["v2", "leaderboards", "playlists", playlist], &params)
+        self.page(
+            ["v2", "leaderboards", "playlists", playlist.into().as_ref()],
+            &params,
+        )
     }
 
     fn page<'p>(

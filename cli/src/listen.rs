@@ -83,15 +83,10 @@ async fn receive(
                     serde_json::to_string_pretty(&value).unwrap_or_default()
                 )
             } else {
-                let mut text = output::webhook_event(&event);
+                let text = output::webhook_event(&event);
                 let (first, rest) = text.split_once('\n').unwrap_or((&text, ""));
-                let header = format!(
-                    "{}",
-                    first.if_supports_color(Stream::Stdout, |line| line.bold())
-                );
-
-                text = format!("{header}\n{rest}\n");
-                text
+                let first = first.if_supports_color(Stream::Stdout, |line| line.bold());
+                format!("{first}\n{rest}\n")
             };
 
             write(&listener.out, &text);
@@ -103,8 +98,7 @@ async fn receive(
                 other => other.to_string(),
             };
 
-            let label = "rejected";
-            let label = label.if_supports_color(Stream::Stderr, |label| label.red());
+            let label = "rejected".if_supports_color(Stream::Stderr, |label| label.red());
             write(&listener.err, &format!("{label}  {reason}\n"));
             (StatusCode::BAD_REQUEST, format!("{reason}\n"))
         }

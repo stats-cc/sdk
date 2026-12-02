@@ -7,8 +7,8 @@ use crate::types::{
     BatchProfilesBody, DatacenterRecordEntity, EncounteredProfileEntity, FullProfileEntity,
     GetProfileByUsernameQuery, GetProfileByVanityQuery, GetProfileDatacentersQuery,
     GetProfileEncountersQuery, GetProfileMapsQuery, GetProfileMatchesQuery,
-    GetProfileOperatorsQuery, GetProfileQuery, GetProfileSummaryQuery, ProfileMapStatsEntity,
-    ProfileMatchEntity, ProfileOperatorStatsEntity, ProfileSummaryEntity,
+    GetProfileOperatorsQuery, GetProfileQuery, GetProfileSummaryQuery, PlatformSlug,
+    ProfileMapStatsEntity, ProfileMatchEntity, ProfileOperatorStatsEntity, ProfileSummaryEntity,
     RankedSeasonSessionEntity, SearchProfileEntity, SearchProfilesQuery,
 };
 
@@ -36,8 +36,8 @@ impl<'a> Profiles<'a> {
         self.profile_route(profile_id, &[])
     }
 
-    /// `GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform, a slug
-    /// from `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`
+    /// `GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform, a key of
+    /// `platforms` in `GET /v2/config` such as `pc`, `xbox` or `playstation`
     ///
     /// ```no_run
     /// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
@@ -47,12 +47,14 @@ impl<'a> Profiles<'a> {
     /// ```
     pub fn get_by_username(
         &self,
-        platform: &str,
+        platform: impl Into<PlatformSlug>,
         username: &str,
     ) -> Request<FullProfileEntity, GetProfileByUsernameQuery> {
+        let platform = platform.into();
+
         Request::new(
             self.client,
-            Ok(Spec::get(["v2", "profiles", platform, username])),
+            Ok(Spec::get(["v2", "profiles", platform.as_ref(), username])),
         )
     }
 

@@ -6,14 +6,15 @@ use std::time::{Duration, SystemTime};
 use itertools::Itertools;
 use statscc::types::{
     FullProfileEntity, ItemEntity, LeaderboardEntryEntity, LeaderboardValueEntity,
-    MatchDetailsEntity, ProfileMatchEntity, SearchProfileEntity, WebhookEntity,
-    WebhookProfileEntity, WebhookProfilesAddedEntity, WebhookProfilesRemovedEntity,
+    MatchDetailsEntity, ProfileMatchEntity, RankSlug, SearchProfileEntity, SeasonSlug,
+    WebhookEntity, WebhookProfileEntity, WebhookProfilesAddedEntity, WebhookProfilesRemovedEntity,
 };
 use statscc::webhooks::{WebhookEvent, WebhookEventData};
-use statscc::{Quota, ResponseMeta};
+use statscc::{Quota, ResponseMeta, SiegeConfig};
 
-/// A profile: identity, level, ban state, and its rank in `current_season` when it has played ranked in it
-pub fn profile(profile: &FullProfileEntity, current_season: &str) -> String {
+/// A profile: identity, level, ban state, and its rank in the season in progress when it has played ranked in it, with
+/// seasons and ranks by the names `config` gives them
+pub fn profile(profile: &FullProfileEntity, config: &SiegeConfig) -> String {
     let mut out = format!("{} ({})\n", profile.username, profile.platform);
     let mut pairs = vec![
         ("id", profile.id.clone()),
@@ -25,12 +26,13 @@ pub fn profile(profile: &FullProfileEntity, current_season: &str) -> String {
     }
 
     pairs.push(("headshots", format!("{:.1}%", profile.hs)));
+
     if let Some(position) = profile.leaderboard_position {
         pairs.push(("leaderboard", format!("#{position}")));
     }
 
     if let Some(max_rank_season) = &profile.max_rank_season {
-        pairs.push(("peak season", max_rank_season.clone()));
+        pairs.push(("peak season", season_name(config, max_rank_season)));
     }
 
     if profile.is_cheating_banned == Some(true) {
@@ -45,17 +47,16 @@ pub fn profile(profile: &FullProfileEntity, current_season: &str) -> String {
 
     out.push_str(&fields(&pairs));
 
+    let current_season = &config.data().constants.slugs.current_season;
+
     if let Some(record) = profile.ranked_season_records.get(current_season) {
-        let _ = writeln!(out, "\nRanked, {}", record.season);
+        let rank = rank_name(config, &record.rank);
+        let peak = rank_name(config, &record.max_rank);
+
+        let _ = writeln!(out, "\nRanked, {}", season_name(config, &record.season));
         out.push_str(&fields(&[
-            (
-                "rank",
-                format!("{} ({} RP)", record.rank, record.rank_points),
-            ),
-            (
-                "peak",
-                format!("{} ({} RP)", record.max_rank, record.max_rank_points),
-            ),
+            ("rank", format!("{rank} ({} RP)", record.rank_points)),
+            ("peak", format!("{peak} ({} RP)", record.max_rank_points)),
         ]));
     }
 
@@ -105,7 +106,7 @@ pub fn profile_matches(matches: &[ProfileMatchEntity]) -> String {
                 found.ended_at.clone(),
                 found.playlist.clone(),
                 found.map.clone(),
-                summary.outcome.clone(),
+                summary.outcome.to_string(),
                 score(&found.scores, summary.team),
                 format!("{}/{}/{}", summary.kills, summary.deaths, summary.assists),
                 found.id.clone(),
@@ -142,7 +143,7 @@ pub fn match_details(found: &MatchDetailsEntity) -> String {
                     .privacy_username
                     .clone()
                     .unwrap_or_else(|| player.username.clone()),
-                player.outcome.clone(),
+                player.outcome.to_string(),
                 player.kills.to_string(),
                 player.deaths.to_string(),
                 player.assists.to_string(),
@@ -401,6 +402,22 @@ pub fn mask_key(key: &str) -> String {
     let head: String = chars[..8].iter().collect();
     let tail: String = chars[chars.len() - 4..].iter().collect();
     format!("{head}...{tail}")
+}
+
+/// A season's display name, or its slug when the config has no such season
+fn season_name(config: &SiegeConfig, season: &SeasonSlug) -> String {
+    config
+        .season(season)
+        .map(|entry| entry.display.to_string())
+        .unwrap_or_else(|| season.to_string())
+}
+
+/// A rank's display name, or its slug when the config has no such rank
+fn rank_name(config: &SiegeConfig, rank: &RankSlug) -> String {
+    config
+        .rank(rank)
+        .map(|entry| entry.display.to_string())
+        .unwrap_or_else(|| rank.to_string())
 }
 
 /// A plain text table: a header row, then one row per item, columns padded to their widest cell

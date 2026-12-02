@@ -7,12 +7,20 @@ on:
             - packages/rust/**
             - cli/**
             - openapi/**
+            - Cargo.toml
+            - Cargo.lock
+            - clippy.toml
+            - rustfmt.toml
             - .github/workflows/rust.yml
     pull_request:
         paths:
             - packages/rust/**
             - cli/**
             - openapi/**
+            - Cargo.toml
+            - Cargo.lock
+            - clippy.toml
+            - rustfmt.toml
             - .github/workflows/rust.yml
 
 permissions:
@@ -45,7 +53,7 @@ jobs:
                   components: rustfmt, clippy
             - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
               with:
-                  workspaces: packages/rust
+                  workspaces: "."
             - run: bun install --frozen-lockfile
             - run: bun moon ci rust:check --downstream none
 
@@ -64,7 +72,7 @@ jobs:
                   toolchain: "1.88"
             - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
               with:
-                  workspaces: packages/rust
+                  workspaces: "."
             - run: bun install --frozen-lockfile
             - run: bun moon ci rust:msrv --downstream none
 
@@ -88,6 +96,6 @@ jobs:
                   components: rustfmt, clippy
             - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
               with:
-                  workspaces: cli
+                  workspaces: "."
             - run: bun install --frozen-lockfile
             - run: bun moon ci cli:check --downstream none

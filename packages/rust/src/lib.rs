@@ -15,6 +15,13 @@
 //! # }
 //! ```
 //!
+//! # Config and slugs
+//!
+//! Responses name game concepts by slug, and each kind of slug has its own type in [`types`], such as
+//! [`types::RankSlug`] and [`types::MapSlug`]. [`SiegeConfig`] wraps `GET /v2/config` with one lookup per collection,
+//! each taking its own slug type, so looking a platform up as a map does not compile. Turn the cache on with
+//! [`ClientBuilder::config_cache`] and read it with [`resources::Config::cached`]
+//!
 //! # Errors
 //!
 //! Every call returns [`Result`], whose [`Error`] has a variant for each case worth branching on, such as
@@ -40,12 +47,14 @@
 //! client that has TLS of its own
 
 pub use client::{ClientBuilder, DEFAULT_BASE_URL, StatsCC};
+pub use config::{BackgroundRefresh, ConfigCacheOptions, SiegeConfig};
 pub use error::{ApiError, BoxError, Error, Result};
 pub use pagination::{BoxStream, PageRequest, Paginated};
 pub use request::{BoxFuture, ConfigParams, Params, Request};
 pub use response::{ApiResponse, Quota, RateLimit, ResponseMeta};
 
 mod client;
+mod config;
 mod error;
 mod pagination;
 mod request;

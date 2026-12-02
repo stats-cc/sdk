@@ -7,8 +7,9 @@ fileGroups:
     sources:
         - "**/*"
         - "/openapi/**/*"
-        # the root workspace manifest and lockfile, once the crates share one
+        # the workspace manifest, lockfile and lint and format settings the crates share
         - "/Cargo.{toml,lock}"
+        - "/{clippy,rustfmt}.toml"
         - "/.github/workflows/rust.yml"
 
 tasks:

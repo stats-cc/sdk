@@ -2,7 +2,7 @@ use std::fmt;
 use std::net::IpAddr;
 
 use clap::{Args, Parser, Subcommand};
-use statscc::types::WebhookId;
+use statscc::types::{PlatformFamilySlug, PlatformSlug, PlaylistSlug, SeasonSlug, WebhookId};
 
 /// The stats.cc command line: look up Rainbow Six Siege profiles, matches and leaderboards, manage webhook
 /// subscriptions, and receive webhooks locally while you build a handler
@@ -90,7 +90,7 @@ pub struct ProfileGet {
 
     /// Look the profile up by username on this platform, `pc`, `xbox` or `playstation`
     #[arg(long, conflicts_with = "vanity")]
-    pub platform: Option<String>,
+    pub platform: Option<PlatformSlug>,
 
     /// Look the profile up by the vanity name its owner set
     #[arg(long)]
@@ -104,7 +104,7 @@ pub struct ProfileSearch {
 
     /// Platform to search, `pc`, `xbox` or `playstation`
     #[arg(long, default_value = "pc")]
-    pub platform: String,
+    pub platform: PlatformSlug,
 
     /// Results to return
     #[arg(long, value_parser = clap::value_parser!(i32).range(1..=100))]
@@ -118,11 +118,11 @@ pub struct ProfileMatches {
 
     /// Playlist slug, such as `ranked`
     #[arg(long)]
-    pub playlist: Option<String>,
+    pub playlist: Option<PlaylistSlug>,
 
     /// Season slug
     #[arg(long)]
-    pub season: Option<String>,
+    pub season: Option<SeasonSlug>,
 
     /// Matches to list, paging back through history as needed
     #[arg(long, default_value_t = 20, value_parser = clap::value_parser!(i32).range(1..=1000))]
@@ -156,11 +156,11 @@ pub struct LeaderboardArgs {
 
     /// Platform family: `pc`, `console` or `all`
     #[arg(long, default_value = "pc")]
-    pub platform: String,
+    pub platform: PlatformFamilySlug,
 
     /// Season slug. Defaults to the current season
     #[arg(long)]
-    pub season: Option<String>,
+    pub season: Option<SeasonSlug>,
 
     /// Entries to list, from the top
     #[arg(long, default_value_t = 25, value_parser = clap::value_parser!(i32).range(1..=1000))]
@@ -300,8 +300,8 @@ mod tests {
         };
 
         assert_eq!(
-            (get.profile.as_str(), get.platform.as_deref(), get.vanity),
-            ("Nordwind", Some("pc"), false)
+            (get.profile.as_str(), get.platform, get.vanity),
+            ("Nordwind", Some(PlatformSlug::from("pc")), false)
         );
     }
 
@@ -373,7 +373,7 @@ mod tests {
         };
 
         assert_eq!(
-            (args.stat.as_str(), args.platform.as_str(), args.limit),
+            (args.stat.as_str(), args.platform.as_ref(), args.limit),
             ("rp", "pc", 25)
         );
     }
