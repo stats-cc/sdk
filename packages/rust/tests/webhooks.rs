@@ -17,6 +17,7 @@ use base64::engine::general_purpose::STANDARD;
 use hmac::{Hmac, Mac};
 use serde_json::{Value, json};
 use sha2::Sha256;
+use statscc::types::ModeSlug;
 use statscc::webhooks::{Webhook, WebhookEventData, WebhookVerificationError};
 use statscc::{Error, StatsCC};
 
@@ -430,7 +431,7 @@ fn leaves_rank_points_change_unset_in_a_captured_match_outside_ranked() {
         panic!("{:?}", event.data)
     };
 
-    assert_eq!(data.mode, "unranked-bomb");
+    assert_eq!(data.mode, ModeSlug::from("unranked-bomb"));
     assert!(
         data.profiles
             .iter()

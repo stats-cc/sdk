@@ -6,6 +6,7 @@ use http::header::{ACCEPT, USER_AGENT};
 use http::{HeaderMap, HeaderName, HeaderValue};
 use url::Url;
 
+use crate::config::{ConfigCache, ConfigCacheOptions};
 use crate::error::{Error, Result};
 use crate::resources::{
     Bans, Config, Distributions, Items, Leaderboards, Matches, Profiles, Webhooks,
@@ -50,6 +51,7 @@ pub(crate) struct Inner {
     pub(crate) timeout: Duration,
     pub(crate) max_retries: u32,
     pub(crate) max_retry_delay: Duration,
+    pub(crate) config_cache: Option<ConfigCache>,
     last_response: Mutex<Option<ResponseMeta>>,
 }
 
@@ -78,6 +80,7 @@ pub struct ClientBuilder {
     max_retry_delay: Option<Duration>,
     headers: Vec<(String, String)>,
     http: Option<reqwest::Client>,
+    config_cache: Option<ConfigCacheOptions>,
 }
 
 /// Where the builder takes the API key from
@@ -225,6 +228,7 @@ impl fmt::Debug for StatsCC {
             .field("timeout", &inner.timeout)
             .field("max_retries", &inner.max_retries)
             .field("max_retry_delay", &inner.max_retry_delay)
+            .field("config_cache", &inner.config_cache.is_some())
             .finish_non_exhaustive()
     }
 }
@@ -281,6 +285,21 @@ impl ClientBuilder {
         self
     }
 
+    /// Turns on the cache behind [`Config::cached`](crate::resources::Config::cached). Off by default
+    ///
+    /// ```no_run
+    /// use statscc::ConfigCacheOptions;
+    ///
+    /// # fn run() -> statscc::Result<()> {
+    /// let statscc = statscc::StatsCC::builder().config_cache(ConfigCacheOptions::default()).build()?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn config_cache(mut self, options: ConfigCacheOptions) -> Self {
+        self.config_cache = Some(options);
+        self
+    }
+
     /// Builds the client
     ///
     /// # Errors
@@ -313,6 +332,7 @@ impl ClientBuilder {
                 timeout: self.timeout.unwrap_or(DEFAULT_TIMEOUT),
                 max_retries: self.max_retries.unwrap_or(DEFAULT_MAX_RETRIES),
                 max_retry_delay: self.max_retry_delay.unwrap_or(DEFAULT_MAX_RETRY_DELAY),
+                config_cache: self.config_cache.map(ConfigCache::new),
                 last_response: Mutex::new(None),
             }),
         })
@@ -333,6 +353,7 @@ impl fmt::Debug for ClientBuilder {
             .field("timeout", &self.timeout)
             .field("max_retries", &self.max_retries)
             .field("max_retry_delay", &self.max_retry_delay)
+            .field("config_cache", &self.config_cache)
             .finish_non_exhaustive()
     }
 }

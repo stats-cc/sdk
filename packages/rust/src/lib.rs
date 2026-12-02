@@ -40,12 +40,14 @@
 //! client that has TLS of its own
 
 pub use client::{ClientBuilder, DEFAULT_BASE_URL, StatsCC};
+pub use config::{BackgroundRefresh, ConfigCacheOptions, SiegeConfig};
 pub use error::{ApiError, BoxError, Error, Result};
 pub use pagination::{BoxStream, PageRequest, Paginated};
 pub use request::{BoxFuture, ConfigParams, Params, Request};
 pub use response::{ApiResponse, Quota, RateLimit, ResponseMeta};
 
 mod client;
+mod config;
 mod error;
 mod pagination;
 mod request;
