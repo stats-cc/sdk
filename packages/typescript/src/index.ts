@@ -23,6 +23,7 @@ export {
 	StatsCCError,
 	ValidationError,
 	WebhookVerificationError,
+	type APIErrorInit,
 	type ErrorKind,
 } from "./core/errors.js";
 

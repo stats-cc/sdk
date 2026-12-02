@@ -11,6 +11,7 @@ import {
 	ValidationError,
 	verifyWebhook,
 	verifyWebhookSignature,
+	type APIErrorInit,
 	type APIPromise,
 	type ClientOptions,
 	type FullProfileEntity,
@@ -167,6 +168,17 @@ export async function surface(): Promise<void> {
 			void [kind, errorRequestId];
 		}
 	}
+
+	const init: APIErrorInit = {
+		status: 429,
+		headers: new Headers({ "retry-after": "5" }),
+		body: null,
+		rateLimit,
+		quota: null,
+	};
+
+	const constructed: number | null = new RateLimitError("slow down", "rate_limited", init).retryAfter;
+	void constructed;
 
 	void [username, promise, fromResponse, requestId, rateLimit, resetAt, batch, queued, items, entries];
 	void [lastUpdated, endpoints, added, removed];

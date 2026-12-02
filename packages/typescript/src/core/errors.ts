@@ -39,7 +39,7 @@ export type ErrorKind =
 	| "validation_failure"
 	| (string & {});
 
-/** What the SDK knows about a failed response */
+/** What the SDK knows about a failed response, the third argument of `APIError`'s constructor */
 export interface APIErrorInit {
 	status: number;
 	headers: Headers;
@@ -172,12 +172,7 @@ export class ConflictError extends APIError {
 export class RateLimitError extends APIError {
 	override readonly name: string = "RateLimitError";
 	/** Seconds the API asked to wait, from `Retry-After` */
-	readonly retryAfter: number | null;
-
-	constructor(message: string, kind: ErrorKind, init: APIErrorInit) {
-		super(message, kind, init);
-		this.retryAfter = parseRetryAfterSeconds(init.headers);
-	}
+	readonly retryAfter: number | null = parseRetryAfterSeconds(this.headers);
 }
 
 /**
@@ -187,12 +182,7 @@ export class RateLimitError extends APIError {
 export class QuotaExceededError extends APIError {
 	override readonly name: string = "QuotaExceededError";
 	/** Seconds until the quota window resets, from `Retry-After` */
-	readonly retryAfter: number | null;
-
-	constructor(message: string, kind: ErrorKind, init: APIErrorInit) {
-		super(message, kind, init);
-		this.retryAfter = parseRetryAfterSeconds(init.headers);
-	}
+	readonly retryAfter: number | null = parseRetryAfterSeconds(this.headers);
 }
 
 /** 5xx: the API failed or shed the request. Thrown once retries run out */
