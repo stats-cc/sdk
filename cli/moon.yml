@@ -11,28 +11,30 @@ fileGroups:
         - "/packages/rust/**/*"
         - "!/packages/rust/codegen/**/*"
         - "/.github/workflows/rust.yml"
+        # the root workspace manifest and lockfile, once the crates share one
+        - "/Cargo.{toml,lock}"
 
 tasks:
     fmt-check:
-        command: "cargo fmt --check"
+        command: "cargo fmt --package statscc-cli --check"
         inputs: ["group://sources"]
         options:
             # rustfmt's output is the same on every platform, so CI checks it once
             os: "linux"
 
     clippy:
-        command: "cargo clippy --all-targets --locked"
+        command: "cargo clippy --package statscc-cli --all-targets --locked"
         inputs: ["group://sources"]
 
     fix:
         description: "Format the crate."
-        command: "cargo fmt"
+        command: "cargo fmt --package statscc-cli"
         options:
             cache: false
             runInCI: false
 
     test:
-        command: "cargo test --locked"
+        command: "cargo test --package statscc-cli --locked"
         inputs: ["group://sources"]
 
     check:

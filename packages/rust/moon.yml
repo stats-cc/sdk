@@ -7,10 +7,8 @@ fileGroups:
     sources:
         - "**/*"
         - "/openapi/**/*"
-        - file: "/Cargo.toml"
-          optional: true
-        - file: "/Cargo.lock"
-          optional: true
+        # the root workspace manifest and lockfile, once the crates share one
+        - "/Cargo.{toml,lock}"
         - "/.github/workflows/rust.yml"
 
 tasks:
