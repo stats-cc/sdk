@@ -37,6 +37,7 @@ tasks:
                 "agents-check",
                 "actionlint-check",
                 "openapi-validate",
+                "openapi-slugs-check",
             ]
         inputs: ["group://everything"]
 
@@ -97,6 +98,11 @@ tasks:
         command: "node scripts/openapi.mjs validate"
         inputs: ["/openapi/siege.json", "/scripts/openapi.mjs"]
 
+    openapi-slugs-check:
+        description: "Fail when openapi/slugs.json names a schema, property or parameter openapi/siege.json lacks."
+        command: "node scripts/openapi.mjs slugs"
+        inputs: ["/openapi/**/*", "/scripts/openapi.mjs"]
+
     openapi-check:
         description: "Fail when openapi/siege.json differs from the document production serves."
         command: "node scripts/openapi.mjs check"
@@ -112,9 +118,17 @@ tasks:
             runInCI: false
 
     openapi-update:
-        description: "Refresh openapi/siege.json, then regenerate every package from it."
+        description: "Refresh openapi/siege.json, check openapi/slugs.json against it, then regenerate every package."
         command: "noop"
-        deps: ["openapi-refresh", "typescript:generate", "python:generate", "rust:generate", "go:generate"]
+        deps:
+            [
+                "openapi-refresh",
+                "openapi-slugs-check",
+                "typescript:generate",
+                "python:generate",
+                "rust:generate",
+                "go:generate",
+            ]
         options:
             runDepsInParallel: false
             runInCI: false

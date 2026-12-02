@@ -4,6 +4,7 @@
 //   node scripts/openapi.mjs refresh [url]   write the served document to openapi/siege.json
 //   node scripts/openapi.mjs check [url]     exit 1 when the pinned copy differs from the served one
 //   node scripts/openapi.mjs validate        exit 1 when the pinned copy is not an OpenAPI 3 document
+//   node scripts/openapi.mjs slugs           exit 1 when openapi/slugs.json names something the pinned copy lacks
 //
 // The API serves one compact line with keys in the order its structs declare them. The pinned copy is that document
 // re-serialized, so a refresh changes only the lines the API changed: object keys sorted at every depth, array order
@@ -16,13 +17,14 @@ import { fileURLToPath } from "node:url";
 
 const DEFAULT_URL = "https://api.stats.cc/siege/openapi.json";
 const TARGET = fileURLToPath(new URL("../openapi/siege.json", import.meta.url));
-const COMMANDS = { refresh, check, validate };
+const SLUGS = fileURLToPath(new URL("../openapi/slugs.json", import.meta.url));
+const COMMANDS = { refresh, check, validate, slugs };
 
-const [name, url = DEFAULT_URL] = process.argv.slice(2);
-const command = COMMANDS[name];
+const [commandName, url = DEFAULT_URL] = process.argv.slice(2);
+const command = COMMANDS[commandName];
 
 if (!command) {
-	console.error("usage: node scripts/openapi.mjs <refresh|check|validate> [url]");
+	console.error("usage: node scripts/openapi.mjs <refresh|check|validate|slugs> [url]");
 	process.exit(2);
 }
 
@@ -72,6 +74,88 @@ async function validate() {
 	}
 
 	console.log("openapi/siege.json is an OpenAPI 3 document");
+}
+
+/**
+ * Exits 1 when openapi/slugs.json names a schema, property, operation or parameter the pinned copy does not have, so a
+ * refresh that drops or renames a field fails before any generator runs
+ */
+async function slugs() {
+	const document = JSON.parse(await readPinned());
+	const mapping = JSON.parse(await readFile(SLUGS, "utf8"));
+	const schemas = document.components?.schemas ?? {};
+	const operations = operationsById(document);
+	const problems = [];
+
+	for (const kind of mapping.kinds) {
+		if (!schemas[kind.entity]) problems.push(`${kind.kind}: schema ${kind.entity} is missing`);
+
+		for (const field of kind.fields) {
+			const at = `${kind.kind}: ${field.schema}${field.property ? `.${field.property}` : ""}`;
+			if (!(field.shape in mapping.shapes)) problems.push(`${at}: unknown shape ${field.shape}`);
+			if (!schemas[field.schema]) {
+				problems.push(`${at}: schema ${field.schema} is missing`);
+			} else if (field.property && !propertyNames(schemas, field.schema).has(field.property)) {
+				problems.push(`${at}: property ${field.property} is missing`);
+			}
+		}
+
+		for (const parameter of kind.parameters) {
+			const at = `${kind.kind}: ${parameter.operation} ${parameter.in} parameter ${parameter.name}`;
+			const operation = operations.get(parameter.operation);
+			if (!operation) {
+				problems.push(`${at}: operation ${parameter.operation} is missing`);
+			} else if (!operation.parameters?.some((p) => p.name === parameter.name && p.in === parameter.in)) {
+				problems.push(`${at}: parameter is missing`);
+			}
+		}
+	}
+
+	for (const problem of problems) {
+		console.error(problem);
+	}
+
+	if (problems.length > 0) {
+		console.error(`openapi/slugs.json names ${problems.length} things openapi/siege.json does not have`);
+		process.exit(1);
+	}
+
+	console.log("every schema, property and parameter in openapi/slugs.json is in openapi/siege.json");
+}
+
+/** Every operation in the document keyed by its `operationId` */
+function operationsById(document) {
+	const operations = new Map();
+
+	for (const item of Object.values(document.paths)) {
+		for (const operation of Object.values(item)) {
+			if (operation?.operationId) operations.set(operation.operationId, operation);
+		}
+	}
+
+	return operations;
+}
+
+/** The names of a schema's properties, its own and those of every schema it composes with `allOf`, `oneOf` or `anyOf` */
+function propertyNames(schemas, name, seen = new Set()) {
+	const names = new Set();
+	if (seen.has(name) || !schemas[name]) return names;
+	seen.add(name);
+
+	const visit = (schema) => {
+		if (schema.$ref) {
+			for (const inner of propertyNames(schemas, schema.$ref.split("/").at(-1), seen)) names.add(inner);
+
+			return;
+		}
+
+		for (const key of Object.keys(schema.properties ?? {})) names.add(key);
+
+		for (const part of [...(schema.allOf ?? []), ...(schema.oneOf ?? []), ...(schema.anyOf ?? [])]) visit(part);
+	};
+
+	visit(schemas[name]);
+	return names;
 }
 
 /** The parsed document served at `source`, exiting 1 when it is not UTF-8 JSON holding an OpenAPI 3 document */

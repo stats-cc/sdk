@@ -6,7 +6,7 @@ language: "go"
 fileGroups:
     sources:
         - "**/*"
-        - "/openapi/siege.json"
+        - "/openapi/**/*"
         - "/.github/workflows/go.yml"
 
 tasks:

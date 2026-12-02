@@ -6,7 +6,11 @@ language: "rust"
 fileGroups:
     sources:
         - "**/*"
-        - "/openapi/siege.json"
+        - "/openapi/**/*"
+        - file: "/Cargo.toml"
+          optional: true
+        - file: "/Cargo.lock"
+          optional: true
         - "/.github/workflows/rust.yml"
 
 tasks:
@@ -23,28 +27,28 @@ tasks:
         inputs: ["group://sources"]
 
     fmt-check:
-        command: "cargo fmt --all --check"
+        command: "cargo fmt --package statscc --package statscc-codegen --check"
         inputs: ["group://sources"]
 
     clippy:
-        command: "cargo clippy --workspace --all-targets --locked"
+        command: "cargo clippy --package statscc --package statscc-codegen --all-targets --locked"
         inputs: ["group://sources"]
 
     fix:
-        description: "Format the workspace."
-        command: "cargo fmt --all"
+        description: "Format the crate and its generator."
+        command: "cargo fmt --package statscc --package statscc-codegen"
         options:
             cache: false
             runInCI: false
 
     test:
         description: "The tests, and every Rust sample in the README as a doc test."
-        command: "cargo test --workspace --locked"
+        command: "cargo test --package statscc --package statscc-codegen --locked"
         inputs: ["group://sources"]
 
     doc:
         description: "The API docs, with any rustdoc warning an error."
-        command: "cargo doc --no-deps --locked"
+        command: "cargo doc --package statscc --no-deps --locked"
         env:
             RUSTDOCFLAGS: "-D warnings"
         inputs: ["group://sources"]

@@ -6,7 +6,7 @@ language: "typescript"
 fileGroups:
     sources:
         - "**/*"
-        - "/openapi/siege.json"
+        - "/openapi/**/*"
         - "/.github/workflows/typescript.yml"
 
 tasks:

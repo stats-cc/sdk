@@ -6,7 +6,7 @@ language: "python"
 fileGroups:
     sources:
         - "**/*"
-        - "/openapi/siege.json"
+        - "/openapi/**/*"
         - "/.github/workflows/python.yml"
 
 tasks:
