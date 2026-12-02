@@ -7,7 +7,8 @@ Both fail on an ignore that silences nothing, so this file stops passing the mom
 from __future__ import annotations
 
 import json
-from typing import Any, NewType, assert_type, get_args, get_origin, get_type_hints
+import types
+from typing import Any, NewType, Union, assert_type, get_args, get_origin, get_type_hints
 
 import pytest
 
@@ -21,10 +22,12 @@ from statscc.types import (
     RankSlug,
     RankTierSlug,
     SeasonSlug,
+    siege,
     slugs,
     webhooks,
 )
 
+from .document import document
 from .helpers import FIXTURES, FakeAPI, captured, json_response
 
 MAPPING = json.loads((FIXTURES.parents[3] / "openapi" / "slugs.json").read_text(encoding="utf-8"))
@@ -97,6 +100,23 @@ def test_the_constant_for_every_platform_family_is_sent_as_all() -> None:
 
 @pytest.mark.parametrize(
     "field",
+    [(kind, field) for kind in MAPPING["kinds"] for field in kind["fields"]],
+    ids=lambda pair: f"{pair[1]['schema']}.{pair[1].get('property', '')}",
+)
+def test_every_listed_field_carries_its_slug_type_on_every_model_that_has_it(field: tuple[dict[str, Any], Any]) -> None:
+    kind, listed = field
+    slug_type = getattr(slugs, kind["type"]["python"])
+
+    for model, prop in carriers(listed):
+        slot = get_type_hints(getattr(siege, model))[prop]
+        for step in {"items": [0], "keys": [0], "values.keys": [1, 0]}.get(listed["shape"], []):
+            slot = get_args(unwrap(slot))[step]
+
+        assert unwrap(slot) is slug_type, f"{model}.{prop}"
+
+
+@pytest.mark.parametrize(
+    "field",
     [(kind, field) for kind in MAPPING["kinds"] for field in kind["webhook_fields"]],
     ids=lambda pair: f"{pair[1]['event']} {pair[1]['path']}",
 )
@@ -135,3 +155,38 @@ def test_every_slug_type_is_a_new_type_over_str() -> None:
     types = [getattr(slugs, kind["type"]["python"]) for kind in MAPPING["kinds"]]
 
     assert all(isinstance(slug_type, NewType) and slug_type.__supertype__ is str for slug_type in types)
+
+
+def carriers(listed: dict[str, Any]) -> list[tuple[str, str]]:
+    """The models and properties that hold a listed field.
+
+    A field with a property is held by its schema and every schema that includes it through `allOf`. A field without
+    one names a schema that is itself a map, which the models inline into every property that refers to it.
+    """
+    schemas = document()["components"]["schemas"]
+
+    if "property" in listed:
+        return [(name, listed["property"]) for name in schemas if includes(schemas, name, listed["schema"])]
+
+    ref = "#/components/schemas/" + listed["schema"]
+    return [
+        (name, prop)
+        for name, schema in schemas.items()
+        for part in [schema, *schema.get("allOf", [])]
+        for prop, spec in part.get("properties", {}).items()
+        if spec.get("$ref") == ref
+    ]
+
+
+def includes(schemas: dict[str, Any], name: str, base: str) -> bool:
+    """Whether the schema `name` is `base` or includes it through `allOf`, directly or through another schema."""
+    parents = [part["$ref"].rsplit("/", 1)[-1] for part in schemas[name].get("allOf", []) if "$ref" in part]
+    return name == base or any(includes(schemas, parent, base) for parent in parents)
+
+
+def unwrap(annotation: Any) -> Any:
+    """The annotation without the `None` an optional field allows."""
+    if get_origin(annotation) in (Union, types.UnionType):
+        (annotation,) = [arg for arg in get_args(annotation) if arg is not type(None)]
+
+    return annotation
