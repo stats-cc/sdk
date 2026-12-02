@@ -141,6 +141,7 @@ func newAPIError(meta *ResponseMeta, body []byte) *APIError {
 		RequestID string            `json:"request_id"`
 		Issues    []ValidationIssue `json:"issues"`
 	}
+
 	isJSON := json.Unmarshal(body, &parsed) == nil
 	e := &APIError{
 		Status:    meta.Status,
@@ -153,12 +154,15 @@ func newAPIError(meta *ResponseMeta, body []byte) *APIError {
 		Quota:     meta.Quota,
 		Issues:    parsed.Issues,
 	}
+
 	if retryAfter, ok := retry.ParseRetryAfter(meta.Header, time.Now()); ok {
 		e.RetryAfter = retryAfter
 	}
+
 	if e.Kind == "" {
 		e.Kind = fallbackKind(meta.Status)
 	}
+
 	if e.Message == "" {
 		if text := strings.TrimSpace(string(body)); text != "" && !isJSON {
 			e.Message = text
@@ -166,9 +170,11 @@ func newAPIError(meta *ResponseMeta, body []byte) *APIError {
 			e.Message = fmt.Sprintf("Request failed with status %d", meta.Status)
 		}
 	}
+
 	if e.RequestID == "" {
 		e.RequestID = meta.RequestID
 	}
+
 	return e
 }
 
@@ -192,6 +198,7 @@ func (e *APIError) Error() string {
 	if e.RequestID != "" {
 		text += " (request id " + string(e.RequestID) + ")"
 	}
+
 	return text
 }
 
@@ -200,6 +207,7 @@ func (e *APIError) Is(target error) bool {
 	if kind, ok := target.(ErrorKind); ok {
 		return kind == e.Kind
 	}
+
 	switch target {
 	case ErrBadRequest:
 		return e.Status == http.StatusBadRequest
@@ -222,6 +230,7 @@ func (e *APIError) Is(target error) bool {
 	case ErrInternalServer:
 		return e.Status >= 500
 	}
+
 	return false
 }
 
@@ -248,6 +257,7 @@ func (s PathSegment) String() string {
 	if s.isIndex {
 		return strconv.Itoa(s.index)
 	}
+
 	return s.key
 }
 
@@ -256,6 +266,7 @@ func (s PathSegment) MarshalJSON() ([]byte, error) {
 	if s.isIndex {
 		return json.Marshal(s.index)
 	}
+
 	return json.Marshal(s.key)
 }
 
@@ -266,10 +277,12 @@ func (s *PathSegment) UnmarshalJSON(data []byte) error {
 		*s = PathSegment{}
 		return json.Unmarshal(data, &s.key)
 	}
+
 	var index int
 	if err := json.Unmarshal(data, &index); err != nil {
 		return fmt.Errorf("statscc: a path segment is neither a string nor an integer: %s", data)
 	}
+
 	*s = PathSegment{index: index, isIndex: true}
 	return nil
 }

@@ -17,6 +17,7 @@ func callError(t *testing.T, r response) error {
 	if err == nil {
 		t.Fatal("no error")
 	}
+
 	return err
 }
 
@@ -26,6 +27,7 @@ func TestMatchesEachStatusToItsClass(t *testing.T) {
 		statscc.ErrMissingScope, statscc.ErrNotFound, statscc.ErrConflict, statscc.ErrRateLimit,
 		statscc.ErrQuotaExceeded, statscc.ErrInternalServer,
 	}
+
 	cases := []struct {
 		answer response
 		want   []error
@@ -43,35 +45,45 @@ func TestMatchesEachStatusToItsClass(t *testing.T) {
 		{apiError(503, "overloaded", nil), []error{statscc.ErrInternalServer}},
 		{apiError(413, "payload_too_large", nil), nil},
 	}
+
 	for _, c := range cases {
 		var sent struct {
 			Kind      string `json:"kind"`
 			Message   string `json:"message"`
 			RequestID string `json:"request_id"`
 		}
+
 		if err := json.Unmarshal([]byte(c.answer.body), &sent); err != nil {
 			t.Fatal(err)
 		}
+
 		err := callError(t, c.answer)
+
 		for _, class := range classes {
 			want := false
+
 			for _, w := range c.want {
 				want = want || errors.Is(w, class)
 			}
+
 			if errors.Is(err, class) != want {
 				t.Errorf("%d %s: errors.Is(%v) = %v", c.answer.status, sent.Kind, class, !want)
 			}
 		}
+
 		if !errors.Is(err, statscc.ErrorKind(sent.Kind)) {
 			t.Errorf("%d %s does not match its kind", c.answer.status, sent.Kind)
 		}
+
 		if errors.Is(err, statscc.KindHiddenProfile) {
 			t.Errorf("%d %s matches another kind", c.answer.status, sent.Kind)
 		}
+
 		var apiErr *statscc.APIError
 		if !errors.As(err, &apiErr) || apiErr.Status != c.answer.status || string(apiErr.Kind) != sent.Kind {
 			t.Fatalf("%d %s: %+v", c.answer.status, sent.Kind, apiErr)
 		}
+
 		if apiErr.Message != sent.Message || string(apiErr.RequestID) != sent.RequestID || len(apiErr.Body) == 0 {
 			t.Errorf("%d %s: %+v", c.answer.status, sent.Kind, apiErr)
 		}
@@ -84,6 +96,7 @@ func TestFallsBackWhenTheBodyIsNotTheAPIShape(t *testing.T) {
 	if !errors.As(err, &apiErr) || apiErr.Kind != statscc.KindInternal || apiErr.Message != "Bad Gateway" {
 		t.Errorf("got %+v", apiErr)
 	}
+
 	err = callError(t, response{status: 429, header: map[string]string{"Retry-After": "120"}})
 	wantMessage := "Request failed with status 429"
 	if !errors.As(err, &apiErr) || apiErr.Kind != statscc.KindRateLimited || apiErr.Message != wantMessage {
@@ -98,6 +111,7 @@ func TestPrefersTheBodyRequestIDOverTheHeader(t *testing.T) {
 	if apiErr.RequestID != testRequestID {
 		t.Errorf("request id %q", apiErr.RequestID)
 	}
+
 	r := jsonResponse(404, map[string]any{"kind": "unknown_profile", "message": "Profile not found"})
 	r.header = header
 	errors.As(callError(t, r), &apiErr)
@@ -112,10 +126,12 @@ func TestReadsValidationIssues(t *testing.T) {
 	if !errors.As(err, &apiErr) || !errors.Is(err, statscc.ErrValidation) || len(apiErr.Issues) != 1 {
 		t.Fatalf("got %v", err)
 	}
+
 	issue := apiErr.Issues[0]
 	if issue.Kind != statscc.ValidationKindInvalidUUID || issue.Message != "Value must be a valid UUID" {
 		t.Errorf("issue %+v", issue)
 	}
+
 	if key, ok := issue.Path[1].Key(); !ok || key != "profile_id" || issue.Path[0].String() != "path" {
 		t.Errorf("path %v", issue.Path)
 	}
@@ -124,10 +140,12 @@ func TestReadsValidationIssues(t *testing.T) {
 	if !errors.As(err, &apiErr) || len(apiErr.Issues) != 1 {
 		t.Fatalf("got %v", err)
 	}
+
 	path := apiErr.Issues[0].Path
 	if index, ok := path[2].Index(); !ok || index != 1 || path[1].String() != "profile_ids" {
 		t.Errorf("path %v", path)
 	}
+
 	if _, ok := path[0].Index(); ok {
 		t.Errorf("path %v: a key read as an index", path)
 	}
@@ -154,10 +172,12 @@ func TestAValidationPathKeepsKeysAndIndexesApart(t *testing.T) {
 	if err := json.Unmarshal([]byte(`["body", "handles", 0, "ctHandle"]`), &path); err != nil {
 		t.Fatal(err)
 	}
+
 	encoded, err := json.Marshal(path)
 	if err != nil || string(encoded) != `["body","handles",0,"ctHandle"]` {
 		t.Errorf("round trip %s, %v", encoded, err)
 	}
+
 	if err := json.Unmarshal([]byte(`[true]`), &path); err == nil {
 		t.Error("a path segment that is neither a key nor an index decoded")
 	}

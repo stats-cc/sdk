@@ -77,7 +77,6 @@ func emit(path string, output []byte, check bool) error {
 	name := filepath.Base(path)
 
 	if !check {
-		//nolint:gosec // path is one of the generator's own constants
 		if err := os.WriteFile(path, output, 0o644); err != nil {
 			return err
 		}
@@ -87,7 +86,7 @@ func emit(path string, output []byte, check bool) error {
 		return nil
 	}
 
-	current, _ := os.ReadFile(path) //nolint:gosec // path is one of the generator's own constants
+	current, _ := os.ReadFile(path)
 	if !bytes.Equal(bytes.ReplaceAll(current, []byte("\r\n"), []byte("\n")), output) {
 		return fmt.Errorf("%s is stale, run `go generate`", name)
 	}

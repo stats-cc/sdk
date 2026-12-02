@@ -42,6 +42,7 @@ func TestASlugOfTheWrongKindDoesNotCompile(t *testing.T) {
 			`for season := range p.RankedSeasonRecords { config.Mode(season) }`,
 		"a slug for a plain field": `var s statscc.SeasonSlug; _ = statscc.GetProfileMatchesParams{Before: &s}`,
 	}
+
 	accepted := `config.Rank("v7-gold-ii"); var r statscc.RankedSeasonRecordEntity; config.Rank(r.Rank)`
 	check := newTypeChecker(t)
 

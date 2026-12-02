@@ -125,6 +125,7 @@ func (e *WebhookEvent) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
+
 	var body WebhookEventData
 	switch raw.Type {
 	case WebhookEventMatchEnded:
@@ -134,11 +135,13 @@ func (e *WebhookEvent) UnmarshalJSON(data []byte) error {
 	default:
 		body = &UnknownEventData{Type: raw.Type, Raw: raw.Data}
 	}
+
 	if _, unknown := body.(*UnknownEventData); !unknown {
 		if err := json.Unmarshal(raw.Data, body); err != nil {
 			return err
 		}
 	}
+
 	*e = WebhookEvent{ID: raw.ID, Type: raw.Type, CreatedAt: raw.CreatedAt, Data: body}
 	return nil
 }
@@ -153,7 +156,9 @@ func (e WebhookEvent) MarshalJSON() ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
+
 		raw.Data = data
 	}
+
 	return json.Marshal(raw)
 }

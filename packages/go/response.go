@@ -58,6 +58,7 @@ func readRateLimit(header http.Header) *RateLimit {
 	if !ok1 || !ok2 || !ok3 {
 		return nil
 	}
+
 	return &RateLimit{Limit: limit, Remaining: remaining, Reset: time.Duration(reset) * time.Second}
 }
 
@@ -68,6 +69,7 @@ func readQuota(header http.Header) *Quota {
 	if !ok1 || !ok2 || !ok3 {
 		return nil
 	}
+
 	return &Quota{Limit: limit, Remaining: remaining, ResetAt: time.Unix(reset, 0).UTC()}
 }
 

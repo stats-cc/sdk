@@ -68,6 +68,7 @@ func WithHeader(name, value string) Option {
 		if header == nil {
 			header = http.Header{}
 		}
+
 		header.Set(name, value)
 		s.header = header
 	}
@@ -108,5 +109,6 @@ func (s settings) with(opts []Option) settings {
 	for _, opt := range opts {
 		opt(&s)
 	}
+
 	return s
 }

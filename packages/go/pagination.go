@@ -54,10 +54,12 @@ func (p *Pager[Page, Item]) NextPage(ctx context.Context) (Page, error) {
 	if p.done {
 		return page, &ConfigError{Message: "NextPage called after the last page"}
 	}
+
 	if err := p.client.do(ctx, p.req, &page, p.opts); err != nil {
 		p.done = true
 		return page, err
 	}
+
 	var more bool
 	p.req, more = p.next(page, p.req)
 	p.done = !more
@@ -69,6 +71,7 @@ func (p *Pager[Page, Item]) NextPage(ctx context.Context) (Page, error) {
 func iterate[Page, Item any](ctx context.Context, p *Pager[Page, Item]) iter.Seq2[Item, error] {
 	return func(yield func(Item, error) bool) {
 		pager := *p
+
 		for pager.More() {
 			page, err := pager.NextPage(ctx)
 			if err != nil {
@@ -76,6 +79,7 @@ func iterate[Page, Item any](ctx context.Context, p *Pager[Page, Item]) iter.Seq
 				yield(zero, err)
 				return
 			}
+
 			for _, item := range pager.items(page) {
 				if !yield(item, nil) {
 					return
@@ -89,15 +93,18 @@ func iterate[Page, Item any](ctx context.Context, p *Pager[Page, Item]) iter.Seq
 // them, or at the first error. A maxItems of 0 or less collects every item.
 func Collect[T any](seq iter.Seq2[T, error], maxItems int) ([]T, error) {
 	var out []T
+
 	for item, err := range seq {
 		if err != nil {
 			return out, err
 		}
+
 		out = append(out, item)
 		if maxItems > 0 && len(out) >= maxItems {
 			break
 		}
 	}
+
 	return out, nil
 }
 
@@ -108,9 +115,11 @@ func nextPageNumber(pagination PaginationEntity, req request) (request, bool) {
 	if err != nil {
 		asked = 1
 	}
+
 	if int64(pagination.Page) >= pagination.TotalPages || int64(pagination.Page) < asked {
 		return req, false
 	}
+
 	return req.withQueryValue("page", strconv.FormatInt(int64(pagination.Page)+1, 10)), true
 }
 
@@ -120,9 +129,11 @@ func nextMatchesPage(page []ProfileMatchEntity, req request) (request, bool) {
 	if value, err := strconv.Atoi(req.query.Get("limit")); err == nil {
 		limit = value
 	}
+
 	if len(page) == 0 || len(page) < limit {
 		return req, false
 	}
+
 	return req.withQueryValue("before", page[len(page)-1].ID), true
 }
 
@@ -131,5 +142,6 @@ func nextWebhookProfilesPage(page *WebhookProfilesPageEntity, req request) (requ
 	if page == nil || page.NextCursor == nil {
 		return req, false
 	}
+
 	return req.withQueryValue("cursor", *page.NextCursor), true
 }

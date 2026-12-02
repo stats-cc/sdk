@@ -28,18 +28,22 @@ func (w *Webhook) Handler(handle func(ctx context.Context, event *WebhookEvent) 
 				rw.WriteHeader(http.StatusRequestEntityTooLarge)
 				return
 			}
+
 			rw.WriteHeader(http.StatusBadRequest)
 			return
 		}
+
 		event, err := w.Verify(payload, r.Header)
 		if err != nil {
 			rw.WriteHeader(http.StatusBadRequest)
 			return
 		}
+
 		if err := handle(r.Context(), event); err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
 			return
 		}
+
 		rw.WriteHeader(http.StatusNoContent)
 	})
 }

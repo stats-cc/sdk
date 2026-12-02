@@ -13,9 +13,11 @@ func TestAStringEnumKeepsAValueItDoesNotKnow(t *testing.T) {
 	if err != nil || known != statscc.SearchResultTypeAlias || !known.Valid() {
 		t.Errorf("known %q %v", known, err)
 	}
+
 	if err := json.Unmarshal([]byte(`"vanity"`), &unknown); err != nil || unknown != "vanity" || unknown.Valid() {
 		t.Errorf("unknown %q %v", unknown, err)
 	}
+
 	encoded, _ := json.Marshal(unknown)
 	if string(encoded) != `"vanity"` {
 		t.Errorf("encoded %s", encoded)
@@ -36,13 +38,16 @@ func TestAnExternalBanFromAProviderItDoesNotKnowStillDecodes(t *testing.T) {
 	if err := json.Unmarshal([]byte(body), &known); err != nil {
 		t.Fatal(err)
 	}
+
 	if known.Provider != "reputation" || known.Source != nil {
 		t.Errorf("known %+v", known)
 	}
+
 	body = `{"provider": "fairfight", "reason": "aimbot", "created_at": "2025-05-20T08:30:00Z"}`
 	if err := json.Unmarshal([]byte(body), &unknown); err != nil {
 		t.Fatal(err)
 	}
+
 	if unknown.Provider != "fairfight" || unknown.Reason != "aimbot" {
 		t.Errorf("unknown %+v", unknown)
 	}
@@ -53,6 +58,7 @@ func TestALeaderboardValueIsACountOrARate(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"value": 4120}`), &entry); err != nil || entry.Value != 4120 {
 		t.Errorf("count %v %v", entry.Value, err)
 	}
+
 	if err := json.Unmarshal([]byte(`{"value": 1.37}`), &entry); err != nil || entry.Value != 1.37 {
 		t.Errorf("rate %v %v", entry.Value, err)
 	}
@@ -65,9 +71,11 @@ func TestAWebhookIDIsTheStringTheAPISent(t *testing.T) {
 	if err := json.Unmarshal([]byte(body), &endpoint); err != nil {
 		t.Fatal(err)
 	}
+
 	if endpoint.ID != testWebhook {
 		t.Errorf("id %q", endpoint.ID)
 	}
+
 	var odd statscc.WebhookEntity
 	err := json.Unmarshal([]byte(`{"id": "WH_01JCQ7W8ZK5M3N4P6R8T0V2X4Z"}`), &odd)
 	if err != nil || odd.ID != "WH_01JCQ7W8ZK5M3N4P6R8T0V2X4Z" {

@@ -23,29 +23,37 @@ func addQueryMethods(source []byte, extraStrings map[string]bool) ([]byte, error
 	if err != nil {
 		return nil, fmt.Errorf("parsing the generated code: %w", err)
 	}
+
 	stringTypes := namedStringTypes(file)
 	maps.Copy(stringTypes, extraStrings)
 	used := map[string]bool{"net/url": true}
 	var methods bytes.Buffer
+
 	for _, decl := range file.Decls {
 		spec, fields := formStruct(decl)
 		if spec == nil {
 			continue
 		}
+
 		fmt.Fprintf(&methods, "\nfunc (p *%s) query() url.Values {\n\tquery := url.Values{}\n", spec.Name.Name)
 		fmt.Fprintf(&methods, "\tif p == nil {\n\t\treturn query\n\t}\n")
+
 		for _, field := range fields {
 			code, imports, err := encodeField(field, stringTypes)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", spec.Name.Name, err)
 			}
+
 			methods.WriteString(code)
+
 			for _, path := range imports {
 				used[path] = true
 			}
 		}
+
 		methods.WriteString("\treturn query\n}\n")
 	}
+
 	if bytes.Contains(source, []byte("time.Time")) {
 		used["time"] = true
 	}
@@ -53,11 +61,13 @@ func addQueryMethods(source []byte, extraStrings map[string]bool) ([]byte, error
 	var out bytes.Buffer
 	out.Write(source[:files.Position(file.Name.End()).Offset])
 	out.WriteString("\n\nimport (\n")
+
 	for _, path := range []string{"net/url", "strconv", "time"} {
 		if used[path] {
 			fmt.Fprintf(&out, "\t%q\n", path)
 		}
 	}
+
 	out.WriteString(")\n")
 	out.Write(source[importsEnd(files, file):])
 	out.Write(methods.Bytes())
@@ -67,11 +77,13 @@ func addQueryMethods(source []byte, extraStrings map[string]bool) ([]byte, error
 // namedStringTypes are the generated types whose underlying type is string, such as the enums.
 func namedStringTypes(file *ast.File) map[string]bool {
 	names := map[string]bool{}
+
 	for _, decl := range file.Decls {
 		gen, ok := decl.(*ast.GenDecl)
 		if !ok || gen.Tok != token.TYPE {
 			continue
 		}
+
 		for _, spec := range gen.Specs {
 			typeSpec := spec.(*ast.TypeSpec)
 			if ident, ok := typeSpec.Type.(*ast.Ident); ok && ident.Name == "string" {
@@ -79,6 +91,7 @@ func namedStringTypes(file *ast.File) map[string]bool {
 			}
 		}
 	}
+
 	return names
 }
 
@@ -96,21 +109,26 @@ func formStruct(decl ast.Decl) (*ast.TypeSpec, []queryField) {
 	if !ok || gen.Tok != token.TYPE || len(gen.Specs) != 1 {
 		return nil, nil
 	}
+
 	spec := gen.Specs[0].(*ast.TypeSpec)
 	structType, ok := spec.Type.(*ast.StructType)
 	if !ok {
 		return nil, nil
 	}
+
 	var fields []queryField
+
 	for _, field := range structType.Fields.List {
 		if field.Tag == nil || len(field.Names) != 1 {
 			continue
 		}
+
 		tag, _ := strconv.Unquote(field.Tag.Value)
 		form, ok := reflect.StructTag(tag).Lookup("form")
 		if !ok {
 			continue
 		}
+
 		parameter, options, _ := strings.Cut(form, ",")
 		fields = append(fields, queryField{
 			name:      field.Names[0].Name,
@@ -119,9 +137,11 @@ func formStruct(decl ast.Decl) (*ast.TypeSpec, []queryField) {
 			omitEmpty: options == "omitempty",
 		})
 	}
+
 	if len(fields) == 0 {
 		return nil, nil
 	}
+
 	return spec, fields
 }
 
@@ -135,14 +155,18 @@ func encodeField(field queryField, stringTypes map[string]bool) (string, []strin
 		if err != nil {
 			return "", nil, fmt.Errorf("%s: %w", field.name, err)
 		}
+
 		return fmt.Sprintf("\tif %s != nil {\n\t\tquery.Set(%q, %s)\n\t}\n", value, field.parameter, text), imports, nil
+
 	case *ast.ArrayType:
 		text, imports, err := scalar(typ.Elt, "item", stringTypes)
 		if err != nil {
 			return "", nil, fmt.Errorf("%s: %w", field.name, err)
 		}
+
 		code := fmt.Sprintf("\tfor _, item := range %s {\n\t\tquery.Add(%q, %s)\n\t}\n", value, field.parameter, text)
 		return code, imports, nil
+
 	default:
 		text, imports, err := scalar(typ, value, stringTypes)
 		if err != nil {
@@ -176,21 +200,25 @@ func scalar(typ ast.Expr, value string, stringTypes map[string]bool) (string, []
 		case typ.Name == "int" || typ.Name == "int32" || typ.Name == "int64":
 			return "strconv.FormatInt(int64(" + value + "), 10)", []string{"strconv"}, nil
 		}
+
 	case *ast.SelectorExpr:
 		if pkg, ok := typ.X.(*ast.Ident); ok && pkg.Name == "time" && typ.Sel.Name == "Time" {
 			return "(" + value + ").Format(time.RFC3339)", []string{"time"}, nil
 		}
 	}
+
 	return "", nil, fmt.Errorf("a query parameter of a type the generator does not encode: %#v", typ)
 }
 
 // importsEnd is the offset just past the generated file's import declarations.
 func importsEnd(files *token.FileSet, file *ast.File) int {
 	end := files.Position(file.Name.End()).Offset
+
 	for _, decl := range file.Decls {
 		if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.IMPORT {
 			end = files.Position(gen.End()).Offset
 		}
 	}
+
 	return end
 }

@@ -8,6 +8,19 @@ linters:
     default: standard
     enable:
         - bodyclose
+        - containedctx
+        - contextcheck
+        - copyloopvar
+        - dupword
+        - embeddedstructfieldcheck
+        - fatcontext
+        - funcorder
+        - godoclint
+        - nestif
+        - recvcheck
+        - thelper
+        - usetesting
+        - whitespace
         - errorlint
         - exhaustive
         - forbidigo
@@ -85,8 +98,9 @@ linters:
             - path: _test\.go|internal/examples/|packages/go/codegen/
               linters:
                   - forbidigo
+            # the generator and the blank-line check read and write the files they are pointed at
             - path: packages/go/codegen/
-              text: G306
+              text: G304|G306|G703
               linters:
                   - gosec
             - path: example_test\.go|docs_test\.go|internal/examples/
@@ -97,5 +111,10 @@ linters:
 
 formatters:
     enable:
-        - gofmt
+        - gofumpt
         - goimports
+    settings:
+        gofumpt:
+            extra:
+                group-params: true
+                clothe-returns: true

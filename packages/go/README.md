@@ -37,6 +37,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	fmt.Println(profile.Username, "is level", profile.Level)
 
 	params := &statscc.GetProfileMatchesParams{Playlist: "ranked", Limit: statscc.Ptr[int32](5)}
@@ -44,6 +45,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	for _, match := range matches {
 		fmt.Println(match.Map, match.PlayerSummary.Kills, "kills")
 	}
@@ -171,11 +173,13 @@ case err == nil:
 case errors.Is(err, statscc.ErrNotFound):
 	// the kind is unknown_profile or hidden_profile
 	fmt.Println("not found:", errors.Is(err, statscc.KindHiddenProfile))
+
 case errors.Is(err, statscc.ErrQuotaExceeded) && errors.As(err, &apiErr):
 	fmt.Println("quota resets in", apiErr.RetryAfter)
 case errors.Is(err, statscc.ErrMissingScope):
 	// ask for the scope in the developer dashboard
 	fmt.Println(err)
+
 case errors.As(err, &apiErr):
 	log.Println(apiErr.Status, apiErr.Kind, apiErr.Message, apiErr.RequestID)
 default:
@@ -232,10 +236,12 @@ latest response, or from one call with `statscc.WithResponse`:
 if _, err := client.Profiles.Get(ctx, profileID, nil); err != nil {
 	log.Fatal(err)
 }
+
 if last := client.LastResponse(); last != nil {
 	if last.Quota != nil {
 		fmt.Println(last.Quota.Remaining, "of", last.Quota.Limit, "left until", last.Quota.ResetAt)
 	}
+
 	if last.RateLimit != nil {
 		fmt.Println(last.RateLimit.Remaining, "requests left in the bucket, full in", last.RateLimit.Reset)
 	}
@@ -256,19 +262,23 @@ items up to a cap.
 
 ```go
 params := statscc.GetRankedLeaderboardParams{Stat: "rp", Platform: "pc"}
+
 for entry, err := range client.Leaderboards.GetRankedAll(ctx, params) {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	fmt.Println(entry.Position, entry.Profile.Username)
 }
 
 pager := client.Items.SearchPager(&statscc.SearchItemsParams{Name: statscc.Ptr("black ice")})
+
 for pager.More() {
 	page, err := pager.NextPage(ctx)
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	fmt.Println(len(page.Items))
 }
 
@@ -314,6 +324,7 @@ http.Handle("POST /webhooks/statscc", webhook.Handler(func(ctx context.Context, 
 	default:
 		// an event type this version does not know yet, as *statscc.UnknownEventData
 	}
+
 	return nil
 }))
 ```
@@ -349,6 +360,7 @@ endpoints, err := client.Webhooks.List(ctx)
 if err != nil {
 	log.Fatal(err)
 }
+
 endpoint := endpoints[0]
 
 body := statscc.WebhookProfilesBody{ProfileIDs: []string{profileID}}
@@ -356,12 +368,14 @@ added, err := client.Webhooks.Profiles.Add(ctx, endpoint.ID, body)
 if err != nil {
 	log.Fatal(err)
 }
+
 fmt.Println(added.Added, "added,", added.AlreadySubscribed, "already subscribed")
 
 for subscription, err := range client.Webhooks.Profiles.ListAll(ctx, endpoint.ID) {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	fmt.Println(subscription.ProfileID, "since", subscription.CreatedAt)
 }
 

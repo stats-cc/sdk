@@ -40,6 +40,7 @@ func docsQuickstart(ctx context.Context) {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	for _, m := range matches {
 		fmt.Println(m.Map, m.PlayerSummary.Kills, m.PlayerSummary.Outcome)
 	}
@@ -53,6 +54,7 @@ func docsSDKsClient() *statscc.Client {
 		statscc.WithTimeout(30*time.Second),
 		statscc.WithMaxRetries(2),
 	)
+
 	// snippet
 	return client
 }
@@ -63,6 +65,7 @@ func docsSDKsRateLimits(ctx context.Context, client *statscc.Client) {
 	if _, err := client.Profiles.Get(ctx, profileID, nil); err != nil {
 		log.Fatal(err)
 	}
+
 	if quota := client.LastResponse().Quota; quota != nil {
 		fmt.Println(quota.Remaining, "of", quota.Limit, "left until", quota.ResetAt)
 	}
@@ -81,10 +84,12 @@ func docsSDKsRateLimits(ctx context.Context, client *statscc.Client) {
 func docsSDKsPagination(ctx context.Context, client *statscc.Client) {
 	// snippet
 	params := statscc.GetRankedLeaderboardParams{Stat: "rp", Platform: "pc"}
+
 	for entry, err := range client.Leaderboards.GetRankedAll(ctx, params) {
 		if err != nil {
 			log.Fatal(err)
 		}
+
 		fmt.Println(entry.Position, entry.Profile.Username)
 	}
 
@@ -123,6 +128,7 @@ func docsSlugs(ctx context.Context, client *statscc.Client) {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	name := string(game.Map)
 	if m, ok := config.Maps[game.Map]; ok {
 		name = m.Display
@@ -139,6 +145,7 @@ func docsSubscriptions(ctx context.Context, client *statscc.Client) {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	endpoint := endpoints[0]
 
 	fmt.Println(endpoint.ID, endpoint.URL, endpoint.Subscriptions)
@@ -169,6 +176,7 @@ func docsSubscriptions(ctx context.Context, client *statscc.Client) {
 		if err != nil {
 			log.Fatal(err)
 		}
+
 		fmt.Println(subscription.ProfileID, subscription.CreatedAt)
 	}
 	// snippet
@@ -224,14 +232,17 @@ func standInAPI(t *testing.T) *httptest.Server {
 			if op.Method != r.Method || !routeMatches(op.Path, r.URL.Path) {
 				continue
 			}
+
 			body := exampleResponse(t, op.ID)
 			if page, ok := body.(map[string]any); ok && op.ID == "list_webhook_profiles" {
 				page["next_cursor"] = nil
 			}
+
 			if body == nil {
 				w.WriteHeader(http.StatusNoContent)
 				return
 			}
+
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("X-Request-Id", testRequestID)
 			w.Header().Set("X-Quota-Limit", "100")
@@ -240,8 +251,10 @@ func standInAPI(t *testing.T) *httptest.Server {
 			_ = json.NewEncoder(w).Encode(body)
 			return
 		}
+
 		http.NotFound(w, r)
 	}))
+
 	t.Cleanup(server.Close)
 	return server
 }
@@ -253,20 +266,24 @@ func routeMatches(pattern, path string) bool {
 	if len(want) != len(got) {
 		return false
 	}
+
 	for i := range want {
 		if !strings.HasPrefix(want[i], "{") && want[i] != got[i] {
 			return false
 		}
 	}
+
 	return true
 }
 
 func literals(pattern string) int {
 	count := 0
+
 	for _, segment := range strings.Split(pattern, "/") {
 		if !strings.HasPrefix(segment, "{") {
 			count++
 		}
 	}
+
 	return count
 }

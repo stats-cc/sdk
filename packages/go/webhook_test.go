@@ -40,9 +40,11 @@ func sign(secret, id string, ts int64, body []byte) string {
 
 func signedHeader(body []byte, secrets ...string) http.Header {
 	var signatures []string
+
 	for _, secret := range secrets {
 		signatures = append(signatures, sign(secret, eventID, timestamp, body))
 	}
+
 	header := http.Header{}
 	header.Set("webhook-id", eventID)
 	header.Set("webhook-timestamp", strconv.FormatInt(timestamp, 10))
@@ -56,10 +58,11 @@ func mustWebhook(t *testing.T, secrets ...string) *statscc.Webhook {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	return webhook
 }
 
-func verificationReason(t *testing.T, err error, reason error) {
+func verificationReason(t *testing.T, err, reason error) {
 	t.Helper()
 	var verifyErr *statscc.WebhookVerificationError
 	if !errors.As(err, &verifyErr) || !errors.Is(err, reason) {
@@ -74,10 +77,12 @@ func TestPassesTheStandardWebhooksReferenceVector(t *testing.T) {
 		"Webhook-Timestamp": {"1614265330"},
 		"Webhook-Signature": {"v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="},
 	}
+
 	when := time.Unix(1614265330, 0)
 	if err := webhook.VerifySignatureAt([]byte(`{"test": 2432232314}`), header, when); err != nil {
 		t.Fatal(err)
 	}
+
 	err := webhook.VerifySignatureAt([]byte(`{"test": 2432232315}`), header, when)
 	verificationReason(t, err, statscc.ErrWebhookNoMatchingSignature)
 }
@@ -89,13 +94,16 @@ func TestReturnsATypedMatchEndedEvent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	data, ok := event.Data.(*statscc.MatchEndedData)
 	if !ok || event.ID != eventID || event.Type != statscc.WebhookEventMatchEnded {
 		t.Fatalf("got %+v", event)
 	}
+
 	if data.Map != "club-house" || data.Scores[0] != 4 || *data.Profiles[0].RankPointsChange != 46 {
 		t.Errorf("got %+v", data)
 	}
+
 	if !event.CreatedAt.Equal(time.Date(2026, 11, 12, 20, 14, 3, 0, time.UTC)) {
 		t.Errorf("created at %v", event.CreatedAt)
 	}
@@ -108,6 +116,7 @@ func TestReturnsATypedProfileUpdatedEvent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	data, ok := event.Data.(*statscc.ProfileUpdatedData)
 	if !ok || data.Username != "player-c" || *data.Level != 312 || data.Ranks[0].RankPoints != 4820 {
 		t.Fatalf("got %+v", event.Data)
@@ -120,17 +129,21 @@ func TestLeavesLevelAndRankPointsChangeUnsetWhenAbsent(t *testing.T) {
 	if err := json.Unmarshal(body, &profile); err != nil {
 		t.Fatal(err)
 	}
+
 	if level := profile.Data.(*statscc.ProfileUpdatedData).Level; level != nil {
 		t.Errorf("level %v", *level)
 	}
+
 	var ended statscc.WebhookEvent
 	if err := json.Unmarshal([]byte(delivery(t, "match-ended").Body), &ended); err != nil {
 		t.Fatal(err)
 	}
+
 	data := ended.Data.(*statscc.MatchEndedData)
 	if data.Mode != "unranked-bomb" || data.Scores[data.Profiles[0].Team] != 4 {
 		t.Errorf("got %+v", data)
 	}
+
 	for _, played := range data.Profiles {
 		if played.RankPointsChange != nil {
 			t.Errorf("rank points change %v", *played.RankPointsChange)
@@ -145,10 +158,12 @@ func TestKeepsUnknownEventTypesAsJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	unknown, ok := event.Data.(*statscc.UnknownEventData)
 	if !ok || unknown.Type != "match.started" || string(unknown.Raw) != `{"x":1}` {
 		t.Fatalf("got %+v", event.Data)
 	}
+
 	encoded, err := json.Marshal(event)
 	if err != nil || !jsonEqual(t, encoded, body) {
 		t.Errorf("round trip %s, %v", encoded, err)
@@ -159,6 +174,7 @@ func TestAcceptsAnyOfSeveralSignaturesAsSentDuringASecretRoll(t *testing.T) {
 	oldSecret, newSecret := secretFor(1), secretFor(2)
 	body := webhookBody(t, "match-ended")
 	header := signedHeader(body, newSecret, oldSecret)
+
 	for _, secret := range []string{oldSecret, newSecret} {
 		if _, err := mustWebhook(t, secret).VerifyAt(body, header, at); err != nil {
 			t.Errorf("%s: %v", secret, err)
@@ -169,6 +185,7 @@ func TestAcceptsAnyOfSeveralSignaturesAsSentDuringASecretRoll(t *testing.T) {
 func TestAcceptsSeveralSecretsOnTheReceivingSide(t *testing.T) {
 	oldSecret, newSecret := secretFor(1), secretFor(2)
 	body := webhookBody(t, "match-ended")
+
 	for _, signer := range []string{oldSecret, newSecret} {
 		if _, err := mustWebhook(t, newSecret, oldSecret).VerifyAt(body, signedHeader(body, signer), at); err != nil {
 			t.Errorf("signed with %s: %v", signer, err)
@@ -185,6 +202,7 @@ func TestIgnoresSignatureVersionsItDoesNotKnow(t *testing.T) {
 	if _, err := mustWebhook(t, secret).VerifyAt(body, header, at); err != nil {
 		t.Fatal(err)
 	}
+
 	header.Set("webhook-signature", "v2,"+strings.TrimPrefix(valid, "v1,"))
 	_, err := mustWebhook(t, secret).VerifyAt(body, header, at)
 	verificationReason(t, err, statscc.ErrWebhookNoMatchingSignature)
@@ -202,6 +220,7 @@ func TestAcceptsASecretWithoutThePrefix(t *testing.T) {
 func TestRefusesARequestMissingAHeader(t *testing.T) {
 	secret := secretFor(1)
 	body := webhookBody(t, "match-ended")
+
 	for _, name := range []string{"webhook-id", "webhook-timestamp", "webhook-signature"} {
 		header := signedHeader(body, secret)
 		header.Del(name)
@@ -222,6 +241,7 @@ func TestRefusesATimestampOutsideTheTolerance(t *testing.T) {
 	if _, err := webhook.VerifyAt(body, header, at.Add(5*time.Minute)); err != nil {
 		t.Errorf("at the edge of the tolerance: %v", err)
 	}
+
 	_, err := webhook.VerifyAt(body, header, at.Add(5*time.Minute+time.Second))
 	verificationReason(t, err, statscc.ErrWebhookTimestampTooOld)
 	_, err = webhook.VerifyAt(body, header, at.Add(-5*time.Minute-time.Second))
@@ -229,6 +249,7 @@ func TestRefusesATimestampOutsideTheTolerance(t *testing.T) {
 	if _, err := webhook.WithTolerance(time.Hour).VerifyAt(body, header, at.Add(30*time.Minute)); err != nil {
 		t.Errorf("with an hour of tolerance: %v", err)
 	}
+
 	header.Set("webhook-timestamp", "soon")
 	_, err = webhook.VerifyAt(body, header, at)
 	verificationReason(t, err, statscc.ErrWebhookInvalidTimestamp)
@@ -278,6 +299,7 @@ func TestReadsHeadersCaseInsensitivelyFromAHandBuiltMap(t *testing.T) {
 		"WEBHOOK-TIMESTAMP": {signed.Get("Webhook-Timestamp")},
 		"webhook-signature": {signed.Get("Webhook-Signature")},
 	}
+
 	if _, err := mustWebhook(t, secret).VerifyAt(body, header, at); err != nil {
 		t.Fatal(err)
 	}
@@ -294,6 +316,7 @@ func TestVerifiesFromTheClientAgainstTheCurrentTime(t *testing.T) {
 	if _, err := client.Webhooks.Verify(body, header, secret); err != nil {
 		t.Fatal(err)
 	}
+
 	header.Set("webhook-timestamp", strconv.FormatInt(time.Now().Add(-time.Hour).Unix(), 10))
 	if _, err := statscc.VerifyWebhook(body, header, secret); !errors.Is(err, statscc.ErrWebhookTimestampTooOld) {
 		t.Errorf("a stale request: %v", err)
@@ -311,12 +334,14 @@ func TestTheHandlerAnswersEachOutcome(t *testing.T) {
 		r.Header.Set("webhook-signature", sign(secret, eventID, now, payload))
 		return r
 	}
+
 	var received []*statscc.WebhookEvent
 	failing := false
 	handler := mustWebhook(t, secret).Handler(func(_ context.Context, event *statscc.WebhookEvent) error {
 		if failing {
 			return errors.New("queue is down")
 		}
+
 		received = append(received, event)
 		return nil
 	})
@@ -337,6 +362,7 @@ func TestTheHandlerAnswersEachOutcome(t *testing.T) {
 		{"handler failed", signed(body), true, http.StatusInternalServerError},
 		{"too large", signed(bytes.Repeat([]byte(" "), 2<<20)), false, http.StatusRequestEntityTooLarge},
 	}
+
 	for _, c := range cases {
 		failing = c.failing
 		recorder := httptest.NewRecorder()
@@ -345,6 +371,7 @@ func TestTheHandlerAnswersEachOutcome(t *testing.T) {
 			t.Errorf("%s: %d, want %d", c.name, recorder.Code, c.want)
 		}
 	}
+
 	if len(received) != 1 || received[0].ID != eventID {
 		t.Errorf("received %v", received)
 	}
@@ -361,9 +388,11 @@ func TestVerifiesEachDeliveryCapturedFromTheWebhooksService(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
+
 		if event.Type != eventType || string(event.ID) != sent.Header.Get("webhook-id") {
 			t.Errorf("%s: got %+v", name, event)
 		}
+
 		if err := webhook.VerifySignatureAt([]byte(sent.Body), sent.Header, sent.SignedAt); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}

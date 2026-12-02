@@ -22,6 +22,7 @@ const waitLimit = 5 * time.Second
 // request is announced on arrived, and while hold is set each one waits for release before answering.
 type configServer struct {
 	*httptest.Server
+
 	body     []byte
 	requests atomic.Int32
 	failing  atomic.Bool
@@ -385,6 +386,7 @@ func TestBackgroundRefreshReportsEachFailure(t *testing.T) {
 			if !errors.Is(err, statscc.ErrInternalServer) {
 				t.Errorf("reported %v", err)
 			}
+
 		case <-deadline:
 			t.Fatal("no failure reported")
 		}

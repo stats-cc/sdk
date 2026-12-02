@@ -155,6 +155,7 @@ func nextLeaderboardPage(page *LeaderboardEntity, req request) (request, bool) {
 	if page == nil {
 		return req, false
 	}
+
 	return nextPageNumber(page.Pagination, req)
 }
 
@@ -162,5 +163,6 @@ func leaderboardEntries(page *LeaderboardEntity) []LeaderboardEntryEntity {
 	if page == nil {
 		return nil
 	}
+
 	return page.Entries
 }

@@ -20,6 +20,7 @@ func TestRetriesAServerErrorThenSucceeds(t *testing.T) {
 	if _, err := s.client().Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if len(s.received()) != 2 {
 		t.Errorf("%d requests", len(s.received()))
 	}
@@ -31,6 +32,7 @@ func TestBacksOffWithoutRetryAfter(t *testing.T) {
 	if _, err := s.client().Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if elapsed := time.Since(start); elapsed < 375*time.Millisecond {
 		t.Errorf("retried after %v", elapsed)
 	}
@@ -42,6 +44,7 @@ func TestWaitsForRetryAfterOnRateLimited(t *testing.T) {
 	if _, err := s.client().Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if elapsed := time.Since(start); elapsed < time.Second {
 		t.Errorf("retried after %v", elapsed)
 	}
@@ -53,6 +56,7 @@ func TestGivesUpOnRateLimitsOnceRetriesRunOut(t *testing.T) {
 	if !errors.Is(err, statscc.ErrRateLimit) || !errors.Is(err, statscc.KindRateLimited) {
 		t.Fatalf("got %v", err)
 	}
+
 	if len(s.received()) != 3 {
 		t.Errorf("%d requests", len(s.received()))
 	}
@@ -65,10 +69,12 @@ func TestNeverRetriesQuotaExceeded(t *testing.T) {
 	if !errors.As(err, &apiErr) || !errors.Is(err, statscc.ErrQuotaExceeded) || errors.Is(err, statscc.ErrRateLimit) {
 		t.Fatalf("got %v", err)
 	}
+
 	if apiErr.RetryAfter != 4503*time.Second || apiErr.Quota == nil || apiErr.Quota.Limit != 250 ||
 		apiErr.Quota.Remaining != 0 || apiErr.RequestID != "req_01m8swgp01fxjh2dqfsk398p6r" {
 		t.Errorf("retry after %v, quota %+v", apiErr.RetryAfter, apiErr.Quota)
 	}
+
 	if len(s.received()) != 1 {
 		t.Errorf("%d requests", len(s.received()))
 	}
@@ -89,6 +95,7 @@ func TestBacksOffEvenWhenTheMaxRetryDelayIsShorterThanTheBackoff(t *testing.T) {
 	if _, err := client.Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if len(s.received()) != 2 {
 		t.Errorf("%d requests", len(s.received()))
 	}
@@ -101,6 +108,7 @@ func TestDoesNotRetryClientErrors(t *testing.T) {
 		if _, err := s.client().Profiles.Get(context.Background(), testProfile, nil); err == nil {
 			t.Fatal("no error")
 		}
+
 		if len(s.received()) != 1 {
 			t.Errorf("%s: %d requests", kind, len(s.received()))
 		}
@@ -124,12 +132,15 @@ func TestRetriesATimedOutAttempt(t *testing.T) {
 		if calls.Add(1) == 1 {
 			time.Sleep(300 * time.Millisecond)
 		}
+
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte("[]"))
 	})
+
 	if _, err := s.client(statscc.WithTimeout(100 * time.Millisecond)).Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if calls.Load() != 2 {
 		t.Errorf("%d calls", calls.Load())
 	}
@@ -143,12 +154,14 @@ func TestReportsATimeoutOnceRetriesRunOut(t *testing.T) {
 		case <-time.After(time.Second):
 		}
 	})
+
 	client := s.client(statscc.WithTimeout(50*time.Millisecond), statscc.WithMaxRetries(0))
 	_, err := client.Webhooks.List(context.Background())
 	var timeout *statscc.TimeoutError
 	if !errors.As(err, &timeout) || !errors.Is(err, statscc.ErrTimeout) || !errors.Is(err, statscc.ErrConnection) {
 		t.Fatalf("got %v", err)
 	}
+
 	if timeout.Duration != 50*time.Millisecond || !timeout.Timeout() {
 		t.Errorf("got %+v", timeout)
 	}
@@ -159,6 +172,7 @@ func TestReportsAConnectionFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	address := listener.Addr().String()
 	_ = listener.Close()
 	client := statscc.NewClient("scc_test", statscc.WithBaseURL("http://"+address), statscc.WithMaxRetries(0))
@@ -201,20 +215,25 @@ func TestKeepsTheLatestResponseState(t *testing.T) {
 	if client.LastResponse() != nil {
 		t.Fatal("a response before any call")
 	}
+
 	if _, err := client.Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if got := client.LastResponse(); got.Quota.Remaining != 59 || got.RateLimit.Remaining != 59 {
 		t.Errorf("got %+v", got)
 	}
+
 	var meta statscc.ResponseMeta
 	if _, err := client.Webhooks.List(context.Background(), statscc.WithResponse(&meta)); err != nil {
 		t.Fatal(err)
 	}
+
 	last := client.LastResponse()
 	if last.Quota.Remaining != 58 || meta.Quota.Remaining != 58 {
 		t.Errorf("last %+v, call %+v", last, meta)
 	}
+
 	if meta.RequestID != testRequestID || meta.Status != 200 {
 		t.Errorf("last %+v, call %+v", last, meta)
 	}
@@ -228,6 +247,7 @@ func TestRecordsFailedResponsesAsTheLatestToo(t *testing.T) {
 	if _, err := client.Profiles.Get(context.Background(), testProfile, nil, statscc.WithResponse(&meta)); err == nil {
 		t.Fatal("no error")
 	}
+
 	if client.LastResponse().Status != 404 || meta.Status != 404 || meta.Quota.Remaining != 10 {
 		t.Errorf("last %+v, call %+v", client.LastResponse(), meta)
 	}
@@ -237,17 +257,20 @@ func TestIsSafeForConcurrentUse(t *testing.T) {
 	s := newServer(t, documented(t, "list_webhooks"))
 	client := s.client()
 	errs := make(chan error, 16)
+
 	for range 16 {
 		go func() {
 			_, err := client.Webhooks.List(context.Background(), statscc.WithHeader("x-n", "1"))
 			errs <- err
 		}()
 	}
+
 	for range 16 {
 		if err := <-errs; err != nil {
 			t.Error(err)
 		}
 	}
+
 	if client.LastResponse() == nil {
 		t.Error("no last response")
 	}
@@ -260,6 +283,7 @@ func TestSetsNoAttemptTimeoutForZero(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte("[]"))
 	})
+
 	client := s.client(statscc.WithTimeout(0), statscc.WithMaxRetries(0))
 	if _, err := client.Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
@@ -275,6 +299,7 @@ func TestFillsResponseMetaOnlyForTheCallGivenIt(t *testing.T) {
 	if _, err := client.Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if clientWide.Status != 0 {
 		t.Errorf("a client-wide WithResponse was filled: %+v", clientWide)
 	}

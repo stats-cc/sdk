@@ -10,16 +10,53 @@ The Go SDK follows the rules every stats.cc repo shares, in Go's idiom. Where a 
 the [godoc conventions](https://go.dev/doc/comment)) pull apart, Go practice wins, and this file says so where it
 happens.
 
-Rules marked **checked** fail CI, through `gofmt`, `go vet`, `golangci-lint` with `packages/go/.golangci.yml`, typos and
-the package's own tests. The rest are held in code review.
+Rules marked **checked** fail CI, through `go vet`, `golangci-lint` with `packages/go/.golangci.yml` (its linters and
+its gofumpt and goimports formatters), the blank-line check in `codegen/blanklines`, typos and the package's own tests.
+The rest are held in code review. `bun moon run go:fix` repairs everything mechanical: formatting, imports and missing
+blank lines.
 
 ## Formatting
 
-- `gofmt` and `goimports` (**checked**). Nothing is aligned by hand beyond what they do
+- gofumpt and goimports (**checked**): gofmt plus a stricter layout, such as no blank line at the start or end of a
+  function, no blank line between a call and the check of its error, standard imports grouped first, and adjacent
+  parameters of one type grouped. Nothing is aligned by hand beyond what they do
 - At most 120 columns, a tab counted as 4 (**checked** by `lll`). Break a long call at its arguments and a long
   condition into named values, as the rest of the package does
-- No blank-line rules beyond `gofmt`'s. The backend's rule of a blank line around every loop is not carried over: Go
-  code is laid out by `gofmt` alone
+- No blank line at the start or end of any block (**checked** by `whitespace`)
+
+### Blank lines
+
+gofmt leaves blank lines to the author, so these rules group a function body into readable steps (**checked** by
+`go:blank-lines-check`, repaired by `go:fix`):
+
+- A statement of three or more lines is followed by a blank line when another statement follows it: a block such as an
+  `if`, `switch` or `select`, a call or literal broken over lines, a `go` or `defer` of a function literal. Single
+  lines sit together, and a single line may lead straight into a multi-line statement
+- The one exception is Go's own: an `if` that checks what the statement above it just assigned, such as
+  `if err != nil` under the call that returned `err`, sits right under that statement however many lines it spans
+- A loop, `for` or `for range`, has a blank line before it unless it opens its block, and after it unless it closes
+  its block
+- A comment belongs to the statement under it, so the blank line goes above the comment
+
+```go
+// Good
+reply, err := transport.Send(ctx, s.httpClient, req, s.timeout)
+if err != nil {
+	return failedAttempt(ctx, s, number, err)
+}
+
+meta := c.record(s, reply)
+
+// Bad: no blank line after the if, and the loop is not set apart
+reply, err := transport.Send(ctx, s.httpClient, req, s.timeout)
+if err != nil {
+	return failedAttempt(ctx, s, number, err)
+}
+meta := c.record(s, reply)
+for _, value := range values {
+	header.Add(name, value)
+}
+```
 
 ## Layout
 

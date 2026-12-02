@@ -57,6 +57,7 @@ func (e *WebhookVerificationError) Unwrap() []error {
 	if e.Err != nil {
 		return []error{e.Reason, e.Err}
 	}
+
 	return []error{e.Reason}
 }
 
@@ -74,6 +75,7 @@ func NewWebhook(secrets ...string) (*Webhook, error) {
 	if len(secrets) == 0 {
 		return nil, &ConfigError{Message: "a webhook needs at least one secret"}
 	}
+
 	keys := make([][]byte, 0, len(secrets))
 
 	for _, secret := range secrets {
@@ -107,10 +109,12 @@ func (w *Webhook) VerifyAt(payload []byte, header http.Header, now time.Time) (*
 	if err := w.VerifySignatureAt(payload, header, now); err != nil {
 		return nil, err
 	}
+
 	var event WebhookEvent
 	if err := json.Unmarshal(payload, &event); err != nil {
 		return nil, &WebhookVerificationError{Reason: ErrWebhookInvalidPayload, Err: err}
 	}
+
 	return &event, nil
 }
 
@@ -141,5 +145,6 @@ func VerifyWebhook(payload []byte, header http.Header, secrets ...string) (*Webh
 	if err != nil {
 		return nil, err
 	}
+
 	return webhook.Verify(payload, header)
 }

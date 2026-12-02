@@ -70,6 +70,7 @@ func readSlugs(text []byte) (*slugMap, error) {
 // typeNames are the Go names of the slug types.
 func (s *slugMap) typeNames() map[string]bool {
 	names := map[string]bool{}
+
 	for _, kind := range s.Kinds {
 		names[kind.Type["go"]] = true
 	}
@@ -277,6 +278,7 @@ func retype(expr *ast.Expr, shape, slug string, keepPointer bool) error {
 		}
 
 		return rename(expr, slug)
+
 	case "items":
 		array, ok := (*expr).(*ast.ArrayType)
 		if !ok {
@@ -284,6 +286,7 @@ func retype(expr *ast.Expr, shape, slug string, keepPointer bool) error {
 		}
 
 		return rename(&array.Elt, slug)
+
 	case "keys":
 		mapType, ok := (*expr).(*ast.MapType)
 		if !ok {
@@ -291,6 +294,7 @@ func retype(expr *ast.Expr, shape, slug string, keepPointer bool) error {
 		}
 
 		return rename(&mapType.Key, slug)
+
 	case "values.keys":
 		outer, ok := (*expr).(*ast.MapType)
 		if !ok {
@@ -303,6 +307,7 @@ func retype(expr *ast.Expr, shape, slug string, keepPointer bool) error {
 		}
 
 		return rename(&inner.Key, slug)
+
 	default:
 		return fmt.Errorf("unknown shape %q", shape)
 	}

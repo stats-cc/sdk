@@ -41,6 +41,7 @@ func nextItemsPage(page *ItemsEntity, req request) (request, bool) {
 	if page == nil {
 		return req, false
 	}
+
 	return nextPageNumber(page.Pagination, req)
 }
 
@@ -48,5 +49,6 @@ func itemsOf(page *ItemsEntity) []ItemEntity {
 	if page == nil {
 		return nil
 	}
+
 	return page.Items
 }

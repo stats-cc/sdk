@@ -66,9 +66,11 @@ func NewClient(apiKey string, opts ...Option) *Client {
 	if s.apiKey == "" {
 		s.apiKey = readEnv("STATSCC_API_KEY")
 	}
+
 	if s.baseURL == "" {
 		s.baseURL = DefaultBaseURL
 	}
+
 	s = s.with(opts)
 	// WithResponse applies to one call: a meta shared by every call would be written by all of them at once
 	s.responseInto = nil
@@ -97,6 +99,7 @@ func (c *Client) LastResponse() *ResponseMeta {
 	if c.lastResponse == nil {
 		return nil
 	}
+
 	meta := *c.lastResponse
 	return &meta
 }

@@ -16,15 +16,19 @@ func TestEveryReadmeSnippetCompiles(t *testing.T) {
 	readme := readFile(t, "README.md")
 	examples := exampleBodies(t, "example_test.go")
 	examples = append(examples, readFile(t, "internal/examples/quickstart/main.go"))
+
 	for _, block := range regexp.MustCompile("(?s)```go\n(.*?)```").FindAllStringSubmatch(readme, -1) {
 		snippet := block[1]
 		if strings.HasPrefix(snippet, "import ") {
 			continue
 		}
+
 		found := false
+
 		for _, body := range examples {
 			found = found || strings.Contains(body, snippet)
 		}
+
 		if !found {
 			t.Errorf("no example holds this README snippet:\n%s", snippet)
 		}
@@ -40,20 +44,26 @@ func exampleBodies(t *testing.T, path string) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	var bodies []string
+
 	for _, decl := range file.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || !strings.HasPrefix(fn.Name.Name, "Example") {
 			continue
 		}
+
 		start := files.Position(fn.Body.Lbrace).Offset + 1
 		end := files.Position(fn.Body.Rbrace).Offset
 		var lines []string
+
 		for _, line := range strings.Split(strings.Trim(source[start:end], "\n"), "\n") {
 			lines = append(lines, strings.TrimPrefix(line, "\t"))
 		}
+
 		bodies = append(bodies, strings.Join(lines, "\n")+"\n")
 	}
+
 	return bodies
 }
 
@@ -63,5 +73,6 @@ func readFile(t *testing.T, path string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	return strings.ReplaceAll(string(data), "\r\n", "\n")
 }
