@@ -1,3 +1,4 @@
+// Command quickstart looks a profile up and lists its latest ranked matches.
 package main
 
 import (
@@ -16,13 +17,16 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	fmt.Println(profile.Username, "is level", profile.Level)
 
-	params := &statscc.GetProfileMatchesParams{Playlist: statscc.Ptr("ranked"), Limit: statscc.Ptr[int32](5)}
+	params := &statscc.GetProfileMatchesParams{Playlist: "ranked", Limit: statscc.Ptr[int32](5)}
+
 	matches, err := client.Profiles.ListMatches(ctx, profile.ID, params)
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	for _, match := range matches {
 		fmt.Println(match.Map, match.PlayerSummary.Kills, "kills")
 	}

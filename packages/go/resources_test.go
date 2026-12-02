@@ -80,6 +80,7 @@ func documentCases() []resourceCase {
 					Platform: "pc",
 					Limit:    statscc.Ptr[int32](5),
 				}
+
 				return discard(c.Profiles.Search(ctx, params))
 			},
 		},
@@ -94,7 +95,7 @@ func documentCases() []resourceCase {
 			operation: "get_profile_summary", method: "GET", path: "/v2/profiles/" + testProfile + "/summary",
 			query: map[string][]string{"playlist": {"ranked"}, "start_date": {"2026-11-01T01:00:00+01:00"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				params := &statscc.GetProfileSummaryParams{Playlist: statscc.Ptr("ranked"), StartDate: &start}
+				params := &statscc.GetProfileSummaryParams{Playlist: "ranked", StartDate: &start}
 				return discard(c.Profiles.GetSummary(ctx, testProfile, params))
 			},
 		},
@@ -103,10 +104,11 @@ func documentCases() []resourceCase {
 			query: map[string][]string{"season": {"system-override"}, "playlist": {"ranked"}, "limit": {"5"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
 				params := &statscc.GetProfileMatchesParams{
-					Season:   statscc.Ptr("system-override"),
-					Playlist: statscc.Ptr("ranked"),
+					Season:   "system-override",
+					Playlist: "ranked",
 					Limit:    statscc.Ptr[int32](5),
 				}
+
 				return discard(c.Profiles.ListMatches(ctx, testProfile, params))
 			},
 		},
@@ -128,7 +130,7 @@ func documentCases() []resourceCase {
 			operation: "get_profile_operators", method: "GET", path: "/v2/profiles/" + testProfile + "/operators",
 			query: map[string][]string{"map": {"club-house"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				params := &statscc.GetProfileOperatorsParams{Map: statscc.Ptr("club-house")}
+				params := &statscc.GetProfileOperatorsParams{Map: "club-house"}
 				return discard(c.Profiles.ListOperators(ctx, testProfile, params))
 			},
 		},
@@ -169,7 +171,7 @@ func documentCases() []resourceCase {
 			operation: "get_ranked_leaderboard", method: "GET", path: "/v2/leaderboards/ranked",
 			query: map[string][]string{"stat": {"rp"}, "platform": {"pc"}, "season": {"y10s4"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				params := statscc.GetRankedLeaderboardParams{Stat: "rp", Platform: "pc", Season: statscc.Ptr("y10s4")}
+				params := statscc.GetRankedLeaderboardParams{Stat: "rp", Platform: "pc", Season: "y10s4"}
 				return discard(c.Leaderboards.GetRanked(ctx, params))
 			},
 		},
@@ -201,7 +203,7 @@ func documentCases() []resourceCase {
 			operation: "get_playlist_leaderboard", method: "GET", path: "/v2/leaderboards/playlists/legend",
 			query: map[string][]string{"stat": {"rp"}, "platform": {"pc"}, "region": {"emea"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				params := statscc.GetPlaylistLeaderboardParams{Stat: "rp", Platform: "pc", Region: statscc.Ptr("emea")}
+				params := statscc.GetPlaylistLeaderboardParams{Stat: "rp", Platform: "pc", Region: "emea"}
 				return discard(c.Leaderboards.GetPlaylist(ctx, "legend", params))
 			},
 		},
@@ -209,7 +211,7 @@ func documentCases() []resourceCase {
 			operation: "get_rank_distribution", method: "GET", path: "/v2/distributions/ranks",
 			query: map[string][]string{"platform": {"pc"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				params := &statscc.GetRankDistributionParams{Platform: statscc.Ptr("pc")}
+				params := &statscc.GetRankDistributionParams{Platform: "pc"}
 				return discard(c.Distributions.GetRanks(ctx, params))
 			},
 		},
@@ -229,6 +231,7 @@ func documentCases() []resourceCase {
 					Name: statscc.Ptr("black ice"),
 					Tags: []string{"Y8S3,Y8S4", "rarity_legendary"},
 				}
+
 				return discard(c.Items.Search(ctx, params))
 			},
 		},
@@ -267,12 +270,15 @@ func documentCases() []resourceCase {
 
 func TestEveryOperationInTheDocumentHasAMethod(t *testing.T) {
 	var documented, covered []string
+
 	for _, op := range operations(t) {
 		documented = append(documented, op.ID)
 	}
+
 	for _, c := range documentCases() {
 		covered = append(covered, c.operation)
 	}
+
 	slices.Sort(documented)
 	slices.Sort(covered)
 	if !slices.Equal(documented, covered) {
@@ -286,16 +292,20 @@ func TestEachCaseMatchesItsDocumentedRoute(t *testing.T) {
 			if op.ID != c.operation {
 				continue
 			}
+
 			if op.Method != c.method {
 				t.Errorf("%s: method %s, documented %s", c.operation, c.method, op.Method)
 			}
+
 			pattern, actual := strings.Split(op.Path, "/"), strings.Split(c.path, "/")
 			matches := len(pattern) == len(actual)
+
 			for i := range pattern {
 				if matches && !strings.HasPrefix(pattern[i], "{") && pattern[i] != actual[i] {
 					matches = false
 				}
 			}
+
 			if !matches {
 				t.Errorf("%s sends %s for %s", c.operation, c.path, op.Path)
 			}
@@ -310,39 +320,49 @@ func TestEachOperationSendsItsRequestAndDecodesTheDocumentedResponse(t *testing.
 			if body := exampleResponse(t, c.operation); body != nil {
 				answer = jsonResponse(http.StatusOK, body)
 			}
+
 			s := newServer(t, answer)
 			if err := c.call(context.Background(), s.client()); err != nil {
 				t.Fatalf("call failed: %v", err)
 			}
+
 			requests := s.received()
 			if len(requests) != 1 {
 				t.Fatalf("%d requests", len(requests))
 			}
+
 			r := requests[0]
 			if r.Method != c.method || r.Path != c.path {
 				t.Errorf("sent %s %s, want %s %s", r.Method, r.Path, c.method, c.path)
 			}
+
 			want := url.Values(c.query)
 			if want == nil {
 				want = url.Values{}
 			}
+
 			if !reflect.DeepEqual(r.Query, want) {
 				t.Errorf("query %v, want %v", r.Query, want)
 			}
+
 			if got := r.Header.Get("X-Api-Key"); got != "scc_test" {
 				t.Errorf("x-api-key %q", got)
 			}
+
 			if got := r.Header.Get("Accept"); got != "application/json" {
 				t.Errorf("accept %q", got)
 			}
+
 			if got := r.Header.Get("User-Agent"); got != "stats-cc-sdk-go/"+statscc.Version {
 				t.Errorf("user-agent %q", got)
 			}
+
 			for name, value := range c.header {
 				if got := r.Header.Get(name); got != value {
 					t.Errorf("%s %q, want %q", name, got, value)
 				}
 			}
+
 			if c.body == "" {
 				if len(r.Body) != 0 || r.Header.Get("Content-Type") != "" {
 					t.Errorf("sent a body %q with content-type %q", r.Body, r.Header.Get("Content-Type"))
@@ -351,6 +371,7 @@ func TestEachOperationSendsItsRequestAndDecodesTheDocumentedResponse(t *testing.
 				if !jsonEqual(t, r.Body, []byte(c.body)) {
 					t.Errorf("body %s, want %s", r.Body, c.body)
 				}
+
 				if got := r.Header.Get("Content-Type"); got != "application/json" {
 					t.Errorf("content-type %q", got)
 				}
@@ -365,9 +386,11 @@ func jsonEqual(t *testing.T, a, b []byte) bool {
 	if err := json.Unmarshal(a, &x); err != nil {
 		return false
 	}
+
 	if err := json.Unmarshal(b, &y); err != nil {
 		t.Fatal(err)
 	}
+
 	return reflect.DeepEqual(x, y)
 }
 
@@ -376,6 +399,7 @@ func TestLeavesOutTheLocaleHeaderWhenNoneIsGiven(t *testing.T) {
 	if _, err := s.client().Config.Get(context.Background(), nil); err != nil {
 		t.Fatal(err)
 	}
+
 	if got := s.received()[0].Header.Get("X-Locale"); got != "" {
 		t.Errorf("x-locale %q", got)
 	}
@@ -388,6 +412,7 @@ func TestSendsNoKeyWhenToldNotTo(t *testing.T) {
 	if _, err := client.Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if got := s.received()[0].Header.Get("X-Api-Key"); got != "" {
 		t.Errorf("x-api-key %q", got)
 	}
@@ -401,9 +426,11 @@ func TestReadsTheKeyAndBaseURLFromTheEnvironment(t *testing.T) {
 	if client.BaseURL() != s.URL {
 		t.Errorf("base URL %q", client.BaseURL())
 	}
+
 	if _, err := client.Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if got := s.received()[0].Header.Get("X-Api-Key"); got != "scc_from_env" {
 		t.Errorf("x-api-key %q", got)
 	}
@@ -422,6 +449,7 @@ func TestKeepsABaseURLPathPrefix(t *testing.T) {
 	if _, err := client.Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if got := s.received()[0].Path; got != "/siege/v2/webhooks" {
 		t.Errorf("path %q", got)
 	}
@@ -433,13 +461,16 @@ func TestSendsClientAndCallHeadersAndAUserAgent(t *testing.T) {
 	if _, err := client.Webhooks.List(context.Background(), statscc.WithHeader("x-call", "1")); err != nil {
 		t.Fatal(err)
 	}
+
 	r := s.received()[0]
 	if r.Header.Get("X-App") != "bot" || r.Header.Get("X-Call") != "1" || r.Header.Get("User-Agent") != "my-bot/1.0" {
 		t.Errorf("headers %v", r.Header)
 	}
+
 	if _, err := client.Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if got := s.received()[1].Header.Get("X-Call"); got != "" {
 		t.Errorf("a call's header leaked into the next call: %q", got)
 	}
@@ -452,9 +483,11 @@ func TestUsesTheGivenHTTPClient(t *testing.T) {
 		used = true
 		return http.DefaultTransport.RoundTrip(r)
 	})}
+
 	if _, err := s.client(statscc.WithHTTPClient(httpClient)).Webhooks.List(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if !used {
 		t.Error("the custom HTTP client was not used")
 	}

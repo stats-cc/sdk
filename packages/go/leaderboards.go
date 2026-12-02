@@ -91,7 +91,7 @@ func (s *LeaderboardsService) GetLevelPager(params GetLevelLeaderboardParams, op
 // GetMode calls GET /v2/leaderboards/modes/{mode}: a mode's board for a stat, platform and season.
 func (s *LeaderboardsService) GetMode(
 	ctx context.Context,
-	mode string,
+	mode ModeSlug,
 	params GetModeLeaderboardParams,
 	opts ...Option,
 ) (*LeaderboardEntity, error) {
@@ -101,7 +101,7 @@ func (s *LeaderboardsService) GetMode(
 // GetModeAll iterates every entry of a mode's board, page by page.
 func (s *LeaderboardsService) GetModeAll(
 	ctx context.Context,
-	mode string,
+	mode ModeSlug,
 	params GetModeLeaderboardParams,
 	opts ...Option,
 ) iter.Seq2[LeaderboardEntryEntity, error] {
@@ -110,18 +110,18 @@ func (s *LeaderboardsService) GetModeAll(
 
 // GetModePager walks a mode's board a page at a time.
 func (s *LeaderboardsService) GetModePager(
-	mode string,
+	mode ModeSlug,
 	params GetModeLeaderboardParams,
 	opts ...Option,
 ) *LeaderboardPager {
-	return s.pager(get("v2", "leaderboards", "modes", mode).withParams(&params), opts)
+	return s.pager(get("v2", "leaderboards", "modes", string(mode)).withParams(&params), opts)
 }
 
 // GetPlaylist calls GET /v2/leaderboards/playlists/{playlist}: a playlist's board for a stat, platform, region and
 // season.
 func (s *LeaderboardsService) GetPlaylist(
 	ctx context.Context,
-	playlist string,
+	playlist PlaylistSlug,
 	params GetPlaylistLeaderboardParams,
 	opts ...Option,
 ) (*LeaderboardEntity, error) {
@@ -131,7 +131,7 @@ func (s *LeaderboardsService) GetPlaylist(
 // GetPlaylistAll iterates every entry of a playlist's board, page by page.
 func (s *LeaderboardsService) GetPlaylistAll(
 	ctx context.Context,
-	playlist string,
+	playlist PlaylistSlug,
 	params GetPlaylistLeaderboardParams,
 	opts ...Option,
 ) iter.Seq2[LeaderboardEntryEntity, error] {
@@ -140,11 +140,11 @@ func (s *LeaderboardsService) GetPlaylistAll(
 
 // GetPlaylistPager walks a playlist's board a page at a time.
 func (s *LeaderboardsService) GetPlaylistPager(
-	playlist string,
+	playlist PlaylistSlug,
 	params GetPlaylistLeaderboardParams,
 	opts ...Option,
 ) *LeaderboardPager {
-	return s.pager(get("v2", "leaderboards", "playlists", playlist).withParams(&params), opts)
+	return s.pager(get("v2", "leaderboards", "playlists", string(playlist)).withParams(&params), opts)
 }
 
 func (s *LeaderboardsService) pager(req request, opts []Option) *LeaderboardPager {
@@ -155,6 +155,7 @@ func nextLeaderboardPage(page *LeaderboardEntity, req request) (request, bool) {
 	if page == nil {
 		return req, false
 	}
+
 	return nextPageNumber(page.Pagination, req)
 }
 
@@ -162,5 +163,6 @@ func leaderboardEntries(page *LeaderboardEntity) []LeaderboardEntryEntity {
 	if page == nil {
 		return nil
 	}
+
 	return page.Entries
 }

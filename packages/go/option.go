@@ -1,8 +1,18 @@
 package statscc
 
 import (
+	"cmp"
 	"net/http"
+	"os"
+	"strings"
 	"time"
+)
+
+const (
+	defaultTimeout       = 30 * time.Second
+	defaultMaxRetries    = 2
+	defaultMaxRetryDelay = 60 * time.Second
+	defaultUserAgent     = "stats-cc-sdk-go/" + Version
 )
 
 // Option configures a [Client] when passed to [NewClient], or a single call when passed to a method, where it
@@ -21,6 +31,7 @@ type settings struct {
 	userAgent     string
 	httpClient    *http.Client
 	responseInto  *ResponseMeta
+	configCache   *ConfigCacheOptions
 }
 
 // WithAPIKey sets the API key, secret or publishable, in place of the one given to [NewClient].
@@ -67,6 +78,7 @@ func WithHeader(name, value string) Option {
 		if header == nil {
 			header = http.Header{}
 		}
+
 		header.Set(name, value)
 		s.header = header
 	}
@@ -93,10 +105,37 @@ func WithResponse(meta *ResponseMeta) Option {
 	return func(s *settings) { s.responseInto = meta }
 }
 
+// WithConfigCache turns on the config cache that [ConfigService.Cached], [ConfigService.Refresh] and
+// [ConfigService.StartBackgroundRefresh] use. Pass ConfigCacheOptions{} for the defaults. It applies to a client
+// only, and a call ignores it.
+func WithConfigCache(options ConfigCacheOptions) Option {
+	return func(s *settings) { s.configCache = &options }
+}
+
+// defaultSettings are a client's settings before its options: the key given, else STATSCC_API_KEY, and
+// STATSCC_BASE_URL, else production.
+func defaultSettings(apiKey string) settings {
+	return settings{
+		apiKey:        cmp.Or(strings.TrimSpace(apiKey), readEnv("STATSCC_API_KEY")),
+		baseURL:       cmp.Or(readEnv("STATSCC_BASE_URL"), DefaultBaseURL),
+		timeout:       defaultTimeout,
+		maxRetries:    defaultMaxRetries,
+		maxRetryDelay: defaultMaxRetryDelay,
+		userAgent:     defaultUserAgent,
+		httpClient:    http.DefaultClient,
+	}
+}
+
 // with returns a copy of the settings with opts applied, leaving s untouched.
 func (s settings) with(opts []Option) settings {
 	for _, opt := range opts {
 		opt(&s)
 	}
+
 	return s
+}
+
+// readEnv reads an environment variable, trimmed of the whitespace a shell or an env file may leave.
+func readEnv(name string) string {
+	return strings.TrimSpace(os.Getenv(name))
 }

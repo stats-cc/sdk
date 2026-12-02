@@ -1,35 +1,30 @@
 package statscc
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
-	"strings"
 	"time"
+
+	"github.com/stats-cc/sdk/packages/go/internal/signature"
 )
 
 // DefaultWebhookTolerance is how far a webhook-timestamp may be from now, in either direction, unless set otherwise.
 const DefaultWebhookTolerance = 5 * time.Minute
 
-const webhookSecretPrefix = "whsec_"
-
 // The reasons a webhook request fails verification, matched with [errors.Is] on a [*WebhookVerificationError].
 var (
 	// ErrWebhookMissingHeader means the request lacks webhook-id, webhook-timestamp or webhook-signature.
-	ErrWebhookMissingHeader = errors.New("statscc: missing a webhook header")
+	ErrWebhookMissingHeader = signature.ErrMissingHeader
 	// ErrWebhookInvalidTimestamp means webhook-timestamp is not a Unix timestamp in seconds.
-	ErrWebhookInvalidTimestamp = errors.New("statscc: the webhook-timestamp header is not a Unix timestamp")
+	ErrWebhookInvalidTimestamp = signature.ErrInvalidTimestamp
 	// ErrWebhookTimestampTooOld means the timestamp is older than the tolerance allows.
-	ErrWebhookTimestampTooOld = errors.New("statscc: the webhook timestamp is too old")
+	ErrWebhookTimestampTooOld = signature.ErrTimestampTooOld
 	// ErrWebhookTimestampTooNew means the timestamp is further in the future than the tolerance allows.
-	ErrWebhookTimestampTooNew = errors.New("statscc: the webhook timestamp is in the future")
+	ErrWebhookTimestampTooNew = signature.ErrTimestampTooNew
 	// ErrWebhookNoMatchingSignature means no v1 signature matches any secret.
-	ErrWebhookNoMatchingSignature = errors.New("statscc: no webhook signature matches the secret")
+	ErrWebhookNoMatchingSignature = signature.ErrNoMatchingSignature
 	// ErrWebhookInvalidPayload means the signature verified but the body is not a webhook event.
 	ErrWebhookInvalidPayload = errors.New("statscc: the webhook body is not an event")
 )
@@ -62,6 +57,7 @@ func (e *WebhookVerificationError) Unwrap() []error {
 	if e.Err != nil {
 		return []error{e.Reason, e.Err}
 	}
+
 	return []error{e.Reason}
 }
 
@@ -79,14 +75,18 @@ func NewWebhook(secrets ...string) (*Webhook, error) {
 	if len(secrets) == 0 {
 		return nil, &ConfigError{Message: "a webhook needs at least one secret"}
 	}
+
 	keys := make([][]byte, 0, len(secrets))
+
 	for _, secret := range secrets {
-		key, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(strings.TrimSpace(secret), webhookSecretPrefix))
-		if err != nil || len(key) == 0 {
-			return nil, &ConfigError{Message: "a webhook secret is not whsec_ followed by base64"}
+		key, err := signature.ParseSecret(secret)
+		if err != nil {
+			return nil, &ConfigError{Message: err.Error()}
 		}
+
 		keys = append(keys, key)
 	}
+
 	return &Webhook{keys: keys, tolerance: DefaultWebhookTolerance}, nil
 }
 
@@ -109,10 +109,12 @@ func (w *Webhook) VerifyAt(payload []byte, header http.Header, now time.Time) (*
 	if err := w.VerifySignatureAt(payload, header, now); err != nil {
 		return nil, err
 	}
+
 	var event WebhookEvent
 	if err := json.Unmarshal(payload, &event); err != nil {
 		return nil, &WebhookVerificationError{Reason: ErrWebhookInvalidPayload, Err: err}
 	}
+
 	return &event, nil
 }
 
@@ -123,47 +125,17 @@ func (w *Webhook) VerifySignature(payload []byte, header http.Header) error {
 
 // VerifySignatureAt is [Webhook.VerifySignature] as of now.
 func (w *Webhook) VerifySignatureAt(payload []byte, header http.Header, now time.Time) error {
-	var values [3]string
-	for i, name := range []string{"webhook-id", "webhook-timestamp", "webhook-signature"} {
-		value, ok := lookupHeader(header, name)
-		if !ok {
-			return &WebhookVerificationError{Reason: ErrWebhookMissingHeader, Header: name}
-		}
-		values[i] = value
-	}
-	id, timestamp, signatures := values[0], values[1], values[2]
-	if err := checkTimestamp(timestamp, w.tolerance, now); err != nil {
-		return err
+	err := signature.Verify(w.keys, payload, header, w.tolerance, now)
+	if err == nil {
+		return nil
 	}
 
-	signed := make([]byte, 0, len(id)+len(timestamp)+len(payload)+2)
-	signed = append(signed, id...)
-	signed = append(signed, '.')
-	signed = append(signed, timestamp...)
-	signed = append(signed, '.')
-	signed = append(signed, payload...)
+	var missing *signature.MissingHeaderError
+	if errors.As(err, &missing) {
+		return &WebhookVerificationError{Reason: ErrWebhookMissingHeader, Header: missing.Name}
+	}
 
-	var received [][]byte
-	for _, entry := range strings.Fields(signatures) {
-		version, value, found := strings.Cut(entry, ",")
-		if !found || version != "v1" {
-			continue
-		}
-		if signature, err := base64.StdEncoding.DecodeString(value); err == nil {
-			received = append(received, signature)
-		}
-	}
-	for _, key := range w.keys {
-		mac := hmac.New(sha256.New, key)
-		mac.Write(signed)
-		expected := mac.Sum(nil)
-		for _, signature := range received {
-			if hmac.Equal(signature, expected) {
-				return nil
-			}
-		}
-	}
-	return &WebhookVerificationError{Reason: ErrWebhookNoMatchingSignature}
+	return &WebhookVerificationError{Reason: err}
 }
 
 // VerifyWebhook verifies a request against one or more secrets with the default tolerance and returns its event, as
@@ -173,38 +145,6 @@ func VerifyWebhook(payload []byte, header http.Header, secrets ...string) (*Webh
 	if err != nil {
 		return nil, err
 	}
+
 	return webhook.Verify(payload, header)
-}
-
-// checkTimestamp refuses a webhook-timestamp that is not Unix seconds or lies outside tolerance of now.
-func checkTimestamp(value string, tolerance time.Duration, now time.Time) error {
-	seconds, err := strconv.ParseInt(value, 10, 64)
-	if err != nil || seconds < 0 || strings.HasPrefix(value, "+") {
-		return &WebhookVerificationError{Reason: ErrWebhookInvalidTimestamp}
-	}
-	drift := seconds - now.Unix()
-	limit := int64(tolerance / time.Second)
-	switch {
-	case drift < -limit:
-		return &WebhookVerificationError{Reason: ErrWebhookTimestampTooOld}
-	case drift > limit:
-		return &WebhookVerificationError{Reason: ErrWebhookTimestampTooNew}
-	}
-	return nil
-}
-
-// lookupHeader reads a header case-insensitively, also from a map built by hand with lowercase names, joining
-// several values with spaces as a signature header split across lines would be.
-func lookupHeader(header http.Header, name string) (string, bool) {
-	values := header.Values(name)
-	if len(values) == 0 {
-		for key, v := range header {
-			if strings.EqualFold(key, name) {
-				values = v
-				break
-			}
-		}
-	}
-	value := strings.TrimSpace(strings.Join(values, " "))
-	return value, value != ""
 }

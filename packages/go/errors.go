@@ -1,14 +1,15 @@
 package statscc
 
 import (
-	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/stats-cc/sdk/packages/go/internal/retry"
 )
 
 // The classes of [*APIError], one per status the API answers, matched with [errors.Is]:
@@ -139,34 +140,22 @@ func newAPIError(meta *ResponseMeta, body []byte) *APIError {
 		RequestID string            `json:"request_id"`
 		Issues    []ValidationIssue `json:"issues"`
 	}
+
 	isJSON := json.Unmarshal(body, &parsed) == nil
 	e := &APIError{
 		Status:    meta.Status,
-		Kind:      ErrorKind(parsed.Kind),
-		Message:   parsed.Message,
-		RequestID: RequestID(parsed.RequestID),
+		Kind:      cmp.Or(ErrorKind(parsed.Kind), fallbackKind(meta.Status)),
+		Message:   cmp.Or(parsed.Message, fallbackMessage(meta.Status, body, isJSON)),
+		RequestID: cmp.Or(RequestID(parsed.RequestID), meta.RequestID),
 		Header:    meta.Header,
 		Body:      body,
 		RateLimit: meta.RateLimit,
 		Quota:     meta.Quota,
 		Issues:    parsed.Issues,
 	}
-	if retryAfter, ok := parseRetryAfter(meta.Header, time.Now()); ok {
-		e.RetryAfter = retryAfter
-	}
-	if e.Kind == "" {
-		e.Kind = fallbackKind(meta.Status)
-	}
-	if e.Message == "" {
-		if text := strings.TrimSpace(string(body)); text != "" && !isJSON {
-			e.Message = text
-		} else {
-			e.Message = fmt.Sprintf("Request failed with status %d", meta.Status)
-		}
-	}
-	if e.RequestID == "" {
-		e.RequestID = meta.RequestID
-	}
+
+	e.RetryAfter, _ = retry.ParseRetryAfter(meta.Header, time.Now())
+
 	return e
 }
 
@@ -184,12 +173,23 @@ func fallbackKind(status int) ErrorKind {
 	}
 }
 
+// fallbackMessage is the message of a body that gives none: the body itself when it is plain text, such as a proxy's
+// error page, and otherwise the status.
+func fallbackMessage(status int, body []byte, isJSON bool) string {
+	if text := strings.TrimSpace(string(body)); text != "" && !isJSON {
+		return text
+	}
+
+	return fmt.Sprintf("Request failed with status %d", status)
+}
+
 // Error returns the status, kind, message and request id.
 func (e *APIError) Error() string {
 	text := fmt.Sprintf("statscc: %d %s: %s", e.Status, e.Kind, e.Message)
 	if e.RequestID != "" {
 		text += " (request id " + string(e.RequestID) + ")"
 	}
+
 	return text
 }
 
@@ -198,6 +198,7 @@ func (e *APIError) Is(target error) bool {
 	if kind, ok := target.(ErrorKind); ok {
 		return kind == e.Kind
 	}
+
 	switch target {
 	case ErrBadRequest:
 		return e.Status == http.StatusBadRequest
@@ -220,56 +221,8 @@ func (e *APIError) Is(target error) bool {
 	case ErrInternalServer:
 		return e.Status >= 500
 	}
+
 	return false
-}
-
-// PathSegment is one segment of a validation issue's path: a key, or an index into a list, as in
-// ["body", "handles", 0, "ctHandle"].
-type PathSegment struct {
-	key     string
-	index   int
-	isIndex bool
-}
-
-// Key returns the segment as a key, and whether it is one.
-func (s PathSegment) Key() (string, bool) {
-	return s.key, !s.isIndex
-}
-
-// Index returns the segment as a list index, and whether it is one.
-func (s PathSegment) Index() (int, bool) {
-	return s.index, s.isIndex
-}
-
-// String returns the key, or the index in decimal.
-func (s PathSegment) String() string {
-	if s.isIndex {
-		return strconv.Itoa(s.index)
-	}
-	return s.key
-}
-
-// MarshalJSON writes a key as a JSON string and an index as a JSON number.
-func (s PathSegment) MarshalJSON() ([]byte, error) {
-	if s.isIndex {
-		return json.Marshal(s.index)
-	}
-	return json.Marshal(s.key)
-}
-
-// UnmarshalJSON reads a JSON string as a key and a JSON number as an index.
-func (s *PathSegment) UnmarshalJSON(data []byte) error {
-	data = bytes.TrimSpace(data)
-	if len(data) > 0 && data[0] == '"' {
-		*s = PathSegment{}
-		return json.Unmarshal(data, &s.key)
-	}
-	var index int
-	if err := json.Unmarshal(data, &index); err != nil {
-		return fmt.Errorf("statscc: a path segment is neither a string nor an integer: %s", data)
-	}
-	*s = PathSegment{index: index, isIndex: true}
-	return nil
 }
 
 // ConnectionError is a request that got no response, such as a DNS failure or a dropped connection, once retries

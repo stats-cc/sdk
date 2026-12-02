@@ -11,20 +11,25 @@ fileGroups:
 
 tasks:
     generate:
-        description: "Write generated.go and each params struct's query encoding from openapi/siege.json."
+        description: "Write generated.go and generated_slugs.go from openapi/siege.json and openapi/slugs.json."
         command: "go generate"
         options:
             cache: false
             runInCI: false
 
     generate-check:
-        description: "Fail when generated.go is stale."
+        description: "Fail when a generated file is stale."
         command: "go run -C codegen . --check"
         inputs: ["group://sources"]
 
     fmt-check:
-        description: "Fail when gofmt would change a file."
-        script: 'test -z "$(gofmt -l . | tee /dev/stderr)"'
+        description: "Fail when gofumpt or goimports would change a file, in the SDK or the generator."
+        script: "golangci-lint fmt --diff ./... && cd codegen && golangci-lint fmt --diff ./..."
+        inputs: ["group://sources"]
+
+    blank-lines-check:
+        description: "Fail where a blank line the style rule asks for is missing, in the SDK or the generator."
+        command: "go run -C codegen ./cmd/blanklines .."
         inputs: ["group://sources"]
 
     vet:
@@ -43,8 +48,10 @@ tasks:
         inputs: ["group://sources"]
 
     fix:
-        description: "Format every file with gofmt."
-        command: "gofmt -w ."
+        description: "Format every file with gofumpt and goimports, then add the missing blank lines."
+        script:
+            "golangci-lint fmt ./... && (cd codegen && golangci-lint fmt ./...) && go run -C codegen ./cmd/blanklines
+            -fix .."
         options:
             cache: false
             runInCI: false
@@ -52,6 +59,11 @@ tasks:
     test:
         description: "The tests, on any supported Go."
         command: "go test ./..."
+        inputs: ["group://sources"]
+
+    test-codegen:
+        description: "The generator's and the blank-line check's own tests."
+        script: "cd codegen && go test ./..."
         inputs: ["group://sources"]
 
     test-race:
@@ -62,5 +74,13 @@ tasks:
     check:
         description: "Every check CI runs on the module, on the newest Go."
         command: "noop"
-        deps: ["generate-check", "fmt-check", "vet", "vet-codegen", "lint", "test-race"]
+        deps:
+            - "generate-check"
+            - "fmt-check"
+            - "blank-lines-check"
+            - "vet"
+            - "vet-codegen"
+            - "lint"
+            - "test-codegen"
+            - "test-race"
         inputs: ["group://sources"]

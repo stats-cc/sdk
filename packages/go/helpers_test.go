@@ -32,6 +32,7 @@ type recorded struct {
 // server is a test API answering each request with the next response, repeating the last.
 type server struct {
 	*httptest.Server
+
 	mu        sync.Mutex
 	responses []response
 	requests  []recorded
@@ -61,18 +62,23 @@ func (s *server) serve(w http.ResponseWriter, r *http.Request) {
 		Header: r.Header.Clone(),
 		Body:   body,
 	})
+
 	index := min(len(s.requests)-1, len(s.responses)-1)
 	answer := response{status: http.StatusNoContent}
 	if index >= 0 {
 		answer = s.responses[index]
 	}
+
 	s.mu.Unlock()
+
 	for name, value := range answer.header {
 		w.Header().Set(name, value)
 	}
+
 	if answer.body != "" {
 		w.Header().Set("Content-Type", "application/json")
 	}
+
 	w.WriteHeader(answer.status)
 	_, _ = io.WriteString(w, answer.body)
 }
@@ -93,6 +99,7 @@ func jsonResponse(status int, body any) response {
 	if err != nil {
 		panic(err)
 	}
+
 	return response{status: status, body: string(data)}
 }
 
@@ -109,14 +116,17 @@ func captured(t *testing.T, name string) response {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	var recording struct {
 		Status  int               `json:"status"`
 		Headers map[string]string `json:"headers"`
 		Body    json.RawMessage   `json:"body"`
 	}
+
 	if err := json.Unmarshal(text, &recording); err != nil {
 		t.Fatal(err)
 	}
+
 	return response{status: recording.Status, header: recording.Headers, body: string(recording.Body)}
 }
 
@@ -127,6 +137,7 @@ func webhookBody(t *testing.T, name string) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	return body
 }
 
@@ -145,22 +156,28 @@ func delivery(t *testing.T, event string) capturedDelivery {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	var recording struct {
 		Secret  string            `json:"secret"`
 		Headers map[string]string `json:"headers"`
 		Body    string            `json:"body"`
 	}
+
 	if err := json.Unmarshal(text, &recording); err != nil {
 		t.Fatal(err)
 	}
+
 	header := http.Header{}
+
 	for name, value := range recording.Headers {
 		header.Set(name, value)
 	}
+
 	signed, err := strconv.ParseInt(header.Get("webhook-timestamp"), 10, 64)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	return capturedDelivery{
 		Secret:   recording.Secret,
 		Header:   header,
@@ -184,6 +201,7 @@ var readDocument = sync.OnceValues(func() (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	var document map[string]any
 	return document, json.Unmarshal(text, &document)
 })
@@ -195,6 +213,7 @@ func openAPI(t *testing.T) map[string]any {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	return document
 }
 
@@ -207,6 +226,7 @@ type operation struct {
 func operations(t *testing.T) []operation {
 	t.Helper()
 	var out []operation
+
 	for path, item := range openAPI(t)["paths"].(map[string]any) {
 		for method, spec := range item.(map[string]any) {
 			op := spec.(map[string]any)
@@ -215,6 +235,7 @@ func operations(t *testing.T) []operation {
 			}
 		}
 	}
+
 	return out
 }
 
@@ -222,10 +243,12 @@ func operations(t *testing.T) []operation {
 // nil when the operation answers no body.
 func exampleResponse(t *testing.T, operationID string) any {
 	t.Helper()
+
 	for _, op := range operations(t) {
 		if op.ID != operationID {
 			continue
 		}
+
 		responses, _ := op.Spec["responses"].(map[string]any)
 		ok, _ := responses["200"].(map[string]any)
 		content, _ := ok["content"].(map[string]any)
@@ -234,8 +257,10 @@ func exampleResponse(t *testing.T, operationID string) any {
 		if !found {
 			return nil
 		}
+
 		return example(t, schema, 0)
 	}
+
 	t.Fatalf("no operation %s", operationID)
 	return nil
 }
@@ -246,26 +271,33 @@ func example(t *testing.T, schema map[string]any, depth int) any {
 	if depth > 40 {
 		t.Fatal("schema recursion too deep")
 	}
+
 	if ref, ok := schema["$ref"].(string); ok {
 		schemas := openAPI(t)["components"].(map[string]any)["schemas"].(map[string]any)
 		target, _ := schemas[strings.TrimPrefix(ref, "#/components/schemas/")].(map[string]any)
 		if target == nil {
 			return nil
 		}
+
 		return example(t, target, depth+1)
 	}
+
 	if value, ok := schema["example"]; ok {
 		return value
 	}
+
 	if parts, ok := schema["allOf"].([]any); ok {
 		merged := map[string]any{}
+
 		for _, part := range parts {
 			if fields, ok := example(t, part.(map[string]any), depth+1).(map[string]any); ok {
 				maps.Copy(merged, fields)
 			}
 		}
+
 		return merged
 	}
+
 	for _, key := range []string{"oneOf", "anyOf"} {
 		if variants, ok := schema[key].([]any); ok {
 			for _, variant := range variants {
@@ -273,12 +305,15 @@ func example(t *testing.T, schema map[string]any, depth int) any {
 					return example(t, v, depth+1)
 				}
 			}
+
 			return nil
 		}
 	}
+
 	if enum, ok := schema["enum"].([]any); ok && len(enum) > 0 {
 		return enum[0]
 	}
+
 	kind := schema["type"]
 	if kinds, ok := kind.([]any); ok {
 		for _, k := range kinds {
@@ -288,6 +323,7 @@ func example(t *testing.T, schema map[string]any, depth int) any {
 			}
 		}
 	}
+
 	switch kind {
 	case "object":
 		out := map[string]any{}
@@ -296,25 +332,33 @@ func example(t *testing.T, schema map[string]any, depth int) any {
 				out[name] = example(t, property.(map[string]any), depth+1)
 			}
 		}
+
 		if additional, ok := schema["additionalProperties"].(map[string]any); ok {
 			out["key"] = example(t, additional, depth+1)
 		}
+
 		return out
+
 	case "array":
 		items, _ := schema["items"].(map[string]any)
 		if items == nil {
 			return []any{}
 		}
+
 		return []any{example(t, items, depth+1)}
+
 	case "string":
 		if schema["format"] == "date-time" {
 			return "2026-11-12T18:02:44Z"
 		}
+
 		return "text"
+
 	case "integer", "number":
 		return 1
 	case "boolean":
 		return true
 	}
+
 	return nil
 }

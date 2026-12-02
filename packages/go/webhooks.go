@@ -99,5 +99,6 @@ func webhookProfilesOf(page *WebhookProfilesPageEntity) []WebhookProfileEntity {
 	if page == nil {
 		return nil
 	}
+
 	return page.Profiles
 }
