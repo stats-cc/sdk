@@ -6,7 +6,10 @@ const DEFAULT_REFRESH_INTERVAL_MS = 3_600_000;
 
 /** How the client keeps its copy of `GET /v2/config`, turned on by the `configCache` client option */
 export interface ConfigCacheOptions {
-	/** Milliseconds a copy stays current. A `cached()` call after that fetches a new one. Defaults to an hour */
+	/**
+	 * Milliseconds a copy stays current. A `cached()` call after that fetches a new one. Defaults to an hour, and the
+	 * client throws a `RangeError` for a value that is not a positive number
+	 */
 	refreshInterval?: number | undefined;
 	/** Language of the `display` strings, as a Ubisoft locale code such as `fr`. Defaults to English */
 	locale?: string | undefined;
@@ -38,11 +41,17 @@ export class ConfigCache {
 	readonly #onRefreshError: ((error: StatsCCError) => void) | undefined;
 	#current: SiegeConfig | undefined;
 	#inFlight: Promise<SiegeConfig> | undefined;
+	/** The failure last passed to `onRefreshError`, so every caller that waited on one failed fetch reports it once */
+	#reported: unknown;
 
 	/** `fetch` gets the config in the locale the options name */
 	constructor(fetch: () => Promise<ConfigEntity>, options: ConfigCacheOptions) {
 		this.#fetch = fetch;
 		this.#refreshInterval = options.refreshInterval ?? DEFAULT_REFRESH_INTERVAL_MS;
+		if (!(this.#refreshInterval > 0)) {
+			throw new RangeError("The config cache's refreshInterval must be a positive number of milliseconds");
+		}
+
 		this.#now = options.now ?? (() => new Date());
 		this.#onRefreshError = options.onRefreshError;
 	}
@@ -51,7 +60,7 @@ export class ConfigCache {
 	async get(): Promise<SiegeConfig> {
 		const current = this.#current;
 		if (current === undefined) return this.refresh();
-		if (this.#now().getTime() - current.fetchedAt.getTime() < this.#refreshInterval) return current;
+		if (this.#now().getTime() - current.fetchedAt.getTime() <= this.#refreshInterval) return current;
 
 		try {
 			return await this.refresh();
@@ -92,6 +101,8 @@ export class ConfigCache {
 	}
 
 	#report(error: unknown): void {
+		if (error === this.#reported) return;
+		this.#reported = error;
 		const failure =
 			error instanceof StatsCCError ? error : new StatsCCError("Config refresh failed", { cause: error });
 		this.#onRefreshError?.(failure);

@@ -305,8 +305,12 @@ impl ClientBuilder {
     /// # Errors
     ///
     /// [`Error::Config`] when the base URL is not an absolute `http` or `https` URL, a header or the API key is not a
-    /// valid header value, or the HTTP client cannot start
+    /// valid header value, the config cache's refresh interval is zero, or the HTTP client cannot start
     pub fn build(self) -> Result<StatsCC> {
+        if let Some(options) = &self.config_cache {
+            options.validate()?;
+        }
+
         let api_key = match self.api_key {
             ApiKey::FromEnv => read_env(API_KEY_ENV),
             ApiKey::None => None,

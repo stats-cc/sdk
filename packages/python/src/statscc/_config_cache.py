@@ -65,6 +65,9 @@ class _CacheState:
         self.latest: _Outcome | None = None
         """How the latest fetch ended, for every caller that waited for it."""
 
+        self.reported: StatsCCError | None = None
+        """The failure last passed to `on_refresh_error`, so a fetch that several callers saw fail is reported once."""
+
     def fresh_copy(self) -> SiegeConfig | None:
         """The copy, unless there is none yet or it is older than `refresh_interval`."""
         copy = self.copy
@@ -107,7 +110,11 @@ class _CacheState:
         return stale
 
     def report(self, error: StatsCCError) -> None:
-        """Pass a failed refresh to `on_refresh_error`."""
+        """Pass a failed refresh to `on_refresh_error`, once however many callers saw it fail."""
+        if error is self.reported:
+            return
+
+        self.reported = error
         _log.debug("config refresh failed", extra={"err": error})
 
         if self.options.on_refresh_error is not None:

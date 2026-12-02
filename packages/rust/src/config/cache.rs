@@ -68,7 +68,7 @@ struct State {
 
 impl ConfigCacheOptions {
     /// How old the cached copy may grow before the next call refetches it, and how often background refresh fetches.
-    /// Defaults to one hour
+    /// Defaults to one hour. [`ClientBuilder::build`](crate::ClientBuilder::build) refuses zero
     pub fn refresh_interval(mut self, refresh_interval: Duration) -> Self {
         self.refresh_interval = refresh_interval;
         self
@@ -94,6 +94,19 @@ impl ConfigCacheOptions {
     ) -> Self {
         self.on_refresh_error = Some(Arc::new(on_refresh_error));
         self
+    }
+}
+
+impl ConfigCacheOptions {
+    /// Refuses a zero refresh interval, which would refetch on every call and refresh in the background without pause
+    pub(crate) fn validate(&self) -> Result<()> {
+        if self.refresh_interval.is_zero() {
+            return Err(Error::Config(
+                "the config cache's refresh interval must be longer than zero".into(),
+            ));
+        }
+
+        Ok(())
     }
 }
 
@@ -206,11 +219,11 @@ impl ConfigCache {
         Ok(config)
     }
 
-    /// Whether the copy is at least the refresh interval old. A clock that moved back leaves it fresh
+    /// Whether the copy is older than the refresh interval. A clock that moved back leaves it fresh
     fn is_stale(&self, config: &SiegeConfig) -> bool {
         self.now()
             .duration_since(config.fetched_at())
-            .is_ok_and(|age| age >= self.options.refresh_interval)
+            .is_ok_and(|age| age > self.options.refresh_interval)
     }
 
     fn now(&self) -> SystemTime {

@@ -10,6 +10,7 @@ import httpx
 import pytest
 
 from statscc import APIError, AsyncStatsCC, ConfigCacheOptions, StatsCCError
+from statscc._config_cache import _CacheState
 from statscc.types import SeasonSlug
 
 from .document import example_body, example_error
@@ -96,6 +97,17 @@ def test_a_failed_refetch_serves_the_old_copy_and_reports_the_error() -> None:
 
     assert client.config.cached() is first
     assert [error.status for error in errors if isinstance(error, APIError)] == [403]
+
+
+def test_a_failed_fetch_is_reported_once_however_many_callers_saw_it() -> None:
+    errors: list[StatsCCError] = []
+    state = _CacheState(ConfigCacheOptions(on_refresh_error=errors.append))
+    first, second = StatsCCError("first"), StatsCCError("second")
+
+    for error in (first, first, second, second):
+        state.report(error)
+
+    assert errors == [first, second]
 
 
 def test_cached_raises_when_there_is_no_copy_to_fall_back_on() -> None:

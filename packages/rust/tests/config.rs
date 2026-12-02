@@ -121,7 +121,7 @@ async fn refetches_a_copy_older_than_the_refresh_interval() {
     let statscc = client(&server, options).await;
     let first = statscc.config().cached().await.unwrap();
 
-    clock.advance(59);
+    clock.advance(60);
     statscc.config().cached().await.unwrap();
     assert_eq!(config_requests(&server).await, 1);
 
@@ -133,7 +133,7 @@ async fn refetches_a_copy_older_than_the_refresh_interval() {
             .fetched_at()
             .duration_since(first.fetched_at())
             .unwrap(),
-        Duration::from_secs(60)
+        Duration::from_secs(61)
     );
 }
 
@@ -154,11 +154,22 @@ async fn keeps_the_old_copy_when_a_refetch_fails_and_reports_the_error() {
     let statscc = client(&server, options).await;
     let first = statscc.config().cached().await.unwrap();
 
-    clock.advance(3_600);
+    clock.advance(3_601);
     let stale = statscc.config().cached().await.unwrap();
 
     assert_eq!(stale.fetched_at(), first.fetched_at());
     assert_eq!(*errors.lock().unwrap(), [Some(429)]);
+}
+
+#[test]
+fn refuses_a_zero_refresh_interval() {
+    let options = ConfigCacheOptions::default().refresh_interval(Duration::ZERO);
+    let error = StatsCC::builder()
+        .config_cache(options)
+        .build()
+        .unwrap_err();
+
+    assert!(matches!(error, Error::Config(_)), "{error:?}");
 }
 
 #[tokio::test]

@@ -63,20 +63,20 @@ describe("config.cached", () => {
 	it("refetches once the copy is older than the refresh interval", async () => {
 		const { client, requests, advance } = cachingClient(configResponses(2), { refreshInterval: 60_000 });
 		const first = await client.config.cached();
-		advance(59_999);
+		advance(60_000);
 		expect(await client.config.cached()).toBe(first);
 		advance(1);
 		const second = await client.config.cached();
 
 		expect(second).not.toBe(first);
-		expect(second.fetchedAt.getTime() - first.fetchedAt.getTime()).toBe(60_000);
+		expect(second.fetchedAt.getTime() - first.fetchedAt.getTime()).toBe(60_001);
 		expect(requests).toHaveLength(2);
 	});
 
 	it("keeps an hour's copy by default", async () => {
 		const { client, requests, advance } = cachingClient(configResponses(2));
 		await client.config.cached();
-		advance(HOUR_MS - 1);
+		advance(HOUR_MS);
 		await client.config.cached();
 		expect(requests).toHaveLength(1);
 		advance(1);
@@ -91,10 +91,24 @@ describe("config.cached", () => {
 		]);
 
 		const first = await client.config.cached();
-		advance(HOUR_MS);
+		advance(HOUR_MS + 1);
 
 		expect(await client.config.cached()).toBe(first);
 		expect(errors.map((error) => error.name)).toEqual(["AuthenticationError"]);
+	});
+
+	it("reports a failed refetch once, however many callers waited on it", async () => {
+		const { client, errors, advance } = cachingClient([
+			documentResponse("get_config"),
+			fixtureResponse("unauthorized"),
+		]);
+
+		const first = await client.config.cached();
+		advance(HOUR_MS + 1);
+		const copies = await Promise.all([client.config.cached(), client.config.cached(), client.config.cached()]);
+
+		expect(copies).toEqual([first, first, first]);
+		expect(errors).toHaveLength(1);
 	});
 
 	it("throws the error when there is no copy to fall back on", async () => {
@@ -175,6 +189,14 @@ describe("config.startBackgroundRefresh", () => {
 		expect(errors.map((error) => error.name)).toEqual(["AuthenticationError"]);
 		expect(requests).toHaveLength(2);
 		expect(await client.config.cached()).toBeInstanceOf(SiegeConfig);
+	});
+});
+
+describe("ConfigCacheOptions", () => {
+	it("refuses a refresh interval that is not a positive number", () => {
+		for (const refreshInterval of [0, -1, Number.NaN]) {
+			expect(() => new StatsCC("scc_test", { configCache: { refreshInterval } })).toThrow(RangeError);
+		}
 	});
 });
 

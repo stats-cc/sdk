@@ -28,7 +28,8 @@ One type per config collection, 23 in all, named in `openapi/slugs.json` under `
   and `statscc.AllPlatformFamilies` in Go
 - A request parameter takes a plain string as well as the slug type, in every language, so a quickstart can write
   `season: "y11s4"`: a union with `string` in TypeScript, `SeasonSlug | str` in Python, `impl Into<SeasonSlug>` in Rust,
-  and an untyped constant in Go. Response fields and the config lookups take only the slug type
+  and an untyped constant in Go. Response fields and the config lookups take only the slug type, though Go, as the
+  language does for any defined string type, also accepts an untyped string literal there: `config.Rank("v7-gold-ii")`
 
 ## The config and its lookups
 
@@ -39,14 +40,22 @@ type and returns the entry or nothing.
 
 ## The cache
 
-Off by default. A client option turns it on when the client is built. Once on:
+Off by default. A client option turns it on when the client is built: `true` or the options in TypeScript and Python,
+the options alone in Rust and Go. Once on:
 
 - The first `cached()` fetches, and later calls return the cached copy without a request
-- A call that finds the copy older than `refreshInterval` (default one hour) refetches before returning
-- One fetch runs at a time: every caller that asks while one is in flight waits for that fetch
+- A call that finds the copy older than `refreshInterval` (default one hour) refetches before returning. A copy exactly
+  `refreshInterval` old is still served
+- A `refreshInterval` of zero or less is refused when the client is built: a `RangeError` in TypeScript, a `ValueError`
+  from `ConfigCacheOptions` in Python, `Error::Config` from `build()` in Rust. Go's zero value means the default, so Go
+  uses an hour for zero or less
+- One fetch runs at a time: every caller that asks while one is in flight waits for that fetch, and takes its result.
+  Rust's errors are not `Clone`, so there a caller that waited on a failed fetch fetches again and fails with its own
+  error, while a successful fetch is shared as everywhere else
 - `refresh()` forces a fetch, joining one already in flight, and fails with the fetch's error
 - When a refetch of a stale copy fails, `cached()` returns the old copy and passes the error to `onRefreshError`. With
   no copy yet, it fails with the error
+- `onRefreshError` hears of each failed fetch once, however many callers, background refresh included, waited on it
 - The cache fetches in `locale` when set, else in English, and holds that one locale
 - Staleness is read from `now`, which defaults to the system clock, so a test fixes it as webhook verification's `now`
   is fixed
@@ -59,6 +68,20 @@ there is no copy yet, then every `refreshInterval`, sends each failure to `onRef
 needs a Tokio runtime to start it. A process that exits or a function that returns is never kept alive by it: TypeScript
 calls `unref()` on its timer where one exists, Python's sync client uses a daemon thread, Rust aborts its task when the
 handle drops, and Go stops when the context ends.
+
+Stopping waits for nothing it does not have to, and never fails another caller waiting on the same fetch:
+
+| Language     | What stopping does to a fetch in flight                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| TypeScript   | clears the timer, and a fetch in flight still completes and fills the cache                               |
+| Python sync  | waits for a fetch in flight to finish, since a thread cannot be interrupted, unless called from inside it |
+| Python async | cancels the task and a fetch in flight with it                                                            |
+| Rust         | aborts the task and a fetch in flight with it; a caller waiting on the lock then fetches itself           |
+| Go           | cancels the fetch when no other caller waits on it, and `stop()` returns once the goroutine has ended     |
+
+Only Python's clients have a `close()`, for their connection pool, and closing one also stops every background refresh
+it started. Elsewhere background refresh runs until it is stopped: in Rust its task holds a clone of the client, so the
+client lives as long as the handle.
 
 ## Names
 
