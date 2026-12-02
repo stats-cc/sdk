@@ -1,24 +1,11 @@
 {
 	"name": "@stats-cc/sdk-repo",
 	"private": true,
-	"description": "Repo tooling only. Each SDK is its own package under packages/.",
+	"description": "Repo tooling only: moon, oxfmt and oxlint. Each SDK is its own package under packages/.",
 	"license": "MIT",
 	"type": "module",
-	"scripts": {
-		"postinstall": "node scripts/install-hooks.mjs",
-		"fix": "bun run agents:sync && bun run format",
-		"check": "bun run format:check && bun run lint && bun run typos:check && bun run agents:check && bun run actionlint:check",
-		"format": "oxfmt",
-		"format:check": "oxfmt --check",
-		"lint": "oxlint --deny-warnings scripts",
-		"typos:check": "typos",
-		"agents:sync": "node scripts/agents-sync.mjs",
-		"agents:check": "node scripts/agents-sync.mjs --check",
-		"actionlint:check": "node scripts/actionlint.mjs",
-		"openapi:refresh": "node scripts/refresh-openapi.mjs",
-		"openapi:check": "node scripts/refresh-openapi.mjs --check"
-	},
 	"devDependencies": {
+		"@moonrepo/cli": "2.6.8",
 		"oxfmt": "0.78.0",
 		"oxlint": "1.93.0"
 	},
