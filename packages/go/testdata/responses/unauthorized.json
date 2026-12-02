@@ -1,0 +1,12 @@
+{
+	"status": 401,
+	"headers": {
+		"content-type": "application/json",
+		"x-request-id": "req_01m8str66r60wg39a2t0dhx31t"
+	},
+	"body": {
+		"kind": "unauthorized",
+		"message": "Unauthorized",
+		"request_id": "req_01m8str66r60wg39a2t0dhx31t"
+	}
+}

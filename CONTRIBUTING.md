@@ -84,12 +84,16 @@ cargo clippy --all-targets
 own module in `codegen/`, so its dependencies never reach the SDK's `go.mod`.
 
 ```sh
-go generate                          # generated.go
+go generate                          # generated.go, and each params struct's query encoding
 go test -race ./...
 gofmt -w .
 go vet ./...
 golangci-lint run
 ```
+
+`-race` needs cgo and a C compiler, so on Windows run it in a container from the repo root:
+`docker run --rm -v "$PWD:/src" -w /src/packages/go golang:1.27 go test -race ./...`. The generator writes the query
+encoding of every params struct along with the types, so a new operation needs no hand-written query code.
 
 Every generator takes `--check` (`bun run generate:check`, `uv run python scripts/generate.py --check`,
 `cargo generate --check`, `go run -C codegen . --check`), which fails when the committed output is stale.
@@ -138,7 +142,8 @@ An endpoint lands in the API first, then in every SDK, so the SDKs never describ
     | Rust       | `src/resources/<tag>.rs`                                       |
     | Go         | `<tag>.go`                                                     |
 
-    A list operation also gets the iterator its pagination style calls for
+    A list operation also gets the iterator its pagination style calls for. Go's query encoding comes from the
+    generator, so its method only passes the params struct on
 
 4. **Test it** in the package's resource tests: serve the document's example for the operation, then assert the request
    the client sent (method, path, query and body) and the value it returned. Capture a real response as a fixture for

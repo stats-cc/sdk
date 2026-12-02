@@ -4,12 +4,13 @@ Official SDKs and CLI for the [stats.cc](https://stats.cc) Rainbow Six Siege API
 OpenAPI document under a hand-written client, so they cover the same operations with the same names, errors, retries,
 pagination and webhook verification.
 
-| Package                           | Install                     |
-| --------------------------------- | --------------------------- |
-| [TypeScript](packages/typescript) | `npm install @stats-cc/sdk` |
-| [Python](packages/python)         | `pip install statscc`       |
-| [Rust](packages/rust)             | `cargo add statscc`         |
-| [The `stats` CLI](cli)            | `cargo install statscc-cli` |
+| Package                           | Install                                      |
+| --------------------------------- | -------------------------------------------- |
+| [TypeScript](packages/typescript) | `npm install @stats-cc/sdk`                  |
+| [Python](packages/python)         | `pip install statscc`                        |
+| [Rust](packages/rust)             | `cargo add statscc`                          |
+| [Go](packages/go)                 | `go get github.com/stats-cc/sdk/packages/go` |
+| [The `stats` CLI](cli)            | `cargo install statscc-cli`                  |
 
 ## Quickstart
 
@@ -32,6 +33,11 @@ let statscc = statscc::StatsCC::new("scc_...")?;
 let profile = statscc.profiles().get_by_username("pc", "Nordwind").await?;
 ```
 
+```go
+client := statscc.NewClient("scc_...")
+profile, err := client.Profiles.GetByUsername(ctx, "pc", "Nordwind", nil)
+```
+
 ```sh
 stats login
 stats profiles get Nordwind --platform pc
@@ -48,6 +54,7 @@ openapi/siege.json        the pinned public document every package is generated 
 packages/typescript       @stats-cc/sdk: Node, browsers, Workers and other fetch runtimes
 packages/python           statscc: sync and async clients
 packages/rust             statscc: async, reqwest
+packages/go               statscc: net/http, standard library only
 cli                       the stats binary, on packages/rust
 scripts/                  repo scripts, such as the OpenAPI refresh
 .agents/                  rules and skills for coding agents, copied into .claude/

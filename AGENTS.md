@@ -56,7 +56,13 @@ oxlint, both `tsc` projects and the style check, and `bun run style-check -- --f
 as a trailing period or a missing blank line. In Python, the steps after `uv sync --locked` are
 `uv run python scripts/generate.py --check`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`,
 `uv run pyright` and `uv run pytest`. In Rust, `cargo test` in `packages/rust` also compiles the README's samples, and
-`cargo +1.88 check --package statscc --locked` is the minimum version check the `msrv` job runs.
+`cargo +1.88 check --package statscc --locked` is the minimum version check the `msrv` job runs. In Go, the `check` job
+runs these from `packages/go`, where `gofmt -l .` must print nothing:
+
+```bash
+go run -C codegen . --check && gofmt -l . && go vet ./... && (cd codegen && go vet ./...)
+golangci-lint run && (cd codegen && golangci-lint run) && go test -race ./...
+```
 
 ## Tests
 

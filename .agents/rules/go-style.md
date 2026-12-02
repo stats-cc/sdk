@@ -1,0 +1,155 @@
+---
+paths:
+    - "packages/go/**"
+---
+
+# Go style
+
+The Go SDK follows the rules every stats.cc repo shares, in Go's idiom. Where a stats.cc rule and standard Go practice
+([Effective Go](https://go.dev/doc/effective_go), the [code review comments](https://go.dev/wiki/CodeReviewComments) and
+the [godoc conventions](https://go.dev/doc/comment)) pull apart, Go practice wins, and this file says so where it
+happens.
+
+Rules marked **checked** fail CI, through `gofmt`, `go vet`, `golangci-lint` with `packages/go/.golangci.yml`, typos and
+the package's own tests. The rest are held in code review.
+
+## Formatting
+
+- `gofmt` and `goimports` (**checked**). Nothing is aligned by hand beyond what they do
+- At most 120 columns, a tab counted as 4 (**checked** by `lll`). Break a long call at its arguments and a long
+  condition into named values, as the rest of the package does
+- No blank-line rules beyond `gofmt`'s. The backend's rule of a blank line around every loop is not carried over: Go
+  code is laid out by `gofmt` alone
+
+## Files
+
+- One concern per file, named for it. A resource is `<tag>.go`, after the OpenAPI tag it serves, such as `profiles.go`,
+  and holds its service type, its methods and the pagination wiring they need. The mechanisms each have one file:
+  `client.go`, `option.go`, `request.go`, `retry.go`, `response.go`, `errors.go`, `pagination.go`, `webhook.go`,
+  `webhook_events.go` and `webhook_handler.go`
+- No `util.go`, `helpers.go` or `common.go` outside the tests. A function lives with the concern it serves, and one that
+  serves none is a sign of a missing design
+- A test file is named for what it tests, `<concern>_test.go`. Shared test scaffolding lives in `helpers_test.go`
+
+## Item order
+
+- Package clause, imports, constants, variables, types, then functions and methods
+- A type's constructor and methods follow the type, and functions run top-down by call flow: the entry point first,
+  helpers below in the order they are called
+- No section-divider comments. The order is the structure
+
+## Comments
+
+Go practice wins on doc comments, and the backend's rule of no trailing period is reversed for them:
+
+- Every exported identifier has a doc comment that starts with its name and is written in full sentences ending in a
+  period (**checked** by `revive`'s `exported` rule and `godot`). It says what the identifier does for a caller, what a
+  zero or nil value means, and which errors it returns. Link other identifiers as `[Name]` or `[*Name]`
+- An unexported function gets a doc comment when its name and signature leave something unsaid: why it exists, an edge
+  case, a unit, or what its error means. None for one whose name already says it
+- A comment inside a function body follows the stats.cc rules: it says what the code cannot show, it has no trailing
+  period, and it never narrates a branch the reader can already see
+- Write for someone reading the code, not someone reviewing the change. A defense of a choice against the alternatives
+  goes in the commit, unless the obvious alternative is itself the trap
+- No em dashes, en dashes or semicolons in a comment. Start a new sentence instead
+- Nothing refers to a plan or to the tooling the code was written with: no task id, no spec section, no agent, plugin or
+  skill name. A reader a year from now has the code and nothing else
+- Let types document values rather than a comment that restates them
+
+```go
+// Good: starts with its name, says what nil means, links the error type
+// Get calls GET /v2/profiles/{profile_id}: the full profile. params may be nil.
+
+// Bad: restates the signature, dash, no period
+// Get - gets a profile by id
+```
+
+## API design
+
+- One client, `*Client`, built by `NewClient(apiKey, opts...)`, with a service per OpenAPI tag as an exported field. A
+  new setting is a functional `Option`, which works for the client and for a single call alike, never a new parameter or
+  exported field
+- Every method that sends a request takes a `context.Context` first (**checked** by `revive`'s `context-as-argument`),
+  honors it while waiting between retries, and returns the context's own error when it ends
+- Path parameters are positional, in path order. Query parameters are the generated `<Operation>Params` struct, passed
+  by value when some are required and as a pointer, nil for none, when every one is optional. A body is the generated
+  body type, by value
+- A method returns a pointer to a struct and a slice by value. A list operation also has an `All` form returning
+  `iter.Seq2[T, error]` and a `Pager` form, as `pagination.go` builds them
+- The zero value or nil of every exported field, option and parameter is either useful or documented, as
+  `WithTimeout(0)` sets no limit and a nil params pointer sends no query
+- The exported surface is deliberate and small. Anything a developer should not reach stays unexported, and an export is
+  added for a caller's need, not for a test's
+- A type that is safe for concurrent use says so in its doc comment, and one that is not says that too, as `Pager` does
+
+## Errors
+
+- A failure is one of the package's error types, never an untyped `errors.New` from a live path: an `*APIError` for a
+  response outside 2xx, `*ConnectionError`, `*TimeoutError`, `*DecodeError`, `*ConfigError` and
+  `*WebhookVerificationError`. A class of error is a sentinel `ErrX` that `errors.Is` matches, and an error type is
+  `XError`, which `errors.As` reaches
+- An error string is lowercase, starts with `statscc: ` and ends without punctuation (**checked** by `revive`'s
+  `error-strings`). Wrap with `%w`, and compare with `errors.Is` and `errors.As`, never `==` or a type assertion
+  (**checked** by `errorlint`)
+- Nothing on a live path panics. A library never prints or logs either: it returns the error and lets the caller decide
+  (**checked** by `forbidigo`, which denies `fmt.Print*`, `print`, `println` and `log` outside tests, examples and the
+  generator)
+- No secret in an error message, a `String()` method or a panic: an API key, a webhook secret or a base URL's userinfo
+  is never echoed back
+
+## Types and naming
+
+- Go initialisms: `ID`, `URL`, `HTTP`, and `IDs` for a list of ids (**checked** by `revive`'s `var-naming`), the same in
+  the generator's configuration so generated and written code agree
+- American English in identifiers, comments and messages (**checked** by `misspell` and typos)
+- Reuse an existing type before inventing one: `time.Duration`, `time.Time`, `http.Header` and the generated types.
+  Write a type by hand only for what the OpenAPI document cannot say, such as the webhook event bodies and a validation
+  path segment that is a key or an index
+- An id the API hands out is its own string type, such as `WebhookID`, so one kind of id cannot be passed for another.
+  An enum is a string type with a constant per known value, and holds any value the API adds later
+- Use `any`, never `interface{}` (**checked** by `revive`'s `use-any`), and the standard library's `slices`, `maps` and
+  `min`/`max` over hand-written loops (**checked** by `modernize` and `intrange`)
+
+## Generated code
+
+- `generated.go` is written by `go generate` from `openapi/siege.json` and never edited by hand. Change `codegen/`, then
+  regenerate. CI fails when the committed file is stale (**checked** by `go run -C codegen . --check`)
+- The generator is its own module, so its dependencies never reach the SDK's `go.mod`
+- Whatever the package needs per operation that the document describes, such as a params struct's query encoding, is
+  generated too, rather than recovered at run time by reflection
+
+## Dependencies
+
+- The module depends on the standard library alone, so it adds nothing to a developer's `go.sum`. Anything with a
+  standard is taken from the standard library before it is written by hand
+- The module supports the oldest Go its CI tests, set by `go` in `go.mod`, and its code uses nothing newer (**checked**
+  by the CI matrix). An API from a newer release, such as `testing.T.Context` or `testing/synctest`, waits until the
+  oldest supported release has it. Here Go practice wins over the stats.cc habit of reaching for the newest tool: an SDK
+  is built by its users' toolchains, not ours
+
+## Lints
+
+- A `//nolint` names the linter and says why (**checked** by `nolintlint`)
+- `gosec` runs on everything but tests. Its weak-random warning is off package-wide, because retry jitter needs no
+  cryptographic randomness
+- Tests, examples and `internal/examples` may print, and examples may leave parameters unused, since they are read as
+  documentation
+
+## Tests
+
+`.agents/rules/testing.md` holds the rules every package follows. In Go:
+
+- A test is in the external `statscc_test` package and drives the client through its public surface against a
+  `net/http/httptest` server. A test of an unexported function lives in a `<concern>_internal_test.go` file in package
+  `statscc`, only for a calculation the public surface cannot pin exactly, such as the delay a jittered backoff picks
+- A response the test server sends comes from the OpenAPI document's examples first, built by `exampleResponse`, then
+  from a response captured from the API under `testdata/responses/<case>.json`, loaded by `captured`. A body written in
+  the test is kept for an answer the API cannot be made to give on demand, such as a 5xx or a conflict
+- A webhook test verifies a delivery captured from the webhooks service under `testdata/webhooks/delivery-<event>.json`,
+  loaded by `delivery`, and signs the bodies the service's own tests pin, loaded by `webhookBody`, with a test secret
+- Table-driven where several cases share one shape, with the case named in the failure message
+- Every README snippet is the body of an `Example` function, or for the quickstart `internal/examples/quickstart`, which
+  `readme_test.go` checks, and every snippet of the developer site's docs is a function in `docs_test.go`, run against a
+  stand-in API answering with the document's examples. An example with an `// Output:` comment runs, so it prints what
+  it says (**checked** by `go test`)
+- `go test -race ./...` passes (**checked** on the latest Go), and `go test ./...` passes on every Go release CI tests
