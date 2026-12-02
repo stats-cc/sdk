@@ -46,32 +46,31 @@ type configFetch struct {
 	reported sync.Once
 }
 
-func newConfigCache(service *ConfigService, options ConfigCacheOptions) *configCache {
-	if options.RefreshInterval <= 0 {
-		options.RefreshInterval = defaultConfigRefreshInterval
+// newConfigCache returns the cache options describe, with their defaults filled in, or nil while options is nil.
+func newConfigCache(service *ConfigService, options *ConfigCacheOptions) *configCache {
+	if options == nil {
+		return nil
 	}
 
-	if options.Now == nil {
-		options.Now = time.Now
+	filled := *options
+	if filled.RefreshInterval <= 0 {
+		filled.RefreshInterval = defaultConfigRefreshInterval
 	}
 
-	return &configCache{service: service, options: options}
+	if filled.Now == nil {
+		filled.Now = time.Now
+	}
+
+	return &configCache{service: service, options: filled}
 }
 
 // cached returns the copy while it is fresh, and otherwise waits for a fetch, falling back to a stale copy when the
 // fetch fails.
 func (c *configCache) cached(ctx context.Context) (*SiegeConfig, error) {
-	c.mu.Lock()
-	previous := c.current
-
-	if previous != nil && c.options.Now().Sub(previous.FetchedAt) <= c.options.RefreshInterval {
-		c.mu.Unlock()
-
+	previous, fetch := c.freshOrJoin(ctx)
+	if fetch == nil {
 		return previous, nil
 	}
-
-	fetch := c.join(ctx)
-	c.mu.Unlock()
 
 	config, err := c.wait(ctx, fetch)
 	if err != nil && previous != nil && ctx.Err() == nil {
@@ -85,17 +84,33 @@ func (c *configCache) cached(ctx context.Context) (*SiegeConfig, error) {
 
 // refresh waits for a fetch whatever the copy's age.
 func (c *configCache) refresh(ctx context.Context) (*SiegeConfig, error) {
-	c.mu.Lock()
-	fetch := c.join(ctx)
-	c.mu.Unlock()
-
-	return c.wait(ctx, fetch)
+	return c.wait(ctx, c.join(ctx))
 }
 
-// join returns the fetch in flight, starting one when there is none, and counts the caller as waiting on it. The fetch
-// runs on a context of its own, canceled once every caller waiting on it has given up, so one caller's cancellation
-// never fails another's wait. c.mu must be held.
+// freshOrJoin returns the copy while it is fresh. Otherwise it joins a fetch and returns it beside the stale copy, if
+// there is one.
+func (c *configCache) freshOrJoin(ctx context.Context) (*SiegeConfig, *configFetch) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.current != nil && c.options.Now().Sub(c.current.FetchedAt) <= c.options.RefreshInterval {
+		return c.current, nil
+	}
+
+	return c.current, c.joinLocked(ctx)
+}
+
+// join returns the fetch in flight, or a new one, with the caller counted as waiting on it.
 func (c *configCache) join(ctx context.Context) *configFetch {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return c.joinLocked(ctx)
+}
+
+// joinLocked is join with c.mu already held. The fetch runs on a context of its own, canceled once every caller
+// waiting on it has given up, so one caller's cancellation never fails another's wait.
+func (c *configCache) joinLocked(ctx context.Context) *configFetch {
 	if c.inflight == nil {
 		fetchCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 		c.inflight = &configFetch{done: make(chan struct{}), cancel: cancel}
@@ -108,50 +123,59 @@ func (c *configCache) join(ctx context.Context) *configFetch {
 	return c.inflight
 }
 
-// run sends the fetch's request and keeps its config as the cached copy.
+// run sends the fetch's request and records its outcome.
 func (c *configCache) run(ctx context.Context, fetch *configFetch) {
 	defer fetch.cancel()
 
 	entity, err := c.service.Get(ctx, &ConfigParams{Locale: c.options.Locale})
+	c.finish(fetch, entity, err)
+	close(fetch.done)
+}
 
+// finish records a fetch's outcome, keeping its config as the cached copy when it succeeded, and lets the next caller
+// start a new fetch.
+func (c *configCache) finish(fetch *configFetch, entity *ConfigEntity, err error) {
 	c.mu.Lock()
+	defer c.mu.Unlock()
 
+	fetch.err = err
 	if err == nil {
 		fetch.config = &SiegeConfig{Data: entity, FetchedAt: c.options.Now()}
 		c.current = fetch.config
 	}
 
-	fetch.err = err
-
 	if c.inflight == fetch {
 		c.inflight = nil
 	}
-
-	c.mu.Unlock()
-	close(fetch.done)
 }
 
-// wait returns the fetch's outcome, or the context's error when it ends first. The last caller to give up cancels the
-// fetch, and the next caller starts another.
+// wait returns the fetch's outcome, or the context's error when it ends first.
 func (c *configCache) wait(ctx context.Context, fetch *configFetch) (*SiegeConfig, error) {
 	select {
 	case <-fetch.done:
 		return fetch.config, fetch.err
 	case <-ctx.Done():
-		c.mu.Lock()
-		fetch.waiters--
-
-		if fetch.waiters == 0 {
-			fetch.cancel()
-
-			if c.inflight == fetch {
-				c.inflight = nil
-			}
-		}
-
-		c.mu.Unlock()
+		c.leave(fetch)
 
 		return nil, ctx.Err()
+	}
+}
+
+// leave stops counting a caller as waiting on fetch. The last caller to leave cancels it, and the next caller starts
+// another.
+func (c *configCache) leave(fetch *configFetch) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	fetch.waiters--
+	if fetch.waiters > 0 {
+		return
+	}
+
+	fetch.cancel()
+
+	if c.inflight == fetch {
+		c.inflight = nil
 	}
 }
 
@@ -174,11 +198,7 @@ func (c *configCache) startBackground(ctx context.Context) func() {
 
 // refreshEvery fetches at once when there is no copy yet, then every refresh interval, until ctx ends.
 func (c *configCache) refreshEvery(ctx context.Context) {
-	c.mu.Lock()
-	empty := c.current == nil
-	c.mu.Unlock()
-
-	if empty {
+	if !c.hasCopy() {
 		c.refreshInBackground(ctx)
 	}
 
@@ -195,12 +215,16 @@ func (c *configCache) refreshEvery(ctx context.Context) {
 	}
 }
 
+func (c *configCache) hasCopy() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return c.current != nil
+}
+
 // refreshInBackground waits for a fetch and reports its failure, unless background refresh was stopped meanwhile.
 func (c *configCache) refreshInBackground(ctx context.Context) {
-	c.mu.Lock()
 	fetch := c.join(ctx)
-	c.mu.Unlock()
-
 	if _, err := c.wait(ctx, fetch); err != nil && ctx.Err() == nil {
 		fetch.report(c.options.OnRefreshError)
 	}

@@ -1,8 +1,18 @@
 package statscc
 
 import (
+	"cmp"
 	"net/http"
+	"os"
+	"strings"
 	"time"
+)
+
+const (
+	defaultTimeout       = 30 * time.Second
+	defaultMaxRetries    = 2
+	defaultMaxRetryDelay = 60 * time.Second
+	defaultUserAgent     = "stats-cc-sdk-go/" + Version
 )
 
 // Option configures a [Client] when passed to [NewClient], or a single call when passed to a method, where it
@@ -99,8 +109,20 @@ func WithResponse(meta *ResponseMeta) Option {
 // [ConfigService.StartBackgroundRefresh] use. Pass ConfigCacheOptions{} for the defaults. It applies to a client
 // only, and a call ignores it.
 func WithConfigCache(options ConfigCacheOptions) Option {
-	return func(s *settings) {
-		s.configCache = &options
+	return func(s *settings) { s.configCache = &options }
+}
+
+// defaultSettings are a client's settings before its options: the key given, else STATSCC_API_KEY, and
+// STATSCC_BASE_URL, else production.
+func defaultSettings(apiKey string) settings {
+	return settings{
+		apiKey:        cmp.Or(strings.TrimSpace(apiKey), readEnv("STATSCC_API_KEY")),
+		baseURL:       cmp.Or(readEnv("STATSCC_BASE_URL"), DefaultBaseURL),
+		timeout:       defaultTimeout,
+		maxRetries:    defaultMaxRetries,
+		maxRetryDelay: defaultMaxRetryDelay,
+		userAgent:     defaultUserAgent,
+		httpClient:    http.DefaultClient,
 	}
 }
 
@@ -111,4 +133,9 @@ func (s settings) with(opts []Option) settings {
 	}
 
 	return s
+}
+
+// readEnv reads an environment variable, trimmed of the whitespace a shell or an env file may leave.
+func readEnv(name string) string {
+	return strings.TrimSpace(os.Getenv(name))
 }

@@ -19,6 +19,7 @@ import (
 // is noticed rather than sent wrong.
 func addQueryMethods(source []byte, extraStrings map[string]bool) ([]byte, error) {
 	files := token.NewFileSet()
+
 	file, err := parser.ParseFile(files, "generated.go", source, parser.ParseComments)
 	if err != nil {
 		return nil, fmt.Errorf("parsing the generated code: %w", err)
@@ -26,8 +27,31 @@ func addQueryMethods(source []byte, extraStrings map[string]bool) ([]byte, error
 
 	stringTypes := namedStringTypes(file)
 	maps.Copy(stringTypes, extraStrings)
-	used := map[string]bool{"net/url": true}
+
+	methods, imports, err := queryMethods(file, stringTypes)
+	if err != nil {
+		return nil, err
+	}
+
+	if bytes.Contains(source, []byte("time.Time")) {
+		imports["time"] = true
+	}
+
+	var out bytes.Buffer
+
+	out.Write(source[:files.Position(file.Name.End()).Offset])
+	out.WriteString(importBlock(imports))
+	out.Write(source[importsEnd(files, file):])
+	out.Write(methods)
+
+	return format.Source(out.Bytes())
+}
+
+// queryMethods writes the query method of every params struct in the file, and returns the imports they need.
+func queryMethods(file *ast.File, stringTypes map[string]bool) ([]byte, map[string]bool, error) {
 	var methods bytes.Buffer
+
+	imports := map[string]bool{"net/url": true}
 
 	for _, decl := range file.Decls {
 		spec, fields := formStruct(decl)
@@ -39,39 +63,39 @@ func addQueryMethods(source []byte, extraStrings map[string]bool) ([]byte, error
 		fmt.Fprintf(&methods, "\tif p == nil {\n\t\treturn query\n\t}\n")
 
 		for _, field := range fields {
-			code, imports, err := encodeField(field, stringTypes)
+			code, needs, err := encodeField(field, stringTypes)
 			if err != nil {
-				return nil, fmt.Errorf("%s: %w", spec.Name.Name, err)
+				return nil, nil, fmt.Errorf("%s: %w", spec.Name.Name, err)
 			}
 
 			methods.WriteString(code)
 
-			for _, path := range imports {
-				used[path] = true
+			for _, path := range needs {
+				imports[path] = true
 			}
 		}
 
 		methods.WriteString("\treturn query\n}\n")
 	}
 
-	if bytes.Contains(source, []byte("time.Time")) {
-		used["time"] = true
-	}
+	return methods.Bytes(), imports, nil
+}
 
-	var out bytes.Buffer
-	out.Write(source[:files.Position(file.Name.End()).Offset])
-	out.WriteString("\n\nimport (\n")
+// importBlock is the import declaration for the imports used, in a fixed order.
+func importBlock(imports map[string]bool) string {
+	var block strings.Builder
+
+	block.WriteString("\n\nimport (\n")
 
 	for _, path := range []string{"net/url", "strconv", "time"} {
-		if used[path] {
-			fmt.Fprintf(&out, "\t%q\n", path)
+		if imports[path] {
+			fmt.Fprintf(&block, "\t%q\n", path)
 		}
 	}
 
-	out.WriteString(")\n")
-	out.Write(source[importsEnd(files, file):])
-	out.Write(methods.Bytes())
-	return format.Source(out.Bytes())
+	block.WriteString(")\n")
+
+	return block.String()
 }
 
 // namedStringTypes are the generated types whose underlying type is string, such as the enums.

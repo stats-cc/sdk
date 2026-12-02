@@ -49,15 +49,12 @@ type WebhookEventData interface {
 
 // MatchEndedData is a compact summary of an ended match. Fetch the rest with [MatchesService.Get].
 type MatchEndedData struct {
-	MatchID string `json:"match_id"`
-	// Season is a key into seasons in GET /v2/config.
-	Season SeasonSlug `json:"season"`
-	// Mode is a key into modes in GET /v2/config.
-	Mode ModeSlug `json:"mode"`
-	// Map is a key into maps in GET /v2/config.
-	Map       MapSlug   `json:"map"`
-	StartedAt time.Time `json:"started_at"`
-	EndedAt   time.Time `json:"ended_at"`
+	MatchID   string     `json:"match_id"`
+	Season    SeasonSlug `json:"season"`
+	Mode      ModeSlug   `json:"mode"`
+	Map       MapSlug    `json:"map"`
+	StartedAt time.Time  `json:"started_at"`
+	EndedAt   time.Time  `json:"ended_at"`
 	// Scores holds each team's final score, indexed by a profile's Team.
 	Scores []int `json:"scores"`
 	// Profiles are the subscribed profiles that played.
@@ -68,8 +65,7 @@ type MatchEndedData struct {
 type MatchEndedProfile struct {
 	ProfileID string `json:"profile_id"`
 	// Team is an index into Scores.
-	Team int `json:"team"`
-	// Result is a key into profile_match_outcomes in GET /v2/config.
+	Team   int                     `json:"team"`
 	Result ProfileMatchOutcomeSlug `json:"result"`
 	Kills  int                     `json:"kills"`
 	Deaths int                     `json:"deaths"`
@@ -79,10 +75,9 @@ type MatchEndedProfile struct {
 
 // ProfileUpdatedData is a profile's identity and current ranks after an update.
 type ProfileUpdatedData struct {
-	ProfileID string `json:"profile_id"`
-	Username  string `json:"username"`
-	// Platform is a key into platforms in GET /v2/config.
-	Platform PlatformSlug `json:"platform"`
+	ProfileID string       `json:"profile_id"`
+	Username  string       `json:"username"`
+	Platform  PlatformSlug `json:"platform"`
 	// Level is the clearance level, nil while the game has reported none.
 	Level *int `json:"level,omitempty"`
 	// Ranks holds the current rank per ranked playlist.
@@ -92,11 +87,9 @@ type ProfileUpdatedData struct {
 
 // ProfileUpdatedRank is a profile's current rank in one ranked playlist.
 type ProfileUpdatedRank struct {
-	// Playlist is a key into playlists in GET /v2/config.
-	Playlist PlaylistSlug `json:"playlist"`
-	// Rank is a key into ranks in GET /v2/config.
-	Rank       RankSlug `json:"rank"`
-	RankPoints int      `json:"rank_points"`
+	Playlist   PlaylistSlug `json:"playlist"`
+	Rank       RankSlug     `json:"rank"`
+	RankPoints int          `json:"rank_points"`
 }
 
 // UnknownEventData is the body of an event type this version of the SDK does not know, kept as JSON.
