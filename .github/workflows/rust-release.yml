@@ -1,0 +1,63 @@
+name: rust-release
+
+# Publishes the statscc crate to crates.io when a tag `rust-v<version>` is pushed, the version being
+# packages/rust/Cargo.toml's. crates.io trusts this workflow file in the release environment, so no token is stored.
+# Release it before the CLI of the same version, whose crate depends on it
+
+on:
+    push:
+        tags: ["rust-v*"]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: rust-release
+    cancel-in-progress: false
+
+env:
+    CARGO_TERM_COLOR: always
+
+jobs:
+    check:
+        name: the tag names the crate's version, and the crate passes its checks
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version: 1.4.2
+            - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+              with:
+                  toolchain: stable
+                  components: rustfmt, clippy
+            - run: bun install --frozen-lockfile
+            - run: node scripts/release.mjs "$GITHUB_REF_NAME"
+            - run: bun moon run rust:check
+
+    crates:
+        name: statscc on crates.io
+        needs: check
+        runs-on: ubuntu-latest
+        environment: release
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+            - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+              with:
+                  toolchain: stable
+            - id: published
+              name: whether a run before this one already published
+              run: |
+                  version=${GITHUB_REF_NAME#rust-v}
+                  status=$(curl --silent --output /dev/null --write-out '%{http_code}' --user-agent "$GITHUB_REPOSITORY release" "https://crates.io/api/v1/crates/statscc/$version")
+                  echo "published=$([ "$status" = 200 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+              if: steps.published.outputs.published == 'false'
+              id: auth
+            - run: cargo publish --package statscc --locked
+              if: steps.published.outputs.published == 'false'
+              env:
+                  CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
