@@ -94,6 +94,7 @@ fn query_schemas(document: &Value) -> Result<Vec<(String, Value)>> {
                 "Query parameters of `{} {path}` (`{id}`)",
                 method.to_uppercase()
             );
+
             let schema = json!({
                 "type": "object",
                 "description": description,

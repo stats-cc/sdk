@@ -437,6 +437,7 @@ fn leaves_rank_points_change_unset_in_a_captured_match_outside_ranked() {
             .iter()
             .all(|profile| profile.rank_points_change.is_none())
     );
+
     assert_eq!(data.scores[data.profiles[0].team as usize], 4);
 }
 

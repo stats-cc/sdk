@@ -209,10 +209,12 @@ async fn refuses_every_cache_call_while_the_cache_is_off() {
         statscc.config().cached().await,
         Err(Error::Config(_))
     ));
+
     assert!(matches!(
         statscc.config().refresh().await,
         Err(Error::Config(_))
     ));
+
     assert!(matches!(
         statscc.config().start_background_refresh(),
         Err(Error::Config(_))
