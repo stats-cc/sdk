@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { documentFetch } from "./document.js";
-import { signedRequest } from "./helpers.js";
+import { fixtureResponse, signedRequest } from "./helpers.js";
 
 const README = readFileSync(new URL("../README.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const SAMPLES = new URL("readme/", import.meta.url);
@@ -16,8 +16,14 @@ const networkFetch = globalThis.fetch;
 
 const logs: string[] = [];
 
+/** Answers as the document does, except the config route, which serves the config captured from production */
+async function readmeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+	const config = new URL(String(input)).pathname.endsWith("/v2/config");
+	return config ? fixtureResponse("config") : documentFetch(input, init);
+}
+
 beforeAll(() => {
-	vi.stubGlobal("fetch", documentFetch);
+	vi.stubGlobal("fetch", readmeFetch);
 	vi.stubGlobal("console", { ...console, log: (...values: unknown[]) => logs.push(values.map(String).join(" ")) });
 });
 
@@ -39,6 +45,8 @@ describe("README", () => {
 	it.each([
 		["quickstart", () => import("./readme/quickstart.js")],
 		["configuration", () => import("./readme/configuration.js")],
+		["cached config", () => import("./readme/config-cached.js")],
+		["background config refresh", () => import("./readme/config-background.js")],
 		["per-request options", () => import("./readme/per-request-options.js")],
 		["rate limits and quota", () => import("./readme/rate-limits.js")],
 		["pagination", () => import("./readme/pagination.js")],

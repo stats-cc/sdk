@@ -1,9 +1,7 @@
 # @stats-cc/sdk
 
-The TypeScript SDK for the [stats.cc](https://stats.cc) Rainbow Six Siege API. It runs on Node 20+, browsers, Cloudflare
-Workers, Deno, Bun and any runtime with `fetch`, ships ESM and CommonJS builds with types, and has no dependencies.
-
-Its types are generated from the API's OpenAPI document, so every parameter and response field matches the API.
+The TypeScript SDK for the [stats.cc](https://stats.cc) Rainbow Six Siege API. It has no dependencies, ships ESM and
+CommonJS with types, and runs anywhere `fetch` does: Node 20+, browsers, Cloudflare Workers, Deno and Bun.
 
 ## Install
 
@@ -28,8 +26,9 @@ for (const match of matches) {
 }
 ```
 
-Parameters and response fields use the API's own `snake_case` names, so the [API reference](https://developers.stats.cc)
-reads the same as your code. Game concepts come back as slugs, which `statscc.config.get()` resolves to display names.
+Parameters and fields keep the API's `snake_case` names, so the [API reference](https://developers.stats.cc) reads the
+same as your code. Game concepts such as maps and ranks come back as slugs, which the [config](#config-and-slugs) turns
+into display names.
 
 ## Configuration
 
@@ -41,19 +40,16 @@ const statscc = new StatsCC("scc_...", {
 	maxRetryDelay: 60_000, // the longest Retry-After, in ms, worth waiting out
 	headers: { "x-my-header": "value" }, // sent with every request
 	fetch: customFetch, // defaults to the global fetch
+	configCache: true, // keep a copy of the config, off by default
 });
 ```
 
-The API key is the first argument, a secret key or a publishable one (`scc_pub_...`), and every other option goes in the
-object after it. Leave the key out and the client reads `STATSCC_API_KEY`, so `new StatsCC()` and
-`new StatsCC(undefined, { timeout: 10_000 })` both take it from the environment.
-
-Every route needs an API key. Webhook verification needs none, so pass `null` as the key for a client used only to
-verify webhooks, and it sends none even when `STATSCC_API_KEY` is set.
+The first argument is the API key, secret or publishable (`scc_pub_...`). Leave it out and the client reads
+`STATSCC_API_KEY`. Pass `null` for a client that only verifies webhooks, which needs no key.
 
 ## Resources
 
-Every public operation is one method, grouped by resource. Path parameters are positional, then the query or body, then
+One method per operation. Path parameters come first, then the query or body, then
 [request options](#per-request-options).
 
 | Method                                                   | Route                                         | Scope                 |
@@ -92,12 +88,52 @@ Every public operation is one method, grouped by resource. Path parameters are p
 | `webhooks.verify({ payload, headers, secret })`          | none, verifies a request you received         |                       |
 | `webhooks.verifySignature({ payload, headers, secret })` | none, verifies a request without parsing it   |                       |
 
-An array parameter, such as `tags`, is sent once per item, so `{ tags: ["Y8S3,Y8S4", "rarity_legendary"] }` asks for
-legendary items from either season.
+- A missing key throws `AuthenticationError`, and a missing scope `MissingScopeError`
+- Config and webhook subscriptions never count against the quota, and `config.get` is not rate limited
+- An array parameter is sent once per item: `{ tags: ["Y8S3,Y8S4", "rarity_legendary"] }` asks for legendary items from
+  either season
 
-A request without a key throws an `AuthenticationError`, and a key without the listed scope a `MissingScopeError`.
-Config takes a key with any scopes and never counts against the quota, and `config.get` is not rate limited. Webhook
-subscriptions need a secret key and never count against the quota.
+## Config and slugs
+
+`GET /v2/config` lists every season, rank, map, operator and other game concept by its slug. Turn on `configCache` and
+the client keeps a copy, so you can look slugs up without a request each time:
+
+```ts
+const statscc = new StatsCC("scc_...", { configCache: true });
+
+const config = await statscc.config.cached();
+const profile = await statscc.profiles.get(id);
+const record = profile.ranked_season_records[config.data.constants.slugs.current_season];
+const rank = record && config.rank(record.rank);
+console.log(rank?.display);
+```
+
+Each kind of slug has its own type, such as `SeasonSlug`, `RankSlug` and `MapSlug`. A lookup takes only its own kind, so
+`config.map(profile.platform)` is a type error. Request parameters also take a plain string, as in
+`{ season: "y11s4" }`. To look up a slug you hold as a string, wrap it: `config.rank(RankSlug("v7-gold-ii"))`.
+
+`cached()` fetches the config the first time, then returns the same copy until it is older than `refreshInterval`, an
+hour by default. If a later fetch fails, it keeps the old copy and calls `onRefreshError`. To keep the copy fresh on a
+timer instead, start a background refresh:
+
+```ts
+const statscc = new StatsCC("scc_...", {
+	configCache: {
+		refreshInterval: 15 * 60_000, // ms a copy stays current
+		locale: "fr", // display strings in French
+		onRefreshError: (error) => console.warn("config refresh failed:", error.message),
+	},
+});
+
+const refresh = statscc.config.startBackgroundRefresh();
+const gold = (await statscc.config.cached()).rank(RankSlug("v7-gold-ii"));
+console.log(gold?.display);
+refresh.stop();
+```
+
+The timer never keeps a process alive, and `using refresh = ...` stops it at the end of the block. `config.refresh()`
+fetches a new copy now. `config.get()` always fetches and never touches the cache. With the cache off, `cached()`,
+`refresh()` and `startBackgroundRefresh()` throw a `StatsCCError`.
 
 ## Per-request options
 
@@ -116,8 +152,8 @@ const profile = await statscc.profiles.get(id, undefined, {
 
 ## Errors
 
-A failed call throws a subclass of `StatsCCError`. A response outside 2xx throws an `APIError` carrying the API's
-`kind`, `message`, `requestId` and `status`, plus its headers, body, and the rate-limit and quota state it disclosed.
+Everything the SDK throws is a `StatsCCError`. A response outside 2xx is an `APIError` with the API's `status`, `kind`,
+`message` and `requestId`, plus the headers, body, and rate-limit and quota state.
 
 ```ts
 import { APIError, MissingScopeError, NotFoundError, QuotaExceededError, RateLimitError } from "@stats-cc/sdk";
@@ -159,29 +195,25 @@ try {
 | `APIUserAbortError`        | the caller's `signal` aborted                                               |
 | `WebhookVerificationError` | a webhook request failed verification                                       |
 
-A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another. A
-sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under any
-such restriction `profiles.search` finds only the listed profiles, and `matches.listRecent` is refused.
+`403 profile_not_allowed` means the application may read only certain profiles and the request reached another. A
+sandbox application is always limited this way, to its test profiles (at most 5, added in the developer dashboard).
+While limited, `profiles.search` finds only those profiles and `matches.listRecent` is refused.
 
-Quote `requestId` when you contact support. It is `req_` and a ULID, such as `req_01jcq7w8zk5m3n4p6r8t0v2x4z`, the same
-value the response's `x-request-id` header carries.
+Quote `requestId` when you contact support. It looks like `req_01jcq7w8zk5m3n4p6r8t0v2x4z`.
 
 ## Retries
 
-A `429 rate_limited`, a 5xx, a timeout or a connection failure is retried up to `maxRetries` times (2 by default). The
-client waits as long as `Retry-After` asks, or backs off from 0.5 s to 8 s with jitter when it is absent. A
-`Retry-After` longer than `maxRetryDelay` throws at once instead of waiting.
+The client retries a `429 rate_limited`, a 5xx, a timeout or a connection failure up to `maxRetries` times. It waits as
+long as `Retry-After` asks, or backs off from 0.5 s to 8 s with jitter. A `Retry-After` longer than `maxRetryDelay`
+throws at once.
 
-`429 quota_exceeded` is never retried: the quota lasts until its window resets, `error.retryAfter` seconds from now.
-
-The API answers `503 timeout` to a request it could not finish in 10 seconds, well inside the client's `timeout`, and
-the client retries it like any 5xx. A request answered with a 5xx or a 429 is not charged against the quota, so a retry
-costs only when it succeeds.
+`429 quota_exceeded` is never retried, since the quota lasts until its window resets. A 5xx or a 429 is not charged
+against the quota, so a retry costs only when it succeeds.
 
 ## Rate limits and quota
 
-Responses to a key carry the application's rate bucket and its quota window closest to running out. Read them from the
-latest response, or from one call:
+Responses carry the application's rate bucket and the quota window closest to running out. Read them from the latest
+response, or from one call:
 
 ```ts
 await statscc.profiles.get(id);
@@ -194,12 +226,12 @@ const { data: profile, response } = await statscc.profiles.get(id).withResponse(
 console.log(response.quota?.remaining);
 ```
 
-With calls in flight at once, prefer `withResponse()`: `lastResponse` is whichever response arrived last.
+With several calls in flight, prefer `withResponse()`: `lastResponse` is whichever response arrived last.
 
 ## Pagination
 
-Awaiting a list method gives one page. Iterating it with `for await` walks every item, fetching the next page as the
-previous one runs out. `toArray({ maxItems })` collects items, and `pages()` walks whole pages.
+Awaiting a list method gives one page. `for await` walks every item, fetching pages as it goes. `toArray({ maxItems })`
+collects items, and `pages()` walks whole pages.
 
 ```ts
 for await (const entry of statscc.leaderboards.getRanked({ stat: "rp", platform: "pc" })) {
@@ -216,19 +248,15 @@ for await (const page of statscc.items.search({ per_page: 100 }).pages()) {
 const recent = await statscc.profiles.listMatches(profileId, { playlist: "ranked" }).toArray({ maxItems: 100 });
 ```
 
-Items and leaderboards advance `page` until `pagination.total_pages`. Match history passes the last match's id as
-`before` until a page comes back shorter than `limit`, 20 by default. Webhook subscriptions follow `next_cursor` until
-it is null, sending no `cursor` for the first page.
-
-Each page is a request, and outside the webhook routes counts against the quota, so cap long walks with `maxItems`.
+Each page is a request and, outside the webhook routes, counts against the quota, so cap long walks with `maxItems`.
 
 ## Webhooks
 
 ### Verifying requests
 
-stats.cc signs webhook requests by the [Standard Webhooks](https://www.standardwebhooks.com) specification.
-`verifyWebhook` checks the signature against your endpoint's secret and the timestamp against a tolerance, then returns
-the typed event. Pass the raw body: a parsed and re-serialized one will not verify.
+stats.cc signs webhook requests with [Standard Webhooks](https://www.standardwebhooks.com). `verifyWebhook` checks the
+signature and the timestamp, then returns the typed event. Pass the raw body: a parsed and re-serialized one will not
+verify.
 
 ```ts
 import { verifyWebhook, WebhookVerificationError } from "@stats-cc/sdk";
@@ -273,22 +301,20 @@ app.post("/webhooks/statscc", express.raw({ type: "application/json" }), async (
 });
 ```
 
-`statscc.webhooks.verify(...)` does the same from a client. Requests older or newer than 5 minutes are refused; set
-`tolerance` in seconds to change that. Answer with a 2xx quickly and do slow work afterwards: a request that fails or
-times out after 10 s is retried, with the same `event.id`, so use it to skip duplicates. It is `evt_` and a ULID, such
-as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`, and the `webhook-id` header carries the same value.
+- A request more than 5 minutes old or ahead is refused. Set `tolerance`, in seconds, to change that
+- Answer with a 2xx quickly and do slow work after. A request that fails or takes over 10 s is retried with the same
+  `event.id` (`evt_...`), so use it to skip duplicates
+- `statscc.webhooks.verify(...)` does the same from a client
 
-To check a request without parsing its body, such as to forward the body unchanged or to verify a body that is not a
-stats.cc event, `verifyWebhookSignature` runs the same checks and resolves to the raw body as bytes. A client offers it
-as `statscc.webhooks.verifySignature(...)`:
+To check a request without parsing its body, such as to forward it unchanged, `verifyWebhookSignature` runs the same
+checks and returns the raw body as bytes:
 
 ```ts
 const body: Uint8Array = await verifyWebhookSignature({ payload, headers, secret: env.STATSCC_WEBHOOK_SECRET });
 ```
 
-**Rolling a secret.** A roll keeps the old secret signing for the grace you choose, none, 1 hour or 24 hours, and until
-then each request carries one signature per valid secret, so a receiver holding either secret keeps verifying. To switch
-over without a gap, pass both:
+When you roll a secret, the old one keeps signing for the grace period you chose, and each request carries a signature
+from both. Pass both secrets to switch over without a gap:
 
 ```ts
 await verifyWebhook({ payload, headers, secret: [env.STATSCC_WEBHOOK_SECRET_NEW, env.STATSCC_WEBHOOK_SECRET_OLD] });
@@ -296,8 +322,7 @@ await verifyWebhook({ payload, headers, secret: [env.STATSCC_WEBHOOK_SECRET_NEW,
 
 ### Subscribing profiles
 
-An endpoint receives events for the profiles subscribed to it. Subscribe players as your bot meets them, with a secret
-key holding the `webhooks` scope:
+An endpoint receives events for the profiles subscribed to it. Subscribing needs a secret key with the `webhooks` scope:
 
 ```ts
 const [endpoint] = await statscc.webhooks.list();
@@ -312,16 +337,14 @@ for await (const subscription of statscc.webhooks.profiles.list(endpoint.id)) {
 await statscc.webhooks.profiles.remove(endpoint.id, { profile_ids: [profileId] });
 ```
 
-`add` and `remove` take 1 to 100 ids a call. Passing the application's subscription cap throws a `ConflictError` with
-kind `subscription_limit_reached` and adds none. An endpoint the application does not own throws a `NotFoundError` with
-kind `unknown_webhook`.
-
-An endpoint's id is `wh_` and a ULID, such as `wh_01jcq7w8zk5m3n4p6r8t0v2x4z`, typed `WebhookId`. Anything else throws a
-`ValidationError` whose issue has kind `invalid_id`.
+- `add` and `remove` take 1 to 100 ids a call
+- Going past the application's subscription cap throws `ConflictError` (`subscription_limit_reached`) and adds none
+- An endpoint id is `wh_...`. One the application does not own throws `NotFoundError` (`unknown_webhook`), and a
+  malformed one `ValidationError` (`invalid_id`)
 
 ## Types
 
-Every schema of the API is exported as a type under its OpenAPI name, along with helpers that read an operation's types:
+Every schema of the API is exported under its OpenAPI name, with helpers that read an operation's types:
 
 ```ts
 import type { FullProfileEntity, MatchDetailsEntity, QueryOf, ResponseOf } from "@stats-cc/sdk";
@@ -330,33 +353,32 @@ type MatchesQuery = QueryOf<"get_profile_matches">;
 type Leaderboard = ResponseOf<"get_ranked_leaderboard">;
 ```
 
-`paths`, `components` and `operations` are exported too, for use with tools such as `openapi-fetch`.
-
-Ids are strings. The ones the developer platform hands out are a prefix and a 26-character ULID, and each has a named
-alias: `RequestId` (`req_`), `WebhookId` (`wh_`) and `WebhookEventId` (`evt_`). Profile and match ids are UUIDs.
-
-A field the document lists values for, such as an encounter's `type`, is typed as that union, so a `switch` over it can
-be exhaustive. A value the API adds later still comes through as the string it sent, so keep a `default` branch where
-one could arrive.
+- `paths`, `components` and `operations` are exported too, for tools such as `openapi-fetch`
+- Ids are strings: `RequestId` (`req_`), `WebhookId` (`wh_`) and `WebhookEventId` (`evt_`). Profile and match ids are
+  UUIDs
+- Slugs have their own types, as [above](#config-and-slugs)
+- A field with a listed set of values, such as an encounter's `type`, is a union. The API may add a value later, so keep
+  a `default` branch in a `switch` over it
 
 ## Runtimes
 
-The SDK uses only web platform APIs: `fetch`, `URL`, `AbortController`, `TextEncoder` and Web Crypto. It needs Node 20
-or later, and works unchanged in browsers, Cloudflare Workers, Deno and Bun. In a browser, use a publishable key
-(`scc_pub_`), never a secret one.
+The SDK uses only web platform APIs: `fetch`, `URL`, `AbortController`, `TextEncoder` and Web Crypto. In a browser, use
+a publishable key (`scc_pub_...`), never a secret one.
 
 ## Development
 
+From the repo root, with [moon](https://moonrepo.dev):
+
 ```sh
-bun install
-bun run generate             # regenerate src/generated/siege.ts from openapi/siege.json
-bun run check                # everything CI runs: generate:check, lint, test, build, type, smoke and package tests
-bun run style-check -- --fix # repair the trailing periods and blank lines the style check reports
+bun moon run typescript:setup      # install dependencies
+bun moon run typescript:generate   # regenerate src/generated/ from openapi/siege.json and openapi/slugs.json
+bun moon run typescript:fix        # repair the trailing periods and blank lines the style check reports
+bun moon run typescript:check      # everything CI runs
 ```
 
-The style rules are in [`.agents/rules/typescript-style.md`](../../.agents/rules/typescript-style.md). Tests answer
-requests with bodies built from the OpenAPI document, or captured responses in `test/fixtures/`, and every TypeScript
-sample in this README runs as a module in `test/readme/`.
+The style rules are in [`.agents/rules/typescript-style.md`](../../.agents/rules/typescript-style.md). Tests answer with
+bodies from the OpenAPI document or captured responses in `test/fixtures/`, and every TypeScript sample in this README
+runs as a module in `test/readme/`.
 
 ## License
 

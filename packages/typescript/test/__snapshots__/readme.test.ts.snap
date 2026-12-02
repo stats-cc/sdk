@@ -1,5 +1,17 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`README > runs the background config refresh sample against the documented responses 1`] = `
+[
+  "Gold II",
+]
+`;
+
+exports[`README > runs the cached config sample against the documented responses 1`] = `
+[
+  "undefined",
+]
+`;
+
 exports[`README > runs the configuration sample against the documented responses 1`] = `[]`;
 
 exports[`README > runs the pagination sample against the documented responses 1`] = `

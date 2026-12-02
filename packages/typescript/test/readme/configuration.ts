@@ -11,6 +11,7 @@ const statscc = new StatsCC("scc_...", {
 	maxRetryDelay: 60_000, // the longest Retry-After, in ms, worth waiting out
 	headers: { "x-my-header": "value" }, // sent with every request
 	fetch: customFetch, // defaults to the global fetch
+	configCache: true, // keep a copy of the config, off by default
 });
 
 await statscc.config.get();
