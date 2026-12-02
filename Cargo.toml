@@ -57,3 +57,9 @@ print_stdout = "deny"
 todo = "deny"
 unimplemented = "deny"
 unwrap_used = "deny"
+
+# The released `stats` binaries. A library's own release profile never reaches the crates that depend on it
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

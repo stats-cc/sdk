@@ -1,0 +1,140 @@
+name: cli-release
+
+# Releases the stats CLI when a tag `cli-v<version>` is pushed, the version being cli/Cargo.toml's: the binaries for
+# every platform in cli/npm/stage.mjs, the statscc-cli crate on crates.io, the npm packages, and a GitHub release
+
+on:
+    push:
+        tags: ["cli-v*"]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: cli-release
+    cancel-in-progress: false
+
+env:
+    CARGO_TERM_COLOR: always
+
+jobs:
+    check:
+        name: the tag names the crate's version, and the CLI passes its checks
+        runs-on: ubuntu-latest
+        outputs:
+            matrix: ${{ steps.matrix.outputs.matrix }}
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version: 1.4.2
+            - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+              with:
+                  toolchain: stable
+                  components: rustfmt, clippy
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+              with:
+                  workspaces: "."
+            - run: bun install --frozen-lockfile
+            - run: node cli/npm/stage.mjs check "$GITHUB_REF_NAME"
+            - run: bun moon run cli:check
+            - id: matrix
+              run: echo "matrix=$(node cli/npm/stage.mjs matrix)" >> "$GITHUB_OUTPUT"
+
+    build:
+        name: stats for ${{ matrix.name }}
+        needs: check
+        runs-on: ${{ matrix.runner }}
+        strategy:
+            fail-fast: true
+            matrix: ${{ fromJSON(needs.check.outputs.matrix) }}
+        env:
+            CARGO_BUILD_TARGET: ${{ matrix.target }}
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version: 1.4.2
+            - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+              with:
+                  toolchain: stable
+                  targets: ${{ matrix.target }}
+            - name: musl tools, for a static Linux binary that runs on any distribution
+              if: runner.os == 'Linux'
+              run: sudo apt-get update && sudo apt-get install --yes musl-tools
+            - run: bun install --frozen-lockfile
+            - run: bun moon run cli:release-build
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: stats-${{ matrix.name }}
+                  path: target/${{ matrix.target }}/release/stats${{ runner.os == 'Windows' && '.exe' || '' }}
+                  if-no-files-found: error
+
+    crates:
+        name: statscc-cli on crates.io
+        needs: build
+        runs-on: ubuntu-latest
+        environment: release
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+            - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+              with:
+                  toolchain: stable
+            - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+              id: auth
+            - run: cargo publish --package statscc-cli --locked
+              env:
+                  CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+    npm:
+        name: "@stats-cc/cli on npm"
+        needs: build
+        runs-on: ubuntu-latest
+        environment: release
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+            - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+              with:
+                  node-version: 24
+                  registry-url: https://registry.npmjs.org
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  path: binaries
+                  pattern: stats-*
+            - run: node cli/npm/stage.mjs stage binaries packages
+            - name: publish each platform package, then the package that names them
+              # npm trusted publishing needs no token once each package has one. NPM_TOKEN publishes the first release
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+              run: |
+                  for directory in packages/cli-*/ packages/cli/; do
+                      npm publish "$directory" --access public --provenance
+                  done
+
+    github:
+        name: GitHub release with the binaries
+        needs: [crates, npm]
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  path: binaries
+                  pattern: stats-*
+            - name: one archive per platform, named for it
+              run: |
+                  mkdir archives
+                  for directory in binaries/stats-*/; do
+                      name=$(basename "$directory")
+                      tar -czf "archives/$name.tar.gz" -C "$directory" .
+                  done
+            - run: gh release create "$GITHUB_REF_NAME" archives/* --repo "$GITHUB_REPOSITORY" --title "stats $GITHUB_REF_NAME" --generate-notes
+              env:
+                  GH_TOKEN: ${{ github.token }}

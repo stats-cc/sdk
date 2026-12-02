@@ -10,7 +10,7 @@ fileGroups:
         - "**/*"
         - "/packages/rust/**/*"
         - "!/packages/rust/codegen/**/*"
-        - "/.github/workflows/rust.yml"
+        - "/.github/workflows/{rust,cli-release}.yml"
         # the workspace manifest, lockfile and lint and format settings the crates share
         - "/Cargo.{toml,lock}"
         - "/{clippy,rustfmt}.toml"
@@ -38,8 +38,26 @@ tasks:
         command: "cargo test --package statscc-cli --locked"
         inputs: ["group://sources"]
 
+    package:
+        description: "The published crate builds from its own files, against the SDK at the same version."
+        command: "cargo package --package statscc --package statscc-cli --locked"
+        inputs: ["group://sources"]
+        options:
+            os: "linux"
+
+    npm-check:
+        description: "The npm package's version and platform packages match cli/Cargo.toml."
+        command: "node npm/stage.mjs check"
+        inputs: ["npm/**/*", "Cargo.toml"]
+
+    release-build:
+        description: "The optimized stats binary, for the target CARGO_BUILD_TARGET names or this machine's."
+        command: "cargo build --release --package statscc-cli --locked"
+        options:
+            cache: false
+
     check:
         description: "Every check CI runs on the CLI."
         command: "noop"
-        deps: ["fmt-check", "clippy", "test"]
+        deps: ["fmt-check", "clippy", "test", "package", "npm-check"]
         inputs: ["group://sources"]
