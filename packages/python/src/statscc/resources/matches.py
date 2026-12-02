@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from functools import cached_property
-
-from typing_extensions import Unpack
 
 from .._models import parse, parse_list
 from .._resource import AsyncAPIResource, SyncAPIResource, async_with_response, with_response
 from .._transport import segment
 from .._types import RequestOptions
-from ..types.params import BatchMatchesParams
 from ..types.siege import MatchDetailsEntity, MinimalMatchEntity
 
 __all__ = ["AsyncMatches", "AsyncMatchesWithResponse", "Matches", "MatchesWithResponse"]
@@ -24,11 +22,9 @@ class Matches(SyncAPIResource):
         raw = self._request("GET", f"/v2/matches/{segment(match_id)}", options=options)
         return parse(MatchDetailsEntity, raw.data)
 
-    def batch(
-        self, *, options: RequestOptions | None = None, **body: Unpack[BatchMatchesParams]
-    ) -> list[MinimalMatchEntity]:
+    def batch(self, *, match_ids: Sequence[str], options: RequestOptions | None = None) -> list[MinimalMatchEntity]:
         """`POST /v2/matches/batch`: a minimal view of up to 10 matches. Counts once against the quota."""
-        raw = self._request("POST", "/v2/matches/batch", body=_body(body), options=options)
+        raw = self._request("POST", "/v2/matches/batch", body={"match_ids": list(match_ids)}, options=options)
         return parse_list(MinimalMatchEntity, raw.data)
 
     def list_recent(self, *, options: RequestOptions | None = None) -> list[MatchDetailsEntity]:
@@ -51,10 +47,10 @@ class AsyncMatches(AsyncAPIResource):
         return parse(MatchDetailsEntity, raw.data)
 
     async def batch(
-        self, *, options: RequestOptions | None = None, **body: Unpack[BatchMatchesParams]
+        self, *, match_ids: Sequence[str], options: RequestOptions | None = None
     ) -> list[MinimalMatchEntity]:
         """`POST /v2/matches/batch`: a minimal view of up to 10 matches. Counts once against the quota."""
-        raw = await self._request("POST", "/v2/matches/batch", body=_body(body), options=options)
+        raw = await self._request("POST", "/v2/matches/batch", body={"match_ids": list(match_ids)}, options=options)
         return parse_list(MinimalMatchEntity, raw.data)
 
     async def list_recent(self, *, options: RequestOptions | None = None) -> list[MatchDetailsEntity]:
@@ -84,7 +80,3 @@ class AsyncMatchesWithResponse:
         self.get = async_with_response(matches.get)
         self.batch = async_with_response(matches.batch)
         self.list_recent = async_with_response(matches.list_recent)
-
-
-def _body(body: BatchMatchesParams) -> dict[str, object]:
-    return {"match_ids": list(body["match_ids"])}

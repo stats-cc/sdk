@@ -1,3 +1,5 @@
+"""One case per operation in the document: the request each method sends and the model it returns."""
+
 from __future__ import annotations
 
 import inspect

@@ -1,3 +1,5 @@
+"""Webhook verification against captured deliveries and the Standard Webhooks rules."""
+
 from __future__ import annotations
 
 import base64

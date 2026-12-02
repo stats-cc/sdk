@@ -46,6 +46,8 @@ _RULES: PageRules[WebhookProfilesPageEntity, WebhookProfileEntity] = PageRules(
 
 
 class _Verifier:
+    """Webhook verification, which `Webhooks` and `AsyncWebhooks` share since it makes no request."""
+
     def verify(
         self,
         payload: Payload,

@@ -36,7 +36,36 @@ class PageRules(Generic[BodyT, ItemT]):
     next_query: Callable[[BodyT, Query], Query | None]
 
 
-class SyncPage(Generic[BodyT, ItemT]):
+class _Page(Generic[BodyT, ItemT]):
+    """What a sync and an async page share: the body, its response, and where the next page is."""
+
+    def __init__(self, data: BodyT, response: ResponseMeta, query: Query, rules: PageRules[BodyT, ItemT]) -> None:
+        self.data = data
+        """The page's parsed body."""
+
+        self.response = response
+        """Status, headers, request id, rate-limit and quota state of the response that carried this page."""
+
+        self._query = query
+        self._rules = rules
+
+    @property
+    def items(self) -> list[ItemT]:
+        """The entries on this page."""
+        return self._rules.items(self.data)
+
+    def has_next_page(self) -> bool:
+        """Whether another page follows this one."""
+        return self._next_query() is not None
+
+    def _next_query(self) -> Query | None:
+        return self._rules.next_query(self.data, self._query)
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(items={len(self.items)}, has_next_page={self.has_next_page()})"
+
+
+class SyncPage(_Page[BodyT, ItemT]):
     """One page of a list operation.
 
     `data` is the page's body and `items` the entries on it. Iterating the page walks every item across pages,
@@ -51,28 +80,16 @@ class SyncPage(Generic[BodyT, ItemT]):
         fetch: Callable[[Query], tuple[BodyT, ResponseMeta]],
         rules: PageRules[BodyT, ItemT],
     ) -> None:
-        self.data = data
-        """The page's parsed body."""
-        self.response = response
-        """Status, headers, request id, rate-limit and quota state of the response that carried this page."""
-        self._query = query
+        super().__init__(data, response, query, rules)
         self._fetch = fetch
-        self._rules = rules
-
-    @property
-    def items(self) -> list[ItemT]:
-        """The entries on this page."""
-        return self._rules.items(self.data)
-
-    def has_next_page(self) -> bool:
-        """Whether another page follows this one."""
-        return self._rules.next_query(self.data, self._query) is not None
 
     def get_next_page(self) -> SyncPage[BodyT, ItemT] | None:
         """Fetch the page after this one, or return `None` on the last page."""
-        query = self._rules.next_query(self.data, self._query)
+        query = self._next_query()
+
         if query is None:
             return None
+
         data, response = self._fetch(query)
         return SyncPage(data, response, query, self._fetch, self._rules)
 
@@ -88,11 +105,8 @@ class SyncPage(Generic[BodyT, ItemT]):
         for page in self.iter_pages():
             yield from page.items
 
-    def __repr__(self) -> str:
-        return f"{type(self).__name__}(items={len(self.items)}, has_next_page={self.has_next_page()})"
 
-
-class AsyncPage(Generic[BodyT, ItemT]):
+class AsyncPage(_Page[BodyT, ItemT]):
     """One page of a list operation.
 
     `data` is the page's body and `items` the entries on it. `async for` over the page walks every item across pages,
@@ -107,28 +121,16 @@ class AsyncPage(Generic[BodyT, ItemT]):
         fetch: Callable[[Query], Awaitable[tuple[BodyT, ResponseMeta]]],
         rules: PageRules[BodyT, ItemT],
     ) -> None:
-        self.data = data
-        """The page's parsed body."""
-        self.response = response
-        """Status, headers, request id, rate-limit and quota state of the response that carried this page."""
-        self._query = query
+        super().__init__(data, response, query, rules)
         self._fetch = fetch
-        self._rules = rules
-
-    @property
-    def items(self) -> list[ItemT]:
-        """The entries on this page."""
-        return self._rules.items(self.data)
-
-    def has_next_page(self) -> bool:
-        """Whether another page follows this one."""
-        return self._rules.next_query(self.data, self._query) is not None
 
     async def get_next_page(self) -> AsyncPage[BodyT, ItemT] | None:
         """Fetch the page after this one, or return `None` on the last page."""
-        query = self._rules.next_query(self.data, self._query)
+        query = self._next_query()
+
         if query is None:
             return None
+
         data, response = await self._fetch(query)
         return AsyncPage(data, response, query, self._fetch, self._rules)
 
@@ -144,9 +146,6 @@ class AsyncPage(Generic[BodyT, ItemT]):
         async for page in self.iter_pages():
             for item in page.items:
                 yield item
-
-    def __repr__(self) -> str:
-        return f"{type(self).__name__}(items={len(self.items)}, has_next_page={self.has_next_page()})"
 
 
 class AsyncPaginator(Generic[BodyT, ItemT]):

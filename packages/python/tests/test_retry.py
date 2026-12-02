@@ -1,3 +1,5 @@
+"""Which failures are retried, how long each wait is, and when the client gives up."""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime

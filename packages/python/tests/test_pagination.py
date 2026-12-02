@@ -1,3 +1,5 @@
+"""Walking pages by page number, by the last match's id and by cursor, sync and async."""
+
 from __future__ import annotations
 
 from collections.abc import Iterable

@@ -1,3 +1,5 @@
+"""The error class, fields and message each failed response raises."""
+
 from __future__ import annotations
 
 import httpx

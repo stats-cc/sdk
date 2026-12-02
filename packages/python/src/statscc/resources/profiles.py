@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from functools import cached_property
 
 from typing_extensions import Unpack
@@ -12,7 +13,6 @@ from .._resource import AsyncAPIResource, SyncAPIResource, async_with_response, 
 from .._transport import segment
 from .._types import RequestOptions
 from ..types.params import (
-    BatchProfilesParams,
     GetProfileByUsernameParams,
     GetProfileByVanityParams,
     GetProfileDatacentersParams,
@@ -99,11 +99,10 @@ class Profiles(SyncAPIResource):
         raw = self._request("GET", "/v2/profiles/search", query=params, options=options)
         return parse_list(SearchProfileEntity, raw.data)
 
-    def batch(
-        self, *, options: RequestOptions | None = None, **body: Unpack[BatchProfilesParams]
-    ) -> list[FullProfileEntity]:
+    def batch(self, *, profile_ids: Sequence[str], options: RequestOptions | None = None) -> list[FullProfileEntity]:
         """`POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once against the quota."""
-        raw = self._request("POST", "/v2/profiles/batch", body=_body(body), options=options)
+        body = {"profile_ids": list(profile_ids)}
+        raw = self._request("POST", "/v2/profiles/batch", body=body, options=options)
         return parse_list(FullProfileEntity, raw.data)
 
     def get_summary(
@@ -213,10 +212,11 @@ class AsyncProfiles(AsyncAPIResource):
         return parse_list(SearchProfileEntity, raw.data)
 
     async def batch(
-        self, *, options: RequestOptions | None = None, **body: Unpack[BatchProfilesParams]
+        self, *, profile_ids: Sequence[str], options: RequestOptions | None = None
     ) -> list[FullProfileEntity]:
         """`POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once against the quota."""
-        raw = await self._request("POST", "/v2/profiles/batch", body=_body(body), options=options)
+        body = {"profile_ids": list(profile_ids)}
+        raw = await self._request("POST", "/v2/profiles/batch", body=body, options=options)
         return parse_list(FullProfileEntity, raw.data)
 
     async def get_summary(
@@ -323,7 +323,3 @@ class AsyncProfilesWithResponse:
         self.list_datacenters = async_with_response(profiles.list_datacenters)
         self.list_sessions = async_with_response(profiles.list_sessions)
         self.request_update = async_with_response(profiles.request_update)
-
-
-def _body(body: BatchProfilesParams) -> dict[str, object]:
-    return {"profile_ids": list(body["profile_ids"])}
