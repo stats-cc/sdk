@@ -11,6 +11,7 @@ from typing import Self
 
 import httpx
 
+from ._config_cache import AsyncConfigCache, ConfigCacheOptions, SyncConfigCache, cache_options
 from ._response import ResponseMeta
 from ._transport import AsyncTransport, ResponseState, Settings, SyncTransport
 from ._types import NOT_GIVEN, NotGiven, Timeout
@@ -39,6 +40,7 @@ class _BaseClient(ABC):
     _settings: Settings
     _state: ResponseState
     _owns_http: bool
+    _owns_cache: bool
 
     @abstractmethod
     def _wire(self, settings: Settings) -> None:
@@ -73,10 +75,14 @@ class _BaseClient(ABC):
         max_retry_delay: float | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Self:
-        """Return a copy of the client with some options changed, sharing its connection pool. `headers` are merged."""
+        """Return a copy of the client with some options changed, sharing its connection pool and config cache.
+
+        `headers` are merged.
+        """
         current = self._settings
         clone = copy.copy(self)
         clone._owns_http = False
+        clone._owns_cache = False
         clone._wire(
             Settings(
                 api_key=current.api_key if isinstance(api_key, NotGiven) else api_key,
@@ -120,6 +126,7 @@ class StatsCC(_BaseClient):
         max_retry_delay: float = DEFAULT_MAX_RETRY_DELAY,
         headers: Mapping[str, str] | None = None,
         http_client: httpx.Client | None = None,
+        config_cache: bool | ConfigCacheOptions = False,
     ) -> None:
         """Create a client.
 
@@ -134,16 +141,21 @@ class StatsCC(_BaseClient):
             headers: Headers sent with every request.
             http_client: An `httpx.Client` to send requests with, for proxies, transports or connection limits.
                 The client closes it only when it created it.
+            config_cache: Turns on the cache behind `config.cached()`, with the defaults for `True` or the options
+                given. Off by default.
         """
+        options = cache_options(config_cache)
         self._owns_http = http_client is None
+        self._owns_cache = True
         self._http = http_client if http_client is not None else httpx.Client()
         self._state = ResponseState()
+        self._config_cache = None if options is None else SyncConfigCache(options)
         self._wire(_resolve_settings(api_key, base_url, timeout, max_retries, max_retry_delay, headers))
 
     def _wire(self, settings: Settings) -> None:
         self._settings = settings
         self._transport = SyncTransport(self._http, settings, self._state)
-        self.config = Config(self._transport)
+        self.config = Config(self._transport, self._config_cache)
         self.profiles = Profiles(self._transport)
         self.matches = Matches(self._transport)
         self.leaderboards = Leaderboards(self._transport)
@@ -153,7 +165,10 @@ class StatsCC(_BaseClient):
         self.webhooks = Webhooks(self._transport)
 
     def close(self) -> None:
-        """Close the connection pool, when the client created it."""
+        """Stop the config's background refresh and close the connection pool, each when this client started it."""
+        if self._owns_cache and self._config_cache is not None:
+            self._config_cache.stop_background_refreshes()
+
         if self._owns_http:
             self._http.close()
 
@@ -199,17 +214,21 @@ class AsyncStatsCC(_BaseClient):
         max_retry_delay: float = DEFAULT_MAX_RETRY_DELAY,
         headers: Mapping[str, str] | None = None,
         http_client: httpx.AsyncClient | None = None,
+        config_cache: bool | ConfigCacheOptions = False,
     ) -> None:
         """Create a client. The options are those of `StatsCC`, with an `httpx.AsyncClient` as `http_client`."""
+        options = cache_options(config_cache)
         self._owns_http = http_client is None
+        self._owns_cache = True
         self._http = http_client if http_client is not None else httpx.AsyncClient()
         self._state = ResponseState()
+        self._config_cache = None if options is None else AsyncConfigCache(options)
         self._wire(_resolve_settings(api_key, base_url, timeout, max_retries, max_retry_delay, headers))
 
     def _wire(self, settings: Settings) -> None:
         self._settings = settings
         self._transport = AsyncTransport(self._http, settings, self._state)
-        self.config = AsyncConfig(self._transport)
+        self.config = AsyncConfig(self._transport, self._config_cache)
         self.profiles = AsyncProfiles(self._transport)
         self.matches = AsyncMatches(self._transport)
         self.leaderboards = AsyncLeaderboards(self._transport)
@@ -219,7 +238,10 @@ class AsyncStatsCC(_BaseClient):
         self.webhooks = AsyncWebhooks(self._transport)
 
     async def close(self) -> None:
-        """Close the connection pool, when the client created it."""
+        """Stop the config's background refresh and close the connection pool, each when this client started it."""
+        if self._owns_cache and self._config_cache is not None:
+            await self._config_cache.stop_background_refreshes()
+
         if self._owns_http:
             await self._http.aclose()
 

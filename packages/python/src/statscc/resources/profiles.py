@@ -35,6 +35,7 @@ from ..types.siege import (
     RankedSeasonSessionEntity,
     SearchProfileEntity,
 )
+from ..types.slugs import PlatformSlug
 
 __all__ = ["AsyncProfiles", "AsyncProfilesWithResponse", "MatchHistoryPage", "Profiles", "ProfilesWithResponse"]
 
@@ -70,7 +71,7 @@ class Profiles(SyncAPIResource):
 
     def get_by_username(
         self,
-        platform: str,
+        platform: PlatformSlug | str,
         username: str,
         *,
         options: RequestOptions | None = None,
@@ -78,7 +79,7 @@ class Profiles(SyncAPIResource):
     ) -> FullProfileEntity:
         """`GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform.
 
-        `platform` is a slug from `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`.
+        `platform` is a key of `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`.
         """
         path = f"/v2/profiles/{segment(platform)}/{segment(username)}"
         raw = self._request("GET", path, query=params, options=options)
@@ -183,7 +184,7 @@ class AsyncProfiles(AsyncAPIResource):
 
     async def get_by_username(
         self,
-        platform: str,
+        platform: PlatformSlug | str,
         username: str,
         *,
         options: RequestOptions | None = None,
@@ -191,7 +192,7 @@ class AsyncProfiles(AsyncAPIResource):
     ) -> FullProfileEntity:
         """`GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform.
 
-        `platform` is a slug from `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`.
+        `platform` is a key of `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`.
         """
         path = f"/v2/profiles/{segment(platform)}/{segment(username)}"
         raw = await self._request("GET", path, query=params, options=options)

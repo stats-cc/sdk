@@ -58,7 +58,12 @@ xfail_strict = true
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-extend-exclude = ["src/statscc/types/siege.py", "src/statscc/types/params.py"]
+extend-exclude = [
+	"src/statscc/types/config.py",
+	"src/statscc/types/params.py",
+	"src/statscc/types/siege.py",
+	"src/statscc/types/slugs.py",
+]
 
 [tool.ruff.lint]
 select = [
@@ -123,3 +128,5 @@ include = ["src", "tests", "scripts"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
 strict = ["src"]
+enableTypeIgnoreComments = false
+reportUnnecessaryTypeIgnoreComment = "error"

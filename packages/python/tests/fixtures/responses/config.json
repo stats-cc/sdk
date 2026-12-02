@@ -1,0 +1,260 @@
+{
+	"status": 200,
+	"headers": {
+		"content-type": "application/json",
+		"x-request-id": "req_01m8vv424d7vw3spj0e4r62zc6"
+	},
+	"body": {
+		"constants": {
+			"slugs": {
+				"current_season": "vital-signal",
+				"ranked_playlist": "ranked",
+				"quick_match_playlist": "quick-match",
+				"ranked_bomb_mode": "ranked-bomb",
+				"unranked_rank": "v7-unranked",
+				"champion_rank": "v7-champion-i",
+				"canceled_end_game_reason": "canceled",
+				"finished_end_game_reason": "finished",
+				"voided_end_game_reason": "invalid",
+				"cheating_game_ban_reasons": ["battleye", "cheating"],
+				"cheating_external_ban_reasons": ["cheating"]
+			},
+			"profile_update": {
+				"min_interval_seconds": 900,
+				"priority_min_interval_seconds": 60
+			}
+		},
+		"seasons": {
+			"vital-signal": {
+				"slug": "vital-signal",
+				"display": "Vital Signal",
+				"year": 11,
+				"season": 4,
+				"primary_color": "#3b6183",
+				"secondary_color": "#4e80ad",
+				"is_filterable": true,
+				"started_at": "2026-12-01T14:00:00Z",
+				"ranks": ["v7-unranked", "v7-gold-ii", "v7-champion-i"]
+			}
+		},
+		"upcoming_seasons": {},
+		"rank_tiers": {
+			"unranked": {
+				"slug": "unranked",
+				"display": "No Rank",
+				"color": "#575757"
+			},
+			"gold": {
+				"slug": "gold",
+				"display": "Gold",
+				"color": "#ffe14c"
+			},
+			"champion": {
+				"slug": "champion",
+				"display": "Champions",
+				"color": "#e20b6b"
+			}
+		},
+		"ranks": {
+			"v7-unranked": {
+				"slug": "v7-unranked",
+				"display": "No Rank",
+				"tier": "unranked",
+				"max_points": 999,
+				"has_position": false
+			},
+			"v7-gold-ii": {
+				"slug": "v7-gold-ii",
+				"display": "Gold II",
+				"tier": "gold",
+				"min_points": 2800,
+				"max_points": 2899,
+				"has_position": false
+			},
+			"v7-champion-i": {
+				"slug": "v7-champion-i",
+				"display": "Champion I",
+				"tier": "champion",
+				"min_points": 4900,
+				"has_position": true,
+				"position_image_slug": "v7-champion-position"
+			}
+		},
+		"ctus": {
+			"sas": {
+				"slug": "sas",
+				"display": "SAS"
+			}
+		},
+		"difficulty_ratings": {
+			"medium": {
+				"slug": "medium",
+				"display": "Medium",
+				"rating": 2
+			}
+		},
+		"operator_playstyles": {
+			"defender-trapper": {
+				"slug": "defender-trapper",
+				"display": "Trapper",
+				"is_filterable": true
+			},
+			"defender-entry-denier": {
+				"slug": "defender-entry-denier",
+				"display": "Trapper",
+				"is_filterable": true
+			}
+		},
+		"operator_positions": {
+			"defender-anchor": {
+				"slug": "defender-anchor",
+				"display": "Anchor",
+				"is_filterable": true
+			}
+		},
+		"operator_sides": {
+			"defender": {
+				"slug": "defender",
+				"display": "Defender",
+				"is_filterable": true
+			}
+		},
+		"operators": {
+			"smoke": {
+				"slug": "smoke",
+				"display": "Smoke",
+				"color": "#88666F",
+				"ctu": "sas",
+				"side": "defender",
+				"position": "defender-anchor",
+				"difficulty": "medium",
+				"playstyles": ["defender-trapper", "defender-entry-denier"]
+			}
+		},
+		"datacenter_families": {
+			"south-america": {
+				"slug": "south-america",
+				"display": "South America"
+			}
+		},
+		"datacenters": {
+			"sa-east-1": {
+				"slug": "sa-east-1",
+				"display": "sa-east-1",
+				"family": "south-america"
+			}
+		},
+		"platform_families": {
+			"pc": {
+				"slug": "pc",
+				"display": "PC",
+				"icon": "mdi:microsoft-windows"
+			},
+			"console": {
+				"slug": "console",
+				"display": "Console",
+				"icon": "mdi:controller"
+			}
+		},
+		"platforms": {
+			"pc": {
+				"slug": "pc",
+				"display": "PC",
+				"family": "pc",
+				"icon": "mdi:microsoft-windows"
+			}
+		},
+		"regions": {
+			"eumena": {
+				"slug": "eumena",
+				"display": "Europe, Middle East and Africa"
+			}
+		},
+		"playlists": {
+			"ranked": {
+				"slug": "ranked",
+				"display": "Ranked",
+				"is_filterable": true,
+				"leaderboard": {
+					"board": "ranked",
+					"stats": ["rp", "wins", "losses", "abandons", "kills", "deaths"],
+					"by_region": false
+				}
+			},
+			"quick-match": {
+				"slug": "quick-match",
+				"display": "Quick Match",
+				"is_filterable": true
+			}
+		},
+		"modes": {
+			"ranked-bomb": {
+				"slug": "ranked-bomb",
+				"display": "Bomb",
+				"is_round_based": true,
+				"is_team_based": true,
+				"rounds_per_half": 3,
+				"is_filterable": true,
+				"leaderboard_stats": [],
+				"playlist": "ranked"
+			}
+		},
+		"maps": {
+			"bank": {
+				"slug": "bank",
+				"display": "Bank",
+				"is_filterable": true
+			}
+		},
+		"end_game_reasons": {
+			"finished": {
+				"slug": "finished",
+				"display": "Finished"
+			},
+			"canceled": {
+				"slug": "canceled",
+				"display": "Cancelled"
+			},
+			"invalid": {
+				"slug": "invalid",
+				"display": "Invalid"
+			}
+		},
+		"round_end_reasons": {
+			"attackers-surrendered": {
+				"slug": "attackers-surrendered",
+				"display": "Attackers Surrendered",
+				"icon": "mdi:flag"
+			}
+		},
+		"ban_reasons": {
+			"battleye": {
+				"slug": "battleye",
+				"display": "BattlEye"
+			},
+			"cheating": {
+				"slug": "cheating",
+				"display": "Cheating"
+			}
+		},
+		"external_ban_providers": {
+			"reputation": {
+				"slug": "reputation",
+				"display": "ReputationGG",
+				"site": "https://reputation.gg"
+			}
+		},
+		"external_ban_reasons": {
+			"cheating": {
+				"slug": "cheating",
+				"display": "Cheating"
+			}
+		},
+		"profile_match_outcomes": {
+			"win": {
+				"slug": "win",
+				"display": "Win"
+			}
+		}
+	}
+}
