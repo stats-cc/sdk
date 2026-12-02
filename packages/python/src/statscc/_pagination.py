@@ -79,6 +79,7 @@ class SyncPage(Generic[BodyT, ItemT]):
     def iter_pages(self) -> Iterator[SyncPage[BodyT, ItemT]]:
         """Every page, starting with this one."""
         page: SyncPage[BodyT, ItemT] | None = self
+
         while page is not None:
             yield page
             page = page.get_next_page()
@@ -134,6 +135,7 @@ class AsyncPage(Generic[BodyT, ItemT]):
     async def iter_pages(self) -> AsyncIterator[AsyncPage[BodyT, ItemT]]:
         """Every page, starting with this one."""
         page: AsyncPage[BodyT, ItemT] | None = self
+
         while page is not None:
             yield page
             page = await page.get_next_page()
@@ -169,6 +171,7 @@ class AsyncPaginator(Generic[BodyT, ItemT]):
 
     async def __aiter__(self) -> AsyncIterator[ItemT]:
         page = await self._first()
+
         async for item in page:
             yield item
 

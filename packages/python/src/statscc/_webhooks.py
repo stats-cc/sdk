@@ -60,6 +60,7 @@ def verify_webhook(
         document: object = json.loads(body)
     except ValueError:
         raise WebhookVerificationError("The webhook body is not JSON") from None
+
     event = as_object(document)
     if event is None:
         raise WebhookVerificationError("The webhook body is not a JSON object")
@@ -103,10 +104,12 @@ def verify_signature(
         for version, _, value in (entry.partition(",") for entry in signature_header.split(" "))
         if version == "v1" and value
     ]
+
     for key in keys:
         expected = base64.b64encode(hmac.new(key, signed, hashlib.sha256).digest())
         if any(hmac.compare_digest(expected, signature) for signature in signatures):
             return body
+
     raise WebhookVerificationError("No webhook signature matches the secret")
 
 
@@ -115,10 +118,12 @@ def _read_headers(headers: WebhookHeaders) -> dict[str, str]:
     items = getattr(headers, "items", None)
     pairs = cast("Iterable[tuple[str, str]]", items() if callable(items) else headers)
     found: dict[str, str] = {}
+
     for key, value in pairs:
         name = key.lower()
         if name in ("webhook-id", "webhook-timestamp", "webhook-signature"):
             found[name] = f"{found[name]} {value}" if name in found else value
+
     return found
 
 
@@ -131,6 +136,7 @@ def _check_timestamp(value: str, tolerance: float, now: float | datetime | None)
         current = now.timestamp()
     else:
         current = now
+
     drift = int(value) - int(current)
     if drift < -tolerance:
         raise WebhookVerificationError("The webhook timestamp is too old")

@@ -67,14 +67,18 @@ def _loose(annotation: Any, value: object) -> Any:
         members = [arg for arg in args if arg is not type(None)]
         if value is None and len(members) < len(args):
             return None
+
         for member in members:
             ok, result = _validates(member, value)
             if ok:
                 return result
+
         mapping = as_object(value)
+
         for member in members:
             if _is_model(member) and mapping is not None:
                 return _loose(member, mapping)
+
         return value
 
     if origin is list and isinstance(value, list):
@@ -91,11 +95,13 @@ def _loose(annotation: Any, value: object) -> Any:
         fields: dict[str, Any] = {}
         consumed: set[str] = set()
         hints = _hints(model)
+
         for name, info in model.model_fields.items():
             key = info.alias or name
             if key in raw:
                 fields[name] = _construct(hints.get(name, info.annotation), raw[key])
                 consumed.add(key)
+
         extra = {key: entry for key, entry in raw.items() if key not in consumed}
         return model.model_construct(_fields_set=set(fields), **fields, **extra)
 

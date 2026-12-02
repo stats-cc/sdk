@@ -52,11 +52,14 @@ class StandInAPI(BaseHTTPRequestHandler):
         if operation_id is None:
             self.send_error(404)
             return
+
         body = _last_page(example_body(operation_id))
         self.send_response(204 if body is None else 200)
+
         for name, value in captured("unknown-profile-with-quota").headers.items():
             if name != "content-length":
                 self.send_header(name, value)
+
         content = b"" if body is None else json.dumps(body).encode()
         self.send_header("content-length", str(len(content)))
         self.end_headers()
@@ -77,6 +80,7 @@ def test_every_readme_sample_runs(stand_in: str, monkeypatch: pytest.MonkeyPatch
     monkeypatch.setenv("STATSCC_BASE_URL", stand_in)
     monkeypatch.setenv("STATSCC_API_KEY", "scc_test")
     namespace = _reader_values()
+
     for number, sample in enumerate(SAMPLE.findall(README.read_text(encoding="utf-8")), start=1):
         code = compile(sample, f"README.md sample {number}", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
         try:
@@ -110,12 +114,14 @@ def _route(method: str, path: str) -> str | None:
     """The operation a request reaches, trying templates with more literal segments first."""
     segments = path.split("/")
     candidates = sorted(operations(), key=lambda op: -sum(not part.startswith("{") for part in op[1].split("/")))
+
     for verb, template, spec in candidates:
         parts = template.split("/")
         if verb != method or len(parts) != len(segments):
             continue
         if all(part.startswith("{") or part == segment for part, segment in zip(parts, segments, strict=True)):
             return str(spec["operationId"])
+
     return None
 
 
@@ -128,4 +134,5 @@ def _last_page(body: Any) -> Any:
         if "next_cursor" in page:
             page["next_cursor"] = None
         return page
+
     return body

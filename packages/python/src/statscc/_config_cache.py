@@ -173,6 +173,7 @@ class SyncConfigCache:
                 result: ConfigEntity | StatsCCError = fetch()
             except StatsCCError as error:
                 result = error
+
             return self._state.settle(result), True
 
 
@@ -237,6 +238,7 @@ class AsyncConfigCache:
                 result: ConfigEntity | StatsCCError = await fetch()
             except StatsCCError as error:
                 result = error
+
             return self._state.settle(result), True
 
 

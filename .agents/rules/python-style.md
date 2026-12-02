@@ -6,11 +6,43 @@ paths:
 # Python style
 
 Rules marked **checked** fail CI, through the `[tool.ruff]`, `[tool.mypy]` and `[tool.pyright]` tables in
-`packages/python/pyproject.toml`. The rest are held in code review.
+`packages/python/pyproject.toml` and `scripts/style_check.py` for the blank-line rules ruff does not cover.
+`bun moon run python:fix` adds a missing blank line. The rest are held in code review.
 
 ## Formatting
 
 - `ruff format` at a 120-column line, four spaces, double quotes (**checked**)
+- A blank line after a statement of three or more lines when another statement follows (**checked**). Single lines sit
+  together, and a single line may lead straight into a multi-line statement such as an `if`, a `with` or a call with its
+  arguments on their own lines. Imports and docstrings are exempt, and an attribute docstring belongs to the statement
+  above it
+- A loop, `for` or `while`, gets a blank line on both sides unless it opens or closes its block (**checked**)
+
+```python
+# Good
+response = self._http.request(
+    prepared.method,
+    prepared.url,
+)
+
+meta = ResponseMeta.from_response(response)
+
+# Bad: no blank line after the multi-line statement
+response = self._http.request(
+    prepared.method,
+    prepared.url,
+)
+meta = ResponseMeta.from_response(response)
+
+# Good: the loop stands apart from the statements around it
+pairs: list[tuple[str, str]] = []
+
+for key, value in query.items():
+    pairs.append((key, str(value)))
+
+return pairs
+```
+
 - Imports sorted by ruff's isort rules, standard library, third party, then the package (**checked**). Inside the
   package, modules import each other relatively, `from .._models import parse`
 - Every module starts with `from __future__ import annotations`, except a package `__init__.py`, `_version.py` and the

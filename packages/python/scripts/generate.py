@@ -170,6 +170,7 @@ def fill_dangling_schemas(document: Schema) -> None:
             ref = node.get("$ref")
             if isinstance(ref, str) and ref.startswith(SCHEMA_PREFIX):
                 referenced.add(ref.removeprefix(SCHEMA_PREFIX))
+
             for value in node.values():
                 visit(value)
 
@@ -219,6 +220,7 @@ def generate_models(document: Schema, kinds: list[SlugKind]) -> str:
             ],
             check=True,
         )
+
         body = target.read_text(encoding="utf-8")
 
     lines = body.splitlines(keepends=True)
@@ -396,6 +398,7 @@ def generate_params(document: Schema, kinds: list[SlugKind]) -> str:
                 if slug_type is not None:
                     annotation = f"{slug_type} | str"
                     slug_types.add(slug_type)
+
                 fields.append(
                     (parameter["name"], annotation, bool(parameter.get("required")), parameter.get("description", ""))
                 )
@@ -405,6 +408,7 @@ def generate_params(document: Schema, kinds: list[SlugKind]) -> str:
             if body is not None:
                 resolved = resolve(body, schemas)
                 required = set(resolved.get("required", []))
+
                 for name, schema in resolved.get("properties", {}).items():
                     fields.append((name, python_type(schema, schemas), name in required, schema.get("description", "")))
 
@@ -477,6 +481,7 @@ def generate_slugs(document: Schema, kinds: list[SlugKind]) -> str:
             f'{kind.type} = NewType("{kind.type}", str)\n'
             f'"""A key of `{kind.collection}` in `GET /v2/config`, such as `{example}`."""'
         )
+
         for value in sorted({value for extra in kind.parameters.values() for value in extra}):
             name = f"{value}_{kind.collection}".upper()
             constants[name] = (kind.type, value, kind.collection)
@@ -500,6 +505,7 @@ def generate_siege_config(kinds: list[SlugKind]) -> str:
         f"        return self.data.{kind.collection}.get(slug)\n"
         for kind in kinds
     )
+
     imports = [
         "from __future__ import annotations",
         "",
@@ -509,6 +515,7 @@ def generate_siege_config(kinds: list[SlugKind]) -> str:
         "from .siege import " + ", ".join(sorted({"ConfigEntity", *(kind.entity for kind in kinds)})),
         "from .slugs import " + ", ".join(sorted(kind.type for kind in kinds)),
     ]
+
     return render_module(
         "openapi/slugs.json", SIEGE_CONFIG_DOC, imports, ["SiegeConfig"], [SIEGE_CONFIG_CLASS + lookups]
     )
@@ -535,6 +542,7 @@ def ruff_format(source: str) -> str:
         check=True,
         cwd=ROOT,
     )
+
     return result.stdout.decode().replace("\r\n", "\n")
 
 

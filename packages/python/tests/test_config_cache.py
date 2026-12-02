@@ -188,6 +188,7 @@ def test_background_refresh_repeats_every_interval_and_reports_each_failure() ->
     client = FakeAPI(lambda _: failure()).client(
         max_retries=0, config_cache=ConfigCacheOptions(refresh_interval=0.01, on_refresh_error=on_refresh_error)
     )
+
     refresh = client.config.start_background_refresh()
 
     assert reported.wait(WAIT)
@@ -247,6 +248,7 @@ async def test_async_concurrent_callers_wait_for_one_fetch() -> None:
     client = AsyncStatsCC(
         "scc_test", http_client=httpx.AsyncClient(transport=httpx.MockTransport(answer)), config_cache=True
     )
+
     callers = asyncio.gather(*(client.config.cached() for _ in range(4)))
     await asyncio.sleep(0)
     release.set()

@@ -71,6 +71,7 @@ def test_match_history_pages_by_the_last_match_id_until_a_short_page() -> None:
             matches_page(5),
         ]
     )
+
     page = api.client().profiles.list_matches(PROFILE, limit=2, season="system-override")
     assert item_ids(list(page)) == ["m1", "m2", "m3", "m4", "m5"]
     assert [r.url.params.get("before") for r in api.requests] == [None, "m2", "m4"]

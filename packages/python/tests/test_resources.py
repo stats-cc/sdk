@@ -270,10 +270,12 @@ def check_request(api: FakeAPI, case: Case) -> None:
     assert f"{request.url.scheme}://{request.url.host}{request.url.raw_path.split(b'?')[0].decode()}" == (
         f"https://api.stats.cc/siege{case.path}"
     )
+
     assert request.url.params.multi_items() == case.query
     assert request.headers["x-api-key"] == "scc_test"
     assert body_of(request) == case.body
     assert request.headers.get("content-type") == (None if case.body is None else "application/json")
+
     for name, value in case.headers.items():
         assert request.headers[name] == value
 
@@ -285,10 +287,12 @@ def test_every_operation_in_the_document_has_a_method() -> None:
 
 def test_sync_and_async_clients_have_the_same_surface() -> None:
     sync, other = StatsCC(None), AsyncStatsCC(None)
+
     for name in ("config", "profiles", "matches", "leaderboards", "distributions", "bans", "items", "webhooks"):
         sync_methods = {m for m in dir(getattr(sync, name)) if not m.startswith("_")}
         async_methods = {m for m in dir(getattr(other, name)) if not m.startswith("_")}
         assert sync_methods == async_methods, name
+
     assert {m for m in dir(sync.webhooks.profiles) if not m.startswith("_")} == {
         m for m in dir(other.webhooks.profiles) if not m.startswith("_")
     }

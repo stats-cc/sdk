@@ -93,6 +93,7 @@ class _BaseClient(ABC):
                 headers={**current.headers, **(headers or {})},
             )
         )
+
         return clone
 
 
