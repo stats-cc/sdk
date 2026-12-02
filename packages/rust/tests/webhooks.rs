@@ -17,7 +17,7 @@ use base64::engine::general_purpose::STANDARD;
 use hmac::{Hmac, Mac};
 use serde_json::{Value, json};
 use sha2::Sha256;
-use statscc::types::ModeSlug;
+use statscc::types::{ModeSlug, PlaylistSlug, RankSlug};
 use statscc::webhooks::{Webhook, WebhookEventData, WebhookVerificationError};
 use statscc::{Error, StatsCC};
 
@@ -134,6 +134,8 @@ fn returns_a_typed_profile_updated_event() {
 
     assert_eq!(data.username, "player-c");
     assert_eq!(data.ranks[0].rank_points, 4820);
+    assert_eq!(data.ranks[1].playlist, PlaylistSlug::from("ranked-solo"));
+    assert_eq!(data.ranks[1].rank, RankSlug::from("v7-diamond-iii"));
     assert_eq!(serde_json::to_value(&event).unwrap(), as_json(&body));
 }
 

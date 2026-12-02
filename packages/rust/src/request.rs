@@ -244,6 +244,7 @@ query_params!(
     crate::types::GetProfileMapsQuery,
     crate::types::GetProfileOperatorsQuery,
     crate::types::GetProfileDatacentersQuery,
+    crate::types::GetProfileSessionsQuery,
     crate::types::GetRankDistributionQuery,
     crate::types::SearchItemsQuery,
     crate::types::ListWebhookProfilesQuery,

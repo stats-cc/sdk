@@ -88,6 +88,7 @@ optional one goes through `.params(...)`. Query structs are named after the call
 | `profiles().list_operators(id)`                  | `GET /v2/profiles/{profile_id}/operators`     | `profiles`            |
 | `profiles().list_datacenters(id)`                | `GET /v2/profiles/{profile_id}/datacenters`   | `profiles`            |
 | `profiles().list_sessions(id)`                   | `GET /v2/profiles/{profile_id}/sessions`      | `profiles`            |
+| `profiles().get_wrapped(id)`                     | `GET /v2/profiles/{profile_id}/wrapped`       | `profiles`            |
 | `profiles().request_update(id)`                  | `POST /v2/profiles/{profile_id}/update`       | `profiles:update`     |
 | `matches().get(id)`                              | `GET /v2/matches/{match_id}`                  | `matches`             |
 | `matches().batch(BatchMatchesBody)`              | `POST /v2/matches/batch`                      | `matches`             |

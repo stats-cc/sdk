@@ -7,9 +7,10 @@ use crate::types::{
     BatchProfilesBody, DatacenterRecordEntity, EncounteredProfileEntity, FullProfileEntity,
     GetProfileByUsernameQuery, GetProfileByVanityQuery, GetProfileDatacentersQuery,
     GetProfileEncountersQuery, GetProfileMapsQuery, GetProfileMatchesQuery,
-    GetProfileOperatorsQuery, GetProfileQuery, GetProfileSummaryQuery, PlatformSlug,
-    ProfileMapStatsEntity, ProfileMatchEntity, ProfileOperatorStatsEntity, ProfileSummaryEntity,
-    RankedSeasonSessionEntity, SearchProfileEntity, SearchProfilesQuery,
+    GetProfileOperatorsQuery, GetProfileQuery, GetProfileSessionsQuery, GetProfileSummaryQuery,
+    PlatformSlug, ProfileMapStatsEntity, ProfileMatchEntity, ProfileOperatorStatsEntity,
+    ProfileSummaryEntity, RankedSeasonSessionEntity, SearchProfileEntity, SearchProfilesQuery,
+    Wrapped,
 };
 
 /// Profiles: lookups, search, and each profile's stats and history. Needs a key with the `profiles` scope
@@ -227,16 +228,37 @@ impl<'a> Profiles<'a> {
         self.profile_route(profile_id, &["datacenters"])
     }
 
-    /// `GET /v2/profiles/{profile_id}/sessions`: this season's ranked play grouped into sessions
+    /// `GET /v2/profiles/{profile_id}/sessions`: this season's ranked play grouped into sessions, Ranked Flex unless
+    /// `playlist` is `ranked-solo`
     ///
     /// ```no_run
     /// # async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
-    /// let sessions = statscc.profiles().list_sessions(id).await?;
+    /// use statscc::types::GetProfileSessionsQuery;
+    ///
+    /// let flex = statscc.profiles().list_sessions(id).await?;
+    /// let query = GetProfileSessionsQuery { playlist: Some("ranked-solo".into()) };
+    /// let solo = statscc.profiles().list_sessions(id).params(query).await?;
     /// # Ok(())
     /// # }
     /// ```
-    pub fn list_sessions(&self, profile_id: &str) -> Request<Vec<RankedSeasonSessionEntity>> {
+    pub fn list_sessions(
+        &self,
+        profile_id: &str,
+    ) -> Request<Vec<RankedSeasonSessionEntity>, GetProfileSessionsQuery> {
         self.profile_route(profile_id, &["sessions"])
+    }
+
+    /// `GET /v2/profiles/{profile_id}/wrapped`: the profile's stats.cc Wrapped, its Siege year in review. An unlisted,
+    /// private or removed profile's returns [`Error::NotFound`](crate::Error::NotFound)
+    ///
+    /// ```no_run
+    /// # async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
+    /// let wrapped = statscc.profiles().get_wrapped(id).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn get_wrapped(&self, profile_id: &str) -> Request<Wrapped> {
+        self.profile_route(profile_id, &["wrapped"])
     }
 
     /// `POST /v2/profiles/{profile_id}/update`: queues a fresh fetch from Ubisoft and a recompute. Resolves once

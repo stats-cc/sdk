@@ -203,7 +203,19 @@ fn document_cases() -> Vec<Case> {
             "get_profile_sessions",
             "GET",
             format!("/v2/profiles/{PROFILE}/sessions"),
-            call!(|c| c.profiles().list_sessions(PROFILE)),
+            call!(|c| c
+                .profiles()
+                .list_sessions(PROFILE)
+                .params(GetProfileSessionsQuery {
+                    playlist: Some("ranked-solo".into()),
+                })),
+        )
+        .query(&[("playlist", "ranked-solo")]),
+        case(
+            "get_profile_wrapped",
+            "GET",
+            format!("/v2/profiles/{PROFILE}/wrapped"),
+            call!(|c| c.profiles().get_wrapped(PROFILE)),
         ),
         case(
             "update_profile",
@@ -313,10 +325,11 @@ fn document_cases() -> Vec<Case> {
                 .get_ranks()
                 .params(GetRankDistributionQuery {
                     platform: Some("pc".into()),
+                    playlist: Some("ranked-solo".into()),
                     ..Default::default()
                 })),
         )
-        .query(&[("platform", "pc")]),
+        .query(&[("platform", "pc"), ("playlist", "ranked-solo")]),
         case(
             "get_ban_timeline",
             "GET",
