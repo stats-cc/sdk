@@ -11,8 +11,9 @@ fileGroups:
         - "/packages/rust/**/*"
         - "!/packages/rust/codegen/**/*"
         - "/.github/workflows/rust.yml"
-        # the root workspace manifest and lockfile, once the crates share one
+        # the workspace manifest, lockfile and lint and format settings the crates share
         - "/Cargo.{toml,lock}"
+        - "/{clippy,rustfmt}.toml"
 
 tasks:
     fmt-check:

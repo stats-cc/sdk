@@ -6,7 +6,6 @@ homepage = "https://github.com/stats-cc/sdk/tree/main/cli#readme"
 readme = "README.md"
 keywords = ["cli", "r6", "siege", "stats", "webhooks"]
 categories = ["command-line-utilities"]
-workspace = "../packages/rust"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true

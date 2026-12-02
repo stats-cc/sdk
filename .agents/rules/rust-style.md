@@ -15,8 +15,7 @@ backend's `cargo xtask style-check` rules among them, since this repo has no suc
 
 ## Formatting
 
-- rustfmt with the crate's `rustfmt.toml`, at its default indentation and width (**checked**). `cli/rustfmt.toml` is the
-  same file
+- rustfmt with the root `rustfmt.toml`, at its default indentation and width (**checked**)
 - A blank line after a multi-line block of three or more lines when another statement follows. Single lines sit
   together, and a single line may lead straight into a multi-line block such as a builder, an `if` or a `match`
 - A loop, `for`, `while` or `loop`, gets a blank line on both sides unless it opens or closes its block
@@ -65,11 +64,12 @@ for (name, value) in &self.headers {
 
 ## Manifests
 
+- One Cargo workspace holds the three crates: `statscc` in `packages/rust`, its generator in `packages/rust/codegen` and
+  `statscc-cli` in `cli`. The root `Cargo.toml` is the workspace manifest and nothing else, and the crates share its
+  lockfile, its `target` directory, and the root `clippy.toml` and `rustfmt.toml`. `statscc` and `statscc-cli` are
+  still published on their own
 - A crate's `Cargo.toml` orders its tables `package`, `lib` or `bin`, `lints`, `features`, `dependencies`,
-  `dev-dependencies`, then the `workspace` tables when the manifest is a workspace root
-- One Cargo workspace holds the three crates, with its root at `packages/rust`: `statscc`, the generator in `codegen`,
-  and `cli`, which names the root with `workspace = "../packages/rust"`. They share one lockfile and one `target`
-  directory, and `statscc` and `statscc-cli` are still published on their own
+  `dev-dependencies`
 - Every external crate of the workspace is declared once in its `[workspace.dependencies]` with its version and the
   features every member needs, and each member takes it as `{ workspace = true }`, adding only its own features
 

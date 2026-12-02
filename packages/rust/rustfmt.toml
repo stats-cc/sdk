@@ -1,3 +1,0 @@
-# Stable options only. Indentation and width stay at rustfmt's defaults
-newline_style = "Unix"
-use_field_init_shorthand = true
