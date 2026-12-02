@@ -1,0 +1,72 @@
+# https://moonrepo.dev/docs/config/project
+$schema: "../../.moon/cache/schemas/project.json"
+
+language: "python"
+
+fileGroups:
+    sources:
+        - "**/*"
+        - "/openapi/**/*"
+        - "/.github/workflows/python.yml"
+
+tasks:
+    setup:
+        description: "Create the virtual environment from uv.lock, on the Python uv picks."
+        command: "uv sync --locked"
+        options:
+            cache: false
+
+    generate:
+        description: "Write src/statscc/types/siege.py and params.py from openapi/siege.json."
+        command: "uv run python scripts/generate.py"
+        deps: ["setup"]
+        options:
+            cache: false
+            runInCI: false
+
+    generate-check:
+        description: "Fail when the generated types are stale."
+        command: "uv run python scripts/generate.py --check"
+        deps: ["setup"]
+        inputs: ["group://sources"]
+
+    lint:
+        description: "ruff's lint rules and its formatting check."
+        script: "uv run ruff check && uv run ruff format --check"
+        deps: ["setup"]
+        inputs: ["group://sources"]
+
+    typecheck:
+        description: "mypy and pyright, both strict."
+        script: "uv run mypy && uv run pyright"
+        deps: ["setup"]
+        inputs: ["group://sources"]
+
+    fix:
+        description: "Apply ruff's safe fixes, then format."
+        script: "uv run ruff check --fix && uv run ruff format"
+        deps: ["setup"]
+        options:
+            cache: false
+            runInCI: false
+
+    test:
+        description: "The tests, under pytest."
+        command: "uv run pytest"
+        deps: ["setup"]
+        inputs: ["group://sources"]
+
+    build:
+        description: "The wheel and sdist in dist/, then an import of the wheel in a clean environment."
+        script: >-
+            uv build && uv run --isolated --no-project --with dist/*.whl python -c "import statscc;
+            statscc.StatsCC(api_key=None)"
+        deps: ["setup"]
+        inputs: ["group://sources", "!dist/**/*"]
+        outputs: ["dist/**/*"]
+
+    check:
+        description: "Every check CI runs on the package, on one Python."
+        command: "noop"
+        deps: ["generate-check", "lint", "typecheck", "test", "build"]
+        inputs: ["group://sources"]

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Lints every workflow in `.github/workflows` with actionlint, which also runs shellcheck on each `run:` script.
+// Lints every workflow in `.github/workflows` with actionlint, which also runs shellcheck on each `run:` script
 //
 // actionlint runs from its pinned image, so the only thing to install is Docker. Runs on Node 20+ or Bun with no
-// dependencies.
+// dependencies
 
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -21,4 +21,5 @@ if (result.error) {
 	console.error(`could not run docker: ${result.error.message}`);
 	process.exit(1);
 }
+
 process.exit(result.status ?? 1);

@@ -7,3 +7,7 @@ coverage/
 .env.*
 .claude/settings.local.json
 .claude/worktrees/
+
+# moon
+.moon/cache/
+.moon/hooks/
