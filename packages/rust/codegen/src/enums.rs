@@ -118,6 +118,12 @@ pub fn serde_rename(attrs: &[syn::Attribute]) -> Option<String> {
     rename
 }
 
+/// Whether `ty` is `String`, by any path
+pub fn is_string(ty: &syn::Type) -> bool {
+    matches!(ty, syn::Type::Path(path)
+        if path.path.segments.last().is_some_and(|segment| segment.ident == "String"))
+}
+
 /// The enum as a [`StringEnum`] when every variant is a unit variant renamed to its wire value
 fn string_enum(item: &syn::ItemEnum) -> Option<StringEnum> {
     if has_serde_arg(&item.attrs, "tag") || has_serde_arg(&item.attrs, "untagged") {
@@ -276,10 +282,4 @@ fn is_string_newtype(item: &syn::ItemStruct) -> bool {
         (Some(field), None) => is_string(&field.ty),
         _ => false,
     }
-}
-
-/// Whether `ty` is `String`, by any path
-pub fn is_string(ty: &syn::Type) -> bool {
-    matches!(ty, syn::Type::Path(path)
-        if path.path.segments.last().is_some_and(|segment| segment.ident == "String"))
 }

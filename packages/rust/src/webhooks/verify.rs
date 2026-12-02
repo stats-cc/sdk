@@ -69,6 +69,13 @@ pub struct Webhook {
     tolerance: Duration,
 }
 
+/// Request headers in any common shape, read case-insensitively: an [`http::HeaderMap`] as axum, actix-web, hyper
+/// and reqwest use, a map, or a slice of pairs
+pub trait WebhookHeaders {
+    /// The header's value, several values joined by a space
+    fn header(&self, name: &str) -> Option<String>;
+}
+
 impl Webhook {
     /// Verifies against one secret, `whsec_` followed by base64, as the developer dashboard shows it
     ///
@@ -216,6 +223,54 @@ impl fmt::Debug for Webhook {
     }
 }
 
+impl WebhookHeaders for http::HeaderMap {
+    fn header(&self, name: &str) -> Option<String> {
+        let values: Vec<&str> = self
+            .get_all(name)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .collect();
+
+        (!values.is_empty()).then(|| values.join(" "))
+    }
+}
+
+impl<K: AsRef<str>, V: AsRef<str>> WebhookHeaders for [(K, V)] {
+    fn header(&self, name: &str) -> Option<String> {
+        find(self.iter().map(|(key, value)| (key, value)), name)
+    }
+}
+
+impl<K: AsRef<str>, V: AsRef<str>, const N: usize> WebhookHeaders for [(K, V); N] {
+    fn header(&self, name: &str) -> Option<String> {
+        self.as_slice().header(name)
+    }
+}
+
+impl<K: AsRef<str>, V: AsRef<str>> WebhookHeaders for Vec<(K, V)> {
+    fn header(&self, name: &str) -> Option<String> {
+        self.as_slice().header(name)
+    }
+}
+
+impl<K: AsRef<str>, V: AsRef<str>, S: BuildHasher> WebhookHeaders for HashMap<K, V, S> {
+    fn header(&self, name: &str) -> Option<String> {
+        find(self.iter(), name)
+    }
+}
+
+impl<K: AsRef<str>, V: AsRef<str>> WebhookHeaders for BTreeMap<K, V> {
+    fn header(&self, name: &str) -> Option<String> {
+        find(self.iter(), name)
+    }
+}
+
+impl<T: WebhookHeaders + ?Sized> WebhookHeaders for &T {
+    fn header(&self, name: &str) -> Option<String> {
+        (**self).header(name)
+    }
+}
+
 /// The HMAC-SHA256 keyed by a secret: the base64 after `whsec_`, the prefix being optional
 fn keyed_mac(secret: &str) -> Result<Hmac<Sha256>> {
     let invalid = || Error::Config("the webhook secret is not `whsec_` followed by base64".into());
@@ -262,25 +317,6 @@ fn check_timestamp(
     Ok(())
 }
 
-/// Request headers in any common shape, read case-insensitively: an [`http::HeaderMap`] as axum, actix-web, hyper
-/// and reqwest use, a map, or a slice of pairs
-pub trait WebhookHeaders {
-    /// The header's value, several values joined by a space
-    fn header(&self, name: &str) -> Option<String>;
-}
-
-impl WebhookHeaders for http::HeaderMap {
-    fn header(&self, name: &str) -> Option<String> {
-        let values: Vec<&str> = self
-            .get_all(name)
-            .iter()
-            .filter_map(|value| value.to_str().ok())
-            .collect();
-
-        (!values.is_empty()).then(|| values.join(" "))
-    }
-}
-
 fn find<'a, K, V>(pairs: impl Iterator<Item = (&'a K, &'a V)>, name: &str) -> Option<String>
 where
     K: AsRef<str> + 'a,
@@ -292,42 +328,6 @@ where
         .collect();
 
     (!values.is_empty()).then(|| values.join(" "))
-}
-
-impl<K: AsRef<str>, V: AsRef<str>> WebhookHeaders for [(K, V)] {
-    fn header(&self, name: &str) -> Option<String> {
-        find(self.iter().map(|(key, value)| (key, value)), name)
-    }
-}
-
-impl<K: AsRef<str>, V: AsRef<str>, const N: usize> WebhookHeaders for [(K, V); N] {
-    fn header(&self, name: &str) -> Option<String> {
-        self.as_slice().header(name)
-    }
-}
-
-impl<K: AsRef<str>, V: AsRef<str>> WebhookHeaders for Vec<(K, V)> {
-    fn header(&self, name: &str) -> Option<String> {
-        self.as_slice().header(name)
-    }
-}
-
-impl<K: AsRef<str>, V: AsRef<str>, S: BuildHasher> WebhookHeaders for HashMap<K, V, S> {
-    fn header(&self, name: &str) -> Option<String> {
-        find(self.iter(), name)
-    }
-}
-
-impl<K: AsRef<str>, V: AsRef<str>> WebhookHeaders for BTreeMap<K, V> {
-    fn header(&self, name: &str) -> Option<String> {
-        find(self.iter(), name)
-    }
-}
-
-impl<T: WebhookHeaders + ?Sized> WebhookHeaders for &T {
-    fn header(&self, name: &str) -> Option<String> {
-        (**self).header(name)
-    }
 }
 
 #[cfg(test)]
