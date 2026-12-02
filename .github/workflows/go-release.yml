@@ -1,0 +1,38 @@
+name: go-release
+
+# Checks a Go module release when a tag `packages/go/v<version>` is pushed, then asks the Go module proxy for it so it
+# shows on pkg.go.dev. The tag itself is the release, so nothing is uploaded. When this fails because the tag does not
+# name packages/go/client.go's Version or the module fails its checks, delete the tag before anyone fetches it
+
+on:
+    push:
+        tags: ["packages/go/v*"]
+
+permissions:
+    contents: read
+
+jobs:
+    check:
+        name: the tag names the module's version, the module passes its checks, and the proxy serves it
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version: 1.4.2
+            - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+              with:
+                  go-version: "1.27"
+                  cache: false
+            - uses: golangci/golangci-lint-action@d583c34f0599d37dbac4a198b9c83201be380893 # v9.3.0
+              with:
+                  version: v2.15.0
+                  install-only: true
+            - run: bun install --frozen-lockfile
+            - run: node scripts/release.mjs "$GITHUB_REF_NAME"
+            - run: bun moon run go:check
+            - name: fetch the module through the proxy, which needs the repository to be public
+              run: go list -m "github.com/stats-cc/sdk/packages/go@${GITHUB_REF_NAME#packages/go/}"
+              env:
+                  GOPROXY: https://proxy.golang.org
+              working-directory: ${{ runner.temp }}
