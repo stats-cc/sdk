@@ -37,7 +37,7 @@ describe("the slug types", () => {
 		const wrong: string[] = [];
 
 		for (const field of kind.fields) {
-			for (const name of Object.keys(SCHEMAS).filter((name) => carries(name, field))) {
+			for (const name of Object.keys(SCHEMAS).filter((schema) => carries(schema, field))) {
 				let type = schemaType(name);
 				if (field.property !== undefined) type = propertyType(type, field.property);
 
@@ -84,19 +84,23 @@ function propertyType(type: ts.Type, name: string): ts.Type {
 
 /** The type in the place of `type` that a slugs.json shape points at */
 function slot(type: ts.Type, shape: Field["shape"]): ts.Type | undefined {
-	const key = (map: ts.Type | undefined) => map && checker.getIndexInfosOfType(map)[0]?.keyType;
-	const value = (map: ts.Type | undefined) => map && checker.getIndexInfosOfType(map)[0]?.type;
-
 	switch (shape) {
 		case "value":
 			return type;
 		case "items":
 			return type.getNumberIndexType();
 		case "keys":
-			return key(type);
-		case "values.keys":
-			return key(value(type));
+			return indexInfo(type)?.keyType;
+		case "values.keys": {
+			const values = indexInfo(type)?.type;
+			return values && indexInfo(values)?.keyType;
+		}
 	}
+}
+
+/** The index signature of a map type */
+function indexInfo(map: ts.Type): ts.IndexInfo | undefined {
+	return checker.getIndexInfosOfType(map)[0];
 }
 
 /** The slug type without the extra values a field with `also` takes, such as `"all"` */
