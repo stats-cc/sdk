@@ -37,6 +37,12 @@ export function retryDelayMs(
 	return backoffMs(retries + 1, random);
 }
 
+/** Whether a response with this status and kind is worth retrying */
+function isRetryableStatus(status: number, kind: string): boolean {
+	if (status === 429) return kind !== "quota_exceeded";
+	return status >= 500;
+}
+
 /** Exponential backoff for retry number `retry`, from 1: 0.5 s doubling to at most 8 s, jittered down by up to a quarter */
 export function backoffMs(retry: number, random: () => number = Math.random): number {
 	const backoff = Math.min(INITIAL_BACKOFF_MS * 2 ** (retry - 1), MAX_BACKOFF_MS);
@@ -63,9 +69,4 @@ export function sleep(ms: number, signal: AbortSignal | undefined): Promise<void
 
 		signal?.addEventListener("abort", onAbort, { once: true });
 	});
-}
-
-function isRetryableStatus(status: number, kind: string): boolean {
-	if (status === 429) return kind !== "quota_exceeded";
-	return status >= 500;
 }

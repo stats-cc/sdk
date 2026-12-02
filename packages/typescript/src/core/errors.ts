@@ -39,11 +39,6 @@ export type ErrorKind =
 	| "validation_failure"
 	| (string & {});
 
-/** Base class of everything the SDK throws */
-export class StatsCCError extends Error {
-	override readonly name: string = "StatsCCError";
-}
-
 /** What the SDK knows about a failed response */
 export interface APIErrorInit {
 	status: number;
@@ -51,6 +46,11 @@ export interface APIErrorInit {
 	body: unknown;
 	rateLimit: RateLimit | null;
 	quota: Quota | null;
+}
+
+/** Base class of everything the SDK throws */
+export class StatsCCError extends Error {
+	override readonly name: string = "StatsCCError";
 }
 
 /** The API answered with a status outside 2xx */

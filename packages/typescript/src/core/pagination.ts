@@ -14,6 +14,12 @@ export interface ToArrayOptions {
 	maxItems?: number | undefined;
 }
 
+/** The `pagination` block page-numbered lists carry */
+interface Pagination {
+	page: number;
+	total_pages: number;
+}
+
 /**
  * The promise a list method returns. Awaiting it gives the first page. Iterating it with `for await` walks every item
  * across pages, fetching each page as the previous one runs out, and `pages()` walks the pages themselves
@@ -60,12 +66,6 @@ export class PagePromise<TParams, TPage, TItem> extends APIPromise<TPage> implem
 
 		return items;
 	}
-}
-
-/** The `pagination` block page-numbered lists carry */
-interface Pagination {
-	page: number;
-	total_pages: number;
 }
 
 /**

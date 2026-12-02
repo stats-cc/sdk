@@ -24,7 +24,7 @@ export interface RequestSpec {
 	/** Query parameters. `undefined` and `null` are left out, and an array repeats its parameter once per item */
 	query?: object | undefined;
 	/** Headers of this operation. `undefined` and `null` are left out */
-	headers?: Record<string, string | null | undefined>;
+	headers?: Record<string, string | null | undefined> | undefined;
 	/** The JSON body, or `undefined` for none */
 	body?: unknown;
 }
