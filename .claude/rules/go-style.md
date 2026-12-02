@@ -21,12 +21,26 @@ the package's own tests. The rest are held in code review.
 - No blank-line rules beyond `gofmt`'s. The backend's rule of a blank line around every loop is not carried over: Go
   code is laid out by `gofmt` alone
 
+## Layout
+
+- Everything a developer imports is the one package `statscc` at the module root, as in most Go API clients: one
+  import, `statscc.NewClient`, `statscc.ErrNotFound`. A sub-package is added only where a developer would import it on
+  its own, and none exists yet: webhook verification hangs off `client.Webhooks` and shares the package's errors and
+  slug types, so it stays
+- Mechanism a developer never calls lives under `internal/`, one package per concern, each tested on its own:
+  `internal/retry` (when to retry and how long to wait), `internal/transport` (the URL, the header checks and one
+  attempt over net/http) and `internal/signature` (the Standard Webhooks signature check). An internal package returns
+  plain errors, and the root package turns them into its own error types
+- A type the generator writes, and any method it adds to one, stays in the root package, because Go keeps a type's
+  methods in its own package. The generator itself is its own module in `codegen/`
+- `internal/examples/` holds programs the README quotes in full
+
 ## Files
 
 - One concern per file, named for it. A resource is `<tag>.go`, after the OpenAPI tag it serves, such as `profiles.go`,
   and holds its service type, its methods and the pagination wiring they need. The mechanisms each have one file:
-  `client.go`, `option.go`, `request.go`, `retry.go`, `response.go`, `errors.go`, `pagination.go`, `webhook.go`,
-  `webhook_events.go` and `webhook_handler.go`
+  `client.go`, `option.go`, `request.go`, `response.go`, `errors.go`, `pagination.go`, `ptr.go`, and for webhooks
+  `webhooks.go` (the service), `webhook.go` (the verifier), `webhook_events.go` and `webhook_handler.go`
 - No `util.go`, `helpers.go` or `common.go` outside the tests. A function lives with the concern it serves, and one that
   serves none is a sign of a missing design
 - A test file is named for what it tests, `<concern>_test.go`. Shared test scaffolding lives in `helpers_test.go`
@@ -140,8 +154,8 @@ Go practice wins on doc comments, and the backend's rule of no trailing period i
 `.agents/rules/testing.md` holds the rules every package follows. In Go:
 
 - A test is in the external `statscc_test` package and drives the client through its public surface against a
-  `net/http/httptest` server. A test of an unexported function lives in a `<concern>_internal_test.go` file in package
-  `statscc`, only for a calculation the public surface cannot pin exactly, such as the delay a jittered backoff picks
+  `net/http/httptest` server. A calculation the public surface cannot pin exactly, such as the delay a jittered backoff
+  picks, is pulled into an `internal/` package and tested there through that package's exported functions
 - A response the test server sends comes from the OpenAPI document's examples first, built by `exampleResponse`, then
   from a response captured from the API under `testdata/responses/<case>.json`, loaded by `captured`. A body written in
   the test is kept for an answer the API cannot be made to give on demand, such as a 5xx or a conflict

@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/stats-cc/sdk/packages/go/internal/retry"
 )
 
 // The classes of [*APIError], one per status the API answers, matched with [errors.Is]:
@@ -151,7 +153,7 @@ func newAPIError(meta *ResponseMeta, body []byte) *APIError {
 		Quota:     meta.Quota,
 		Issues:    parsed.Issues,
 	}
-	if retryAfter, ok := parseRetryAfter(meta.Header, time.Now()); ok {
+	if retryAfter, ok := retry.ParseRetryAfter(meta.Header, time.Now()); ok {
 		e.RetryAfter = retryAfter
 	}
 	if e.Kind == "" {
