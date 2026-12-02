@@ -57,6 +57,7 @@ const (
 	KindValidationFailure ErrorKind = "validation_failure"
 	KindMalformedBody     ErrorKind = "malformed_body"
 	KindInvalidDateRange  ErrorKind = "invalid_date_range"
+	KindInvalidAPIVersion ErrorKind = "invalid_api_version"
 
 	KindUnauthorized ErrorKind = "unauthorized"
 
@@ -68,7 +69,6 @@ const (
 
 	KindUnknownRoute       ErrorKind = "unknown_route"
 	KindUnknownProfile     ErrorKind = "unknown_profile"
-	KindHiddenProfile      ErrorKind = "hidden_profile"
 	KindUnknownMatch       ErrorKind = "unknown_match"
 	KindUnknownSeason      ErrorKind = "unknown_season"
 	KindUnknownPlaylist    ErrorKind = "unknown_playlist"
@@ -80,6 +80,9 @@ const (
 	KindUnknownLeaderboard ErrorKind = "unknown_leaderboard"
 	KindUnknownItem        ErrorKind = "unknown_item"
 	KindUnknownWebhook     ErrorKind = "unknown_webhook"
+	KindUnknownWrapped     ErrorKind = "unknown_wrapped"
+
+	KindMethodNotAllowed ErrorKind = "method_not_allowed"
 
 	KindProfileUpdateTooSoon     ErrorKind = "profile_update_too_soon"
 	KindSubscriptionLimitReached ErrorKind = "subscription_limit_reached"
@@ -89,9 +92,10 @@ const (
 	KindRateLimited   ErrorKind = "rate_limited"
 	KindQuotaExceeded ErrorKind = "quota_exceeded"
 
-	KindInternal   ErrorKind = "internal"
-	KindTimeout    ErrorKind = "timeout"
-	KindOverloaded ErrorKind = "overloaded"
+	KindInternal              ErrorKind = "internal"
+	KindTimeout               ErrorKind = "timeout"
+	KindOverloaded            ErrorKind = "overloaded"
+	KindIncompleteLeaderboard ErrorKind = "incomplete_leaderboard"
 )
 
 // Error returns the kind as the API sent it, so printing an APIError's Kind shows the bare code.

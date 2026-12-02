@@ -164,7 +164,7 @@ try {
 	await statscc.profiles.get(id);
 } catch (error) {
 	if (error instanceof NotFoundError) {
-		// kind is unknown_profile or hidden_profile
+		// kind is unknown_profile, also for a hidden profile
 	} else if (error instanceof QuotaExceededError) {
 		console.log("quota resets in", error.retryAfter, "seconds");
 	} else if (error instanceof RateLimitError) {

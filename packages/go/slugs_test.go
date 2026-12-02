@@ -18,7 +18,12 @@ import (
 // slugMap is the part of openapi/slugs.json these tests read.
 type slugMap struct {
 	Kinds []struct {
-		Type          map[string]string `json:"type"`
+		Type   map[string]string `json:"type"`
+		Fields []struct {
+			Schema   string `json:"schema"`
+			Property string `json:"property"`
+			Shape    string `json:"shape"`
+		} `json:"fields"`
 		WebhookFields []struct {
 			Event string `json:"event"`
 			Path  string `json:"path"`
@@ -53,6 +58,36 @@ func TestASlugOfTheWrongKindDoesNotCompile(t *testing.T) {
 	for name, body := range cases {
 		if err := check(body); err == nil || !strings.Contains(err.Error(), "cannot use") {
 			t.Errorf("%s: %v, want a type error: %s", name, err, body)
+		}
+	}
+}
+
+func TestEveryFieldInTheSlugMapHasItsSlugTypeOnEverySchemaThatCarriesIt(t *testing.T) {
+	files := token.NewFileSet()
+
+	pkg, err := importer.ForCompiler(files, "source", nil).Import("github.com/stats-cc/sdk/packages/go")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	schemas := openAPI(t)["components"].(map[string]any)["schemas"].(map[string]any)
+
+	for _, kind := range readSlugMap(t).Kinds {
+		for _, field := range kind.Fields {
+			for name := range schemas {
+				if name != field.Schema && (field.Property == "" || !includes(schemas, name, field.Schema)) {
+					continue
+				}
+
+				typ := pkg.Scope().Lookup(name).Type()
+				if field.Property != "" {
+					typ = structField(t, typ, field.Property)
+				}
+
+				if got := slugAt(typ, field.Shape); got != kind.Type["go"] {
+					t.Errorf("%s.%s holds %s, want %s", name, field.Property, got, kind.Type["go"])
+				}
+			}
 		}
 	}
 }
@@ -177,4 +212,59 @@ func fieldType(t *testing.T, typ reflect.Type, path string) reflect.Type {
 	}
 
 	return typ
+}
+
+// includes reports whether the schema name includes base through allOf, directly or through another schema.
+func includes(schemas map[string]any, name, base string) bool {
+	parts, _ := schemas[name].(map[string]any)["allOf"].([]any)
+
+	for _, part := range parts {
+		ref, _ := part.(map[string]any)["$ref"].(string)
+		if parent, ok := strings.CutPrefix(ref, "#/components/schemas/"); ok &&
+			(parent == base || includes(schemas, parent, base)) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// structField is the type of the field of a struct type that holds the JSON name property.
+func structField(t *testing.T, typ types.Type, property string) types.Type {
+	t.Helper()
+	fields := typ.Underlying().(*types.Struct)
+
+	for i := range fields.NumFields() {
+		if strings.Split(reflect.StructTag(fields.Tag(i)).Get("json"), ",")[0] == property {
+			return fields.Field(i).Type()
+		}
+	}
+
+	t.Fatalf("%s has no field %s", typ, property)
+
+	return nil
+}
+
+// slugAt names the type in the place of typ that a slugs.json shape points at, looking through pointers.
+func slugAt(typ types.Type, shape string) string {
+	deref := func(typ types.Type) types.Type {
+		if pointer, ok := typ.(*types.Pointer); ok {
+			return pointer.Elem()
+		}
+
+		return typ
+	}
+
+	typ = deref(typ)
+
+	switch shape {
+	case "items":
+		typ = typ.Underlying().(*types.Slice).Elem()
+	case "keys":
+		typ = typ.Underlying().(*types.Map).Key()
+	case "values.keys":
+		typ = deref(typ.Underlying().(*types.Map).Elem()).Underlying().(*types.Map).Key()
+	}
+
+	return types.TypeString(typ, func(*types.Package) string { return "" })
 }

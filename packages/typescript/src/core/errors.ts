@@ -2,16 +2,18 @@ import type { RequestId, ValidationIssue } from "../generated/siege.js";
 import { parseRetryAfterSeconds, type Quota, type RateLimit } from "./response.js";
 
 /**
- * Every `kind` the API documents. The API may add more, so a `kind` is any string and these are the ones worth
+ * Every `kind` the API answers with. The API may add more, so a `kind` is any string and these are the ones worth
  * autocompleting
  */
 export type ErrorKind =
 	| "application_revoked"
-	| "hidden_profile"
+	| "incomplete_leaderboard"
 	| "internal"
+	| "invalid_api_version"
 	| "invalid_date_range"
 	| "ip_not_allowed"
 	| "malformed_body"
+	| "method_not_allowed"
 	| "missing_scope"
 	| "origin_not_allowed"
 	| "overloaded"
@@ -36,6 +38,7 @@ export type ErrorKind =
 	| "unknown_route"
 	| "unknown_season"
 	| "unknown_webhook"
+	| "unknown_wrapped"
 	| "validation_failure"
 	| (string & {});
 

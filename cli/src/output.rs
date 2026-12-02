@@ -81,7 +81,7 @@ pub fn search_results(results: &[SearchProfileEntity]) -> String {
 
             vec![
                 result.profile.username.clone(),
-                result.profile.platform.clone(),
+                result.profile.platform.to_string(),
                 result.profile.level.to_string(),
                 rank,
                 result.profile.id.clone(),
@@ -104,8 +104,8 @@ pub fn profile_matches(matches: &[ProfileMatchEntity]) -> String {
             let summary = &found.player_summary;
             vec![
                 found.ended_at.clone(),
-                found.playlist.clone(),
-                found.map.clone(),
+                found.playlist.to_string(),
+                found.map.to_string(),
                 summary.outcome.to_string(),
                 score(&found.scores, summary.team),
                 format!("{}/{}/{}", summary.kills, summary.deaths, summary.assists),
@@ -128,7 +128,7 @@ pub fn match_details(found: &MatchDetailsEntity) -> String {
         ("score", score(&found.scores, 0)),
         ("started", found.started_at.clone()),
         ("ended", found.ended_at.clone()),
-        ("datacenter", found.datacenter.clone()),
+        ("datacenter", found.datacenter.to_string()),
         ("rounds", found.rounds.len().to_string()),
     ]));
 
@@ -172,8 +172,8 @@ pub fn recent_matches(matches: &[MatchDetailsEntity]) -> String {
         .map(|found| {
             vec![
                 found.ended_at.clone(),
-                found.playlist.clone(),
-                found.map.clone(),
+                found.playlist.to_string(),
+                found.map.to_string(),
                 score(&found.scores, 0),
                 found.id.clone(),
             ]
@@ -200,7 +200,7 @@ pub fn leaderboard(entries: &[LeaderboardEntryEntity], stat: &str) -> String {
             vec![
                 format!("#{}", entry.position),
                 entry.profile.username.clone(),
-                entry.profile.platform.clone(),
+                entry.profile.platform.to_string(),
                 value,
                 entry.profile.id.clone(),
             ]

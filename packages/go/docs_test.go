@@ -59,6 +59,32 @@ func docsSDKsClient() *statscc.Client {
 	return client
 }
 
+// docs/sdks: config and slugs.
+func docsSDKsConfig(ctx context.Context) {
+	// snippet
+	client := statscc.NewClient("scc_sk_...", statscc.WithConfigCache(statscc.ConfigCacheOptions{}))
+
+	config, err := client.Config.Cached(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	profile, err := client.Profiles.Get(ctx, profileID, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if record, ok := profile.RankedSeasonRecords[config.Data.Constants.Slugs.CurrentSeason]; ok {
+		if rank, ok := config.Rank(record.Rank); ok {
+			fmt.Println(rank.Display)
+		}
+	}
+
+	gold, ok := config.Rank(statscc.RankSlug("v7-gold-ii"))
+	// snippet
+	fmt.Println(gold.Display, ok)
+}
+
 // docs/sdks: rate limits and quota.
 func docsSDKsRateLimits(ctx context.Context, client *statscc.Client) {
 	// snippet
@@ -105,7 +131,7 @@ func docsErrors(ctx context.Context, client *statscc.Client) {
 	var apiErr *statscc.APIError
 	switch {
 	case errors.Is(err, statscc.ErrNotFound):
-		// the kind is unknown_profile or hidden_profile
+		// the kind is unknown_profile
 	case errors.Is(err, statscc.ErrQuotaExceeded) && errors.As(err, &apiErr):
 		fmt.Println("quota resets in", apiErr.RetryAfter)
 	case errors.As(err, &apiErr):
@@ -206,6 +232,7 @@ func TestTheDocsSnippetsRun(t *testing.T) {
 	client := docsSDKsClient()
 
 	docsQuickstart(ctx)
+	docsSDKsConfig(ctx)
 	docsSDKsRateLimits(ctx, client)
 	docsSDKsPagination(ctx, client)
 	docsErrors(ctx, client)
