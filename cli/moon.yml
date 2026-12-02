@@ -23,13 +23,23 @@ tasks:
             # rustfmt's output is the same on every platform, so CI checks it once
             os: "linux"
 
+    blank-lines-check:
+        description: "Fail where a blank line the style rule asks for is missing, through the SDK generator's check."
+        command: "cargo run --quiet --package statscc-codegen --bin blank-lines --locked -- src tests"
+        inputs: ["group://sources", "/packages/rust/codegen/src/bin/blank-lines.rs"]
+        options:
+            # the check reads only the source, so CI runs it once
+            os: "linux"
+
     clippy:
         command: "cargo clippy --package statscc-cli --all-targets --locked"
         inputs: ["group://sources"]
 
     fix:
-        description: "Format the crate."
-        command: "cargo fmt --package statscc-cli"
+        description: "Format the crate, then add the missing blank lines."
+        script:
+            "cargo fmt --package statscc-cli && cargo run --quiet --package statscc-codegen --bin blank-lines -- --fix
+            src tests"
         options:
             cache: false
             runInCI: false
@@ -59,5 +69,5 @@ tasks:
     check:
         description: "Every check CI runs on the CLI."
         command: "noop"
-        deps: ["fmt-check", "clippy", "test", "package", "npm-check"]
+        deps: ["fmt-check", "blank-lines-check", "clippy", "test", "package", "npm-check"]
         inputs: ["group://sources"]

@@ -16,11 +16,18 @@ linter covers. `bun moon run typescript:fix` repairs trailing periods and blank 
 
 - oxfmt with the root `.oxfmtrc.json`: tabs at width 4, 120 columns, double quotes, trailing commas (**checked** by
   `bun moon run repo:format-check`)
-- Blank lines group a function body into steps, the way paragraphs group prose:
-    - A blank line after a statement or class member of three or more lines when another follows (**checked**). Single
-      lines sit together, and a single line may lead straight into a multi-line statement such as an `if` or a call with
-      an object argument. A comment above a statement belongs to it. Imports and re-exports are exempt
-    - A loop, `for` or `while`, gets a blank line on both sides unless it opens or closes its block (**checked**)
+
+### Blank lines
+
+oxfmt leaves blank lines to the author, so these rules group a function body into steps, the way paragraphs group prose
+(**checked** by `scripts/style-check.mjs` in `typescript:lint`):
+
+- A statement of three or more lines is followed by a blank line when another statement follows it, and so is a class
+  member. Single lines sit together, and a single line may lead straight into a multi-line statement, such as an `if` or
+  a call with an object argument
+- A loop, `for` or `while`, gets a blank line on both sides unless it opens or closes its block
+- A comment belongs to the statement under it, so the blank line goes above the comment
+- Imports and re-exports are exempt
 
 ```ts
 // Good

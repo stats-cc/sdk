@@ -26,17 +26,17 @@ blank lines.
 
 ### Blank lines
 
-gofmt leaves blank lines to the author, so these rules group a function body into readable steps (**checked** by
-`go:blank-lines-check`, repaired by `go:fix`):
+gofmt leaves blank lines to the author, so these rules group a function body into steps, the way paragraphs group prose
+(**checked** by `go:blank-lines-check`):
 
-- A statement of three or more lines is followed by a blank line when another statement follows it: a block such as an
-  `if`, `switch` or `select`, a call or literal broken over lines, a `go` or `defer` of a function literal. Single lines
-  sit together, and a single line may lead straight into a multi-line statement
+- A statement of three or more lines is followed by a blank line when another statement follows it, such as an `if`,
+  `switch` or `select`, a call or literal broken over lines, or a `go` or `defer` of a function literal. Single lines
+  sit together, and a single line may lead straight into a multi-line statement, such as an `if` or a call with a struct
+  literal
+- A loop, `for` or `for range`, gets a blank line on both sides unless it opens or closes its block
+- A comment belongs to the statement under it, so the blank line goes above the comment
 - The one exception is Go's own: an `if` that checks what the statement above it just assigned, such as `if err != nil`
   under the call that returned `err`, sits right under that statement however many lines it spans
-- A loop, `for` or `for range`, has a blank line before it unless it opens its block, and after it unless it closes its
-  block
-- A comment belongs to the statement under it, so the blank line goes above the comment
 
 ```go
 // Good

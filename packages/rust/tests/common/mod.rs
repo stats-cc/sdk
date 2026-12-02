@@ -218,6 +218,7 @@ pub fn example(schema: &Value, depth: usize) -> Value {
     match kind {
         "object" => {
             let mut fields = Map::new();
+
             for (name, property) in schema
                 .get("properties")
                 .and_then(Value::as_object)
@@ -226,12 +227,14 @@ pub fn example(schema: &Value, depth: usize) -> Value {
             {
                 fields.insert(name.clone(), example(property, depth + 1));
             }
+
             if let Some(additional) = schema
                 .get("additionalProperties")
                 .filter(|value| value.is_object())
             {
                 fields.insert("key".into(), example(additional, depth + 1));
             }
+
             Value::Object(fields)
         }
         "array" => json!([example(

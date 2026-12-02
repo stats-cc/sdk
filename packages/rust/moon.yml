@@ -29,13 +29,20 @@ tasks:
         command: "cargo fmt --package statscc --package statscc-codegen --check"
         inputs: ["group://sources"]
 
+    blank-lines-check:
+        description: "Fail where a blank line the style rule asks for is missing, in the SDK or its generator."
+        command: "cargo run --quiet --package statscc-codegen --bin blank-lines --locked -- src tests codegen/src"
+        inputs: ["group://sources"]
+
     clippy:
         command: "cargo clippy --package statscc --package statscc-codegen --all-targets --locked"
         inputs: ["group://sources"]
 
     fix:
-        description: "Format the crate and its generator."
-        command: "cargo fmt --package statscc --package statscc-codegen"
+        description: "Format the crate and its generator, then add the missing blank lines."
+        script:
+            "cargo fmt --package statscc --package statscc-codegen && cargo run --quiet --package statscc-codegen --bin
+            blank-lines -- --fix src tests codegen/src"
         options:
             cache: false
             runInCI: false
@@ -70,5 +77,5 @@ tasks:
     check:
         description: "Every check CI runs on the crate, on stable Rust. msrv runs on its own."
         command: "noop"
-        deps: ["generate-check", "fmt-check", "clippy", "test", "doc", "native-tls", "package"]
+        deps: ["generate-check", "fmt-check", "blank-lines-check", "clippy", "test", "doc", "native-tls", "package"]
         inputs: ["group://sources"]

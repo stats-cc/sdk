@@ -619,6 +619,7 @@ mod tests {
 			{ "id": "wh_01jcq7w8zk5m3n4p6r8t0v2x4z", "url": "https://example.com/hook", "events": ["match.ended", "profile.updated"], "status": "enabled", "subscriptions": 12 },
 		]))
 		.unwrap();
+
         assert_eq!(
             webhook_endpoints(&endpoints),
             "ID                             URL                       EVENTS                        STATUS   PROFILES\n\

@@ -10,8 +10,9 @@ The Rust in this repo is the `statscc` crate in `packages/rust`, its generator i
 `stats` command line in `cli`. This file is how they are written, and what a published library owes the people who
 depend on it.
 
-Rules marked **checked** fail CI through rustfmt, clippy, rustdoc or the compiler. The rest, the blank lines and the
-comment punctuation among them, are held in code review.
+Rules marked **checked** fail CI through rustfmt, clippy, rustdoc, the compiler or the blank-line check in
+`packages/rust/codegen/src/bin/blank-lines.rs`. The rest, the comment punctuation among them, are held in code review.
+`bun moon run rust:fix cli:fix` formats, then adds the missing blank lines.
 
 ## Commands
 
@@ -29,9 +30,18 @@ Run from the repo root. CI runs the same tasks.
 ## Formatting
 
 - rustfmt with the root `rustfmt.toml`, at its default indentation and width (**checked**)
-- A blank line after a multi-line block of three or more lines when another statement follows. Single lines sit
-  together, and a single line may lead straight into a multi-line block such as a builder, an `if` or a `match`
+
+### Blank lines
+
+rustfmt leaves blank lines to the author, so these rules group a function body into steps, the way paragraphs group
+prose (**checked** by `rust:blank-lines-check` and `cli:blank-lines-check`):
+
+- A statement of three or more lines is followed by a blank line when another statement follows it. Single lines sit
+  together, and a single line may lead straight into a multi-line statement, such as a builder, an `if` or a `match`
 - A loop, `for`, `while` or `loop`, gets a blank line on both sides unless it opens or closes its block
+- A comment belongs to the statement under it, so the blank line goes above the comment
+- The rules hold inside every block, a closure's included. `use` lines inside a block are exempt, and a macro's body,
+  such as `json!` or `tokio::select!`, is left to the author
 
 ```rust
 // Good

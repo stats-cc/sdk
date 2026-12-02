@@ -12,11 +12,18 @@ Rules marked **checked** fail CI, through the `[tool.ruff]`, `[tool.mypy]` and `
 ## Formatting
 
 - `ruff format` at a 120-column line, four spaces, double quotes (**checked**)
-- A blank line after a statement of three or more lines when another statement follows (**checked**). Single lines sit
-  together, and a single line may lead straight into a multi-line statement such as an `if`, a `with` or a call with its
-  arguments on their own lines. Imports and docstrings are exempt, and an attribute docstring belongs to the statement
-  above it
-- A loop, `for` or `while`, gets a blank line on both sides unless it opens or closes its block (**checked**)
+
+### Blank lines
+
+ruff leaves blank lines inside a function to the author, so these rules group a function body into steps, the way
+paragraphs group prose (**checked** by `scripts/style_check.py` in `python:lint`):
+
+- A statement of three or more lines is followed by a blank line when another statement follows it. Single lines sit
+  together, and a single line may lead straight into a multi-line statement, such as an `if`, a `with` or a call with
+  its arguments on their own lines
+- A loop, `for` or `while`, gets a blank line on both sides unless it opens or closes its block
+- A comment belongs to the statement under it, so the blank line goes above the comment
+- Imports and docstrings are exempt, and an attribute docstring belongs to the statement above it
 
 ```python
 # Good

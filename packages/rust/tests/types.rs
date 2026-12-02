@@ -62,6 +62,7 @@ fn a_tagged_union_keeps_a_variant_it_does_not_know() {
 		json!({ "provider": "fairfight", "reason": "aimbot", "created_at": "2025-05-20T08:30:00Z" }),
 	)
 	.unwrap();
+
     assert_eq!(unknown, ExternalBanEntity::Unknown);
 }
 
