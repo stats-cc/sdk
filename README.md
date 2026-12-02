@@ -6,13 +6,13 @@ Official SDKs and CLI for the [stats.cc](https://stats.cc) Rainbow Six Siege API
 OpenAPI document and wrapped in a hand-written client, so they all have the same operations, names, errors, retries,
 pagination and webhook verification.
 
-| Package                           | Install                                      |
-| --------------------------------- | -------------------------------------------- |
-| [TypeScript](packages/typescript) | `npm install @stats-cc/sdk`                  |
-| [Python](packages/python)         | `pip install statscc`                        |
-| [Rust](packages/rust)             | `cargo add statscc`                          |
-| [Go](packages/go)                 | `go get github.com/stats-cc/sdk/packages/go` |
-| [The `stats` CLI](cli)            | `cargo install statscc-cli`                  |
+| Package                           | Install                                                       |
+| --------------------------------- | ------------------------------------------------------------- |
+| [TypeScript](packages/typescript) | `npm install @stats-cc/sdk`                                   |
+| [Python](packages/python)         | `pip install statscc`                                         |
+| [Rust](packages/rust)             | `cargo add statscc`                                           |
+| [Go](packages/go)                 | `go get github.com/stats-cc/sdk/packages/go`                  |
+| [The `stats` CLI](cli)            | `npm install -g @stats-cc/cli` or `cargo install statscc-cli` |
 
 Each package's README covers its install, configuration, errors, pagination and webhooks.
 

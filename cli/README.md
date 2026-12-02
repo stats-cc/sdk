@@ -59,10 +59,16 @@ Ranked, Vital Signal
 ```
 
 - Commands print a summary for people. Add `--json` for the API's JSON, to pipe into `jq` or a script
-- `stats profiles get` reads the API's config once to name the season and ranks. Config never counts against your quota,
-  and `--json` skips it
 - Lists page through the API up to `--limit`, and each page counts against your quota
 - When a response carries quota state, the quota left is printed to standard error after the result
+
+## Config and slugs
+
+The API names seasons, ranks, playlists and other game concepts by slug, such as `v7-champion-i` or `ranked`, and its
+config says what each one means. A summary shows the name in place of the slug, reading the config at most once a run
+and only when it needs it, as `stats profiles get` does for the season and ranks. Config never counts against your
+quota. `--json` prints the slugs as the API sent them and reads no config. An option that takes a slug, such as
+`--playlist` or `--platform`, takes it as the API spells it.
 
 ## Webhooks
 

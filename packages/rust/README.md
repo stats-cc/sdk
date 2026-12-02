@@ -147,6 +147,7 @@ let gold = config.rank(&RankSlug::from("v7-gold-ii"));
   stopped or dropped
 - When refreshing a stale copy fails, `cached()` returns the old copy and passes the error to `on_refresh_error`
 - `config().get()` always fetches and never touches the cache. `SiegeConfig::from(entity)` wraps a config you fetched
+- `PlatformFamilySlug::all()` is the `platform` a leaderboard takes for every platform at once
 
 ```rust,no_run
 use std::time::Duration;

@@ -77,7 +77,34 @@ fast = client.with_options(timeout=3.0, max_retries=0)
 fast.config.get()
 ```
 
-### The config cache
+## Resources
+
+One method per API operation, grouped by resource. Path parameters are positional. Query parameters and bodies are
+keyword arguments with the API's own `snake_case` names.
+
+| Resource               | Methods                                                                                                                                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client.config`        | `get`, `objects`, and `cached`, `refresh`, `start_background_refresh` for the cache                                                                                                                  |
+| `client.profiles`      | `get`, `get_by_username`, `get_by_vanity`, `search`, `batch`, `get_summary`, `list_matches`, `list_encounters`, `list_maps`, `list_operators`, `list_datacenters`, `list_sessions`, `request_update` |
+| `client.matches`       | `get`, `batch`, `list_recent`                                                                                                                                                                        |
+| `client.leaderboards`  | `get_ranked`, `get_standard`, `get_level`, `get_mode`, `get_playlist`                                                                                                                                |
+| `client.distributions` | `get_ranks`                                                                                                                                                                                          |
+| `client.bans`          | `get_timeline`                                                                                                                                                                                       |
+| `client.items`         | `search`, `get`                                                                                                                                                                                      |
+| `client.webhooks`      | `list`, `verify`, `verify_signature`, and `profiles.list`, `profiles.add`, `profiles.remove`                                                                                                         |
+
+```python
+profiles = client.profiles.batch(profile_ids=["f67508fb-fd32-414e-8c8c-e1dff7b2eb92"])
+results = client.profiles.search(username="nordwind", platform="pc", limit=5)
+timeline = client.bans.get_timeline(interval="day")
+client.profiles.request_update("f67508fb-fd32-414e-8c8c-e1dff7b2eb92")
+```
+
+A key without the scope a route needs raises `MissingScopeError`. The config routes take a key with any scopes, and
+`config.get` never counts against the quota. A list parameter, such as `tags`, is sent once per item, so
+`tags=["Y8S3,Y8S4", "rarity_legendary"]` asks for legendary items from either season.
+
+## Config and slugs
 
 Every response names seasons, ranks, maps, operators and other game concepts by slug, and `GET /v2/config` says what
 each slug means. `client.config.get()` fetches it on every call. Turn on the cache to keep one copy in memory instead:
@@ -128,32 +155,27 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-## Resources
-
-One method per API operation, grouped by resource. Path parameters are positional. Query parameters and bodies are
-keyword arguments with the API's own `snake_case` names.
-
-| Resource               | Methods                                                                                                                                                                                              |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `client.config`        | `get`, `objects`, and `cached`, `refresh`, `start_background_refresh` for the cache                                                                                                                  |
-| `client.profiles`      | `get`, `get_by_username`, `get_by_vanity`, `search`, `batch`, `get_summary`, `list_matches`, `list_encounters`, `list_maps`, `list_operators`, `list_datacenters`, `list_sessions`, `request_update` |
-| `client.matches`       | `get`, `batch`, `list_recent`                                                                                                                                                                        |
-| `client.leaderboards`  | `get_ranked`, `get_standard`, `get_level`, `get_mode`, `get_playlist`                                                                                                                                |
-| `client.distributions` | `get_ranks`                                                                                                                                                                                          |
-| `client.bans`          | `get_timeline`                                                                                                                                                                                       |
-| `client.items`         | `search`, `get`                                                                                                                                                                                      |
-| `client.webhooks`      | `list`, `verify`, `verify_signature`, and `profiles.list`, `profiles.add`, `profiles.remove`                                                                                                         |
+Each kind of slug has its own type, such as `SeasonSlug`, `RankSlug` and `MapSlug`, and every response field that holds
+a slug has that type. A config lookup takes only its own kind, so mypy and pyright refuse a `PlatformSlug` where a
+`MapSlug` belongs. A parameter takes the slug type or a plain string. The SDK never checks a slug: an unknown one is
+sent as given, and a lookup of one returns `None`.
 
 ```python
-profiles = client.profiles.batch(profile_ids=["f67508fb-fd32-414e-8c8c-e1dff7b2eb92"])
-results = client.profiles.search(username="nordwind", platform="pc", limit=5)
-timeline = client.bans.get_timeline(interval="day")
-client.profiles.request_update("f67508fb-fd32-414e-8c8c-e1dff7b2eb92")
+from statscc import ALL_PLATFORM_FAMILIES, SiegeConfig
+
+config = SiegeConfig.from_entity(client.config.get())
+profile = client.profiles.get(profile_id)
+
+record = profile.ranked_season_records.get(config.data.constants.slugs.current_season)
+if record:
+    print(config.rank(record.rank))
+
+board = client.leaderboards.get_ranked(stat="rp", platform=ALL_PLATFORM_FAMILIES)
 ```
 
-A key without the scope a route needs raises `MissingScopeError`. The config routes take a key with any scopes, and
-`config.get` never counts against the quota. A list parameter, such as `tags`, is sent once per item, so
-`tags=["Y8S3,Y8S4", "rarity_legendary"]` asks for legendary items from either season.
+`SiegeConfig.from_entity` wraps a config you fetched yourself, and `client.config.cached()` returns one from the cache.
+Make a slug from a string with its type, as in `RankSlug("v7-gold-ii")`. `ALL_PLATFORM_FAMILIES` is the `all` a
+leaderboard's `platform` takes to combine every platform.
 
 ## Per-request options
 
@@ -347,30 +369,6 @@ with kind `unknown_webhook`. An endpoint's id is `wh_` and a ULID, typed `Webhoo
 lists values for is a `Literal`, so a `match` over it can be exhaustive, and a value the API adds later is kept as the
 string it sent. A field the API adds lands in the model's `model_extra`. The package ships `py.typed` and passes mypy
 and pyright in strict mode.
-
-### Slugs
-
-Each kind of slug has its own type, such as `SeasonSlug`, `RankSlug` and `MapSlug`, and every response field that holds
-a slug has that type. A config lookup takes only its own kind, so mypy and pyright refuse a `PlatformSlug` where a
-`MapSlug` belongs. A parameter takes the slug type or a plain string. The SDK never checks a slug: an unknown one is
-sent as given, and a lookup of one returns `None`.
-
-```python
-from statscc import ALL_PLATFORM_FAMILIES, SiegeConfig
-
-config = SiegeConfig.from_entity(client.config.get())
-profile = client.profiles.get(profile_id)
-
-record = profile.ranked_season_records.get(config.data.constants.slugs.current_season)
-if record:
-    print(config.rank(record.rank))
-
-board = client.leaderboards.get_ranked(stat="rp", platform=ALL_PLATFORM_FAMILIES)
-```
-
-`SiegeConfig.from_entity` wraps a config you fetched yourself, and `client.config.cached()` returns one from the cache.
-Make a slug from a string with its type, as in `RankSlug("v7-gold-ii")`. `ALL_PLATFORM_FAMILIES` is the `all` a
-leaderboard's `platform` takes to combine every platform.
 
 Ids are strings. `RequestId` (`req_`), `WebhookId` (`wh_`) and `WebhookEventId` (`evt_`) name the ones the developer
 platform hands out. Profile and match ids are UUIDs.

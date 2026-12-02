@@ -133,7 +133,8 @@ refresh.stop();
 
 The timer never keeps a process alive, and `using refresh = ...` stops it at the end of the block. `config.refresh()`
 fetches a new copy now. `config.get()` always fetches and never touches the cache. With the cache off, `cached()`,
-`refresh()` and `startBackgroundRefresh()` throw a `StatsCCError`.
+`refresh()` and `startBackgroundRefresh()` throw a `StatsCCError`. `SiegeConfig.from(entity)` wraps a config you fetched
+yourself, and `ALL_PLATFORM_FAMILIES` is the `platform` a leaderboard takes for every platform at once.
 
 ## Per-request options
 

@@ -126,6 +126,7 @@ sent.
   outside ranked, and `profile.updated` leaves out `level` while the game has reported none
 
 **READMEs.** Each package README has the same sections in the same order: Install, Quickstart, Configuration, Resources,
-Per-request options, Errors, Retries, Rate limits and quota, Pagination, Webhooks (Verifying requests, Subscribing
-profiles), Types, Development, License. A package adds a section only for what its language needs, such as Runtimes in
-TypeScript.
+Config and slugs, Per-request options, Errors, Retries, Rate limits and quota, Pagination, Webhooks (Verifying requests,
+Subscribing profiles), Types, Development, License. Config and slugs is the one place for the config cache, background
+refresh, the slug types and `SiegeConfig`. A package adds a section only for what its language needs. The CLI's README
+has Install, Log in, Look things up, Config and slugs, Webhooks, Errors, Development and License.
