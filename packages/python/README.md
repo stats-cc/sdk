@@ -82,16 +82,16 @@ fast.config.get()
 One method per API operation, grouped by resource. Path parameters are positional. Query parameters and bodies are
 keyword arguments with the API's own `snake_case` names.
 
-| Resource               | Methods                                                                                                                                                                                              |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `client.config`        | `get`, `objects`, and `cached`, `refresh`, `start_background_refresh` for the cache                                                                                                                  |
-| `client.profiles`      | `get`, `get_by_username`, `get_by_vanity`, `search`, `batch`, `get_summary`, `list_matches`, `list_encounters`, `list_maps`, `list_operators`, `list_datacenters`, `list_sessions`, `request_update` |
-| `client.matches`       | `get`, `batch`, `list_recent`                                                                                                                                                                        |
-| `client.leaderboards`  | `get_ranked`, `get_standard`, `get_level`, `get_mode`, `get_playlist`                                                                                                                                |
-| `client.distributions` | `get_ranks`                                                                                                                                                                                          |
-| `client.bans`          | `get_timeline`                                                                                                                                                                                       |
-| `client.items`         | `search`, `get`                                                                                                                                                                                      |
-| `client.webhooks`      | `list`, `verify`, `verify_signature`, and `profiles.list`, `profiles.add`, `profiles.remove`                                                                                                         |
+| Resource               | Methods                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client.config`        | `get`, `objects`, and `cached`, `refresh`, `start_background_refresh` for the cache                                                                                                                                 |
+| `client.profiles`      | `get`, `get_by_username`, `get_by_vanity`, `search`, `batch`, `get_summary`, `list_matches`, `list_encounters`, `list_maps`, `list_operators`, `list_datacenters`, `list_sessions`, `get_wrapped`, `request_update` |
+| `client.matches`       | `get`, `batch`, `list_recent`                                                                                                                                                                                       |
+| `client.leaderboards`  | `get_ranked`, `get_standard`, `get_level`, `get_mode`, `get_playlist`                                                                                                                                               |
+| `client.distributions` | `get_ranks`                                                                                                                                                                                                         |
+| `client.bans`          | `get_timeline`                                                                                                                                                                                                      |
+| `client.items`         | `search`, `get`                                                                                                                                                                                                     |
+| `client.webhooks`      | `list`, `verify`, `verify_signature`, and `profiles.list`, `profiles.add`, `profiles.remove`                                                                                                                        |
 
 ```python
 profiles = client.profiles.batch(profile_ids=["f67508fb-fd32-414e-8c8c-e1dff7b2eb92"])

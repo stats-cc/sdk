@@ -23,6 +23,7 @@ from statscc.types import (
     RankDistributionEntity,
     WebhookProfilesAddedEntity,
     WebhookProfilesRemovedEntity,
+    Wrapped,
 )
 
 from .document import document, example_body
@@ -141,10 +142,18 @@ CASES = [
     ),
     Case(
         "get_profile_sessions",
-        lambda c: c.profiles.list_sessions(PROFILE),
+        lambda c: c.profiles.list_sessions(PROFILE, playlist="ranked-solo"),
         "GET",
         f"/v2/profiles/{PROFILE}/sessions",
+        query=[("playlist", "ranked-solo")],
         returns=list,
+    ),
+    Case(
+        "get_profile_wrapped",
+        lambda c: c.profiles.get_wrapped(PROFILE),
+        "GET",
+        f"/v2/profiles/{PROFILE}/wrapped",
+        returns=Wrapped,
     ),
     Case(
         "update_profile",
@@ -206,10 +215,10 @@ CASES = [
     ),
     Case(
         "get_rank_distribution",
-        lambda c: c.distributions.get_ranks(season="system-override", platform="pc"),
+        lambda c: c.distributions.get_ranks(season="system-override", platform="pc", playlist="ranked-solo"),
         "GET",
         "/v2/distributions/ranks",
-        query=[("season", "system-override"), ("platform", "pc")],
+        query=[("season", "system-override"), ("platform", "pc"), ("playlist", "ranked-solo")],
         returns=RankDistributionEntity,
     ),
     Case(

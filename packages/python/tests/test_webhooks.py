@@ -73,7 +73,7 @@ def test_returns_profile_updated_events() -> None:
     assert isinstance(event, ProfileUpdatedEvent)
     assert event.type == "profile.updated"
     assert event.data.level == 312
-    assert [rank.playlist for rank in event.data.ranks] == ["ranked", "legend-division"]
+    assert [rank.playlist for rank in event.data.ranks] == ["ranked", "ranked-solo", "legend-division"]
 
 
 def test_passes_the_standard_webhooks_reference_vector() -> None:

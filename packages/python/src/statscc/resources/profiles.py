@@ -21,6 +21,7 @@ from ..types.params import (
     GetProfileMatchesParams,
     GetProfileOperatorsParams,
     GetProfileParams,
+    GetProfileSessionsParams,
     GetProfileSummaryParams,
     SearchProfilesParams,
 )
@@ -34,6 +35,7 @@ from ..types.siege import (
     ProfileSummaryEntity,
     RankedSeasonSessionEntity,
     SearchProfileEntity,
+    Wrapped,
 )
 from ..types.slugs import PlatformSlug
 
@@ -151,11 +153,23 @@ class Profiles(SyncAPIResource):
         return parse_list(DatacenterRecordEntity, raw.data)
 
     def list_sessions(
-        self, profile_id: str, *, options: RequestOptions | None = None
+        self, profile_id: str, *, options: RequestOptions | None = None, **params: Unpack[GetProfileSessionsParams]
     ) -> list[RankedSeasonSessionEntity]:
-        """`GET /v2/profiles/{profile_id}/sessions`: this season's ranked play grouped into sessions."""
-        raw = self._request("GET", f"/v2/profiles/{segment(profile_id)}/sessions", options=options)
+        """`GET /v2/profiles/{profile_id}/sessions`: this season's ranked play grouped into sessions.
+
+        Ranked Flex unless `playlist` is `ranked-solo`.
+        """
+        path = f"/v2/profiles/{segment(profile_id)}/sessions"
+        raw = self._request("GET", path, query=params, options=options)
         return parse_list(RankedSeasonSessionEntity, raw.data)
+
+    def get_wrapped(self, profile_id: str, *, options: RequestOptions | None = None) -> Wrapped:
+        """`GET /v2/profiles/{profile_id}/wrapped`: the profile's stats.cc Wrapped, its Siege year in review.
+
+        An unlisted, private or removed profile's raises `NotFoundError`.
+        """
+        raw = self._request("GET", f"/v2/profiles/{segment(profile_id)}/wrapped", options=options)
+        return parse(Wrapped, raw.data)
 
     def request_update(self, profile_id: str, *, options: RequestOptions | None = None) -> None:
         """`POST /v2/profiles/{profile_id}/update`: queue a fresh fetch from Ubisoft and a recompute.
@@ -269,11 +283,23 @@ class AsyncProfiles(AsyncAPIResource):
         return parse_list(DatacenterRecordEntity, raw.data)
 
     async def list_sessions(
-        self, profile_id: str, *, options: RequestOptions | None = None
+        self, profile_id: str, *, options: RequestOptions | None = None, **params: Unpack[GetProfileSessionsParams]
     ) -> list[RankedSeasonSessionEntity]:
-        """`GET /v2/profiles/{profile_id}/sessions`: this season's ranked play grouped into sessions."""
-        raw = await self._request("GET", f"/v2/profiles/{segment(profile_id)}/sessions", options=options)
+        """`GET /v2/profiles/{profile_id}/sessions`: this season's ranked play grouped into sessions.
+
+        Ranked Flex unless `playlist` is `ranked-solo`.
+        """
+        path = f"/v2/profiles/{segment(profile_id)}/sessions"
+        raw = await self._request("GET", path, query=params, options=options)
         return parse_list(RankedSeasonSessionEntity, raw.data)
+
+    async def get_wrapped(self, profile_id: str, *, options: RequestOptions | None = None) -> Wrapped:
+        """`GET /v2/profiles/{profile_id}/wrapped`: the profile's stats.cc Wrapped, its Siege year in review.
+
+        An unlisted, private or removed profile's raises `NotFoundError`.
+        """
+        raw = await self._request("GET", f"/v2/profiles/{segment(profile_id)}/wrapped", options=options)
+        return parse(Wrapped, raw.data)
 
     async def request_update(self, profile_id: str, *, options: RequestOptions | None = None) -> None:
         """`POST /v2/profiles/{profile_id}/update`: queue a fresh fetch from Ubisoft and a recompute.
@@ -304,6 +330,7 @@ class ProfilesWithResponse:
         self.list_operators = with_response(profiles.list_operators)
         self.list_datacenters = with_response(profiles.list_datacenters)
         self.list_sessions = with_response(profiles.list_sessions)
+        self.get_wrapped = with_response(profiles.get_wrapped)
         self.request_update = with_response(profiles.request_update)
 
 
@@ -322,4 +349,5 @@ class AsyncProfilesWithResponse:
         self.list_operators = async_with_response(profiles.list_operators)
         self.list_datacenters = async_with_response(profiles.list_datacenters)
         self.list_sessions = async_with_response(profiles.list_sessions)
+        self.get_wrapped = async_with_response(profiles.get_wrapped)
         self.request_update = async_with_response(profiles.request_update)
