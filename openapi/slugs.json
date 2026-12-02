@@ -1,0 +1,1252 @@
+{
+  "$comment": "Which fields and parameters of openapi/siege.json carry a slug of each config collection. Read by every generator; written by hand. See .agents/rules/sdk-config.md",
+  "shapes": {
+    "value": "the property is one slug, or null where the document allows it",
+    "items": "the property is an array of slugs",
+    "keys": "the property, or the schema itself when no property is named, is a map keyed by slug",
+    "values.keys": "the property is a map whose values are maps keyed by slug"
+  },
+  "kinds": [
+    {
+      "kind": "season",
+      "collection": "seasons",
+      "entity": "SeasonEntity",
+      "type": {
+        "typescript": "SeasonSlug",
+        "python": "SeasonSlug",
+        "rust": "SeasonSlug",
+        "go": "SeasonSlug"
+      },
+      "lookup": {
+        "typescript": "season",
+        "python": "season",
+        "rust": "season",
+        "go": "Season"
+      },
+      "fields": [
+        {
+          "schema": "BaseSeasonModeRecordEntity",
+          "property": "season",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigEntity",
+          "property": "seasons",
+          "shape": "keys"
+        },
+        {
+          "schema": "ConfigSlugConstants",
+          "property": "current_season",
+          "shape": "value"
+        },
+        {
+          "schema": "DatacenterRecordEntity",
+          "property": "season",
+          "shape": "value"
+        },
+        {
+          "schema": "FullProfileEntity",
+          "property": "legend_season_records",
+          "shape": "keys"
+        },
+        {
+          "schema": "FullProfileEntity",
+          "property": "max_rank_season",
+          "shape": "value"
+        },
+        {
+          "schema": "FullProfileEntity",
+          "property": "ranked_season_records",
+          "shape": "keys"
+        },
+        {
+          "schema": "FullProfileEntity",
+          "property": "season_datacenter_records",
+          "shape": "keys"
+        },
+        {
+          "schema": "FullProfileEntity",
+          "property": "season_mode_records",
+          "shape": "keys"
+        },
+        {
+          "schema": "LeaderboardEntity",
+          "property": "season",
+          "shape": "value"
+        },
+        {
+          "schema": "LeaderboardRecordEntity",
+          "property": "season",
+          "shape": "value"
+        },
+        {
+          "schema": "LegendSeasonRecordEntity",
+          "property": "season",
+          "shape": "value"
+        },
+        {
+          "schema": "RankDistributionEntity",
+          "property": "season",
+          "shape": "value"
+        },
+        {
+          "schema": "RankedSeasonRecordEntity",
+          "property": "season",
+          "shape": "value"
+        },
+        {
+          "schema": "SeasonEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [
+        {
+          "operation": "get_mode_leaderboard",
+          "name": "season",
+          "in": "query"
+        },
+        {
+          "operation": "get_playlist_leaderboard",
+          "name": "season",
+          "in": "query"
+        },
+        {
+          "operation": "get_profile_datacenters",
+          "name": "season",
+          "in": "query"
+        },
+        {
+          "operation": "get_profile_encounters",
+          "name": "season",
+          "in": "query"
+        },
+        {
+          "operation": "get_profile_maps",
+          "name": "season",
+          "in": "query"
+        },
+        {
+          "operation": "get_profile_matches",
+          "name": "season",
+          "in": "query"
+        },
+        {
+          "operation": "get_profile_operators",
+          "name": "season",
+          "in": "query"
+        },
+        {
+          "operation": "get_rank_distribution",
+          "name": "season",
+          "in": "query"
+        },
+        {
+          "operation": "get_ranked_leaderboard",
+          "name": "season",
+          "in": "query"
+        },
+        {
+          "operation": "get_standard_leaderboard",
+          "name": "season",
+          "in": "query"
+        }
+      ],
+      "webhook_fields": [
+        {
+          "event": "match.ended",
+          "path": "data.season"
+        }
+      ]
+    },
+    {
+      "kind": "rank_tier",
+      "collection": "rank_tiers",
+      "entity": "RankTierEntity",
+      "type": {
+        "typescript": "RankTierSlug",
+        "python": "RankTierSlug",
+        "rust": "RankTierSlug",
+        "go": "RankTierSlug"
+      },
+      "lookup": {
+        "typescript": "rankTier",
+        "python": "rank_tier",
+        "rust": "rank_tier",
+        "go": "RankTier"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "rank_tiers",
+          "shape": "keys"
+        },
+        {
+          "schema": "RankEntity",
+          "property": "tier",
+          "shape": "value"
+        },
+        {
+          "schema": "RankTierEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "rank",
+      "collection": "ranks",
+      "entity": "RankEntity",
+      "type": {
+        "typescript": "RankSlug",
+        "python": "RankSlug",
+        "rust": "RankSlug",
+        "go": "RankSlug"
+      },
+      "lookup": {
+        "typescript": "rank",
+        "python": "rank",
+        "rust": "rank",
+        "go": "Rank"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "ranks",
+          "shape": "keys"
+        },
+        {
+          "schema": "ConfigSlugConstants",
+          "property": "champion_rank",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigSlugConstants",
+          "property": "unranked_rank",
+          "shape": "value"
+        },
+        {
+          "schema": "LegendSeasonRecordEntity",
+          "property": "max_rank",
+          "shape": "value"
+        },
+        {
+          "schema": "LegendSeasonRecordEntity",
+          "property": "rank",
+          "shape": "value"
+        },
+        {
+          "schema": "LegendSessionEntity",
+          "property": "rank",
+          "shape": "value"
+        },
+        {
+          "schema": "RankDistributionRankEntity",
+          "property": "rank",
+          "shape": "value"
+        },
+        {
+          "schema": "RankEntity",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "RankedSeasonRecordEntity",
+          "property": "max_rank",
+          "shape": "value"
+        },
+        {
+          "schema": "RankedSeasonRecordEntity",
+          "property": "rank",
+          "shape": "value"
+        },
+        {
+          "schema": "RankedSeasonSessionEntity",
+          "property": "rank",
+          "shape": "value"
+        },
+        {
+          "schema": "SeasonEntity",
+          "property": "ranks",
+          "shape": "items"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": [
+        {
+          "event": "profile.updated",
+          "path": "data.ranks[].rank"
+        }
+      ]
+    },
+    {
+      "kind": "ctu",
+      "collection": "ctus",
+      "entity": "CTUEntity",
+      "type": {
+        "typescript": "CtuSlug",
+        "python": "CtuSlug",
+        "rust": "CtuSlug",
+        "go": "CTUSlug"
+      },
+      "lookup": {
+        "typescript": "ctu",
+        "python": "ctu",
+        "rust": "ctu",
+        "go": "CTU"
+      },
+      "fields": [
+        {
+          "schema": "CTUEntity",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigEntity",
+          "property": "ctus",
+          "shape": "keys"
+        },
+        {
+          "schema": "OperatorEntity",
+          "property": "ctu",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "difficulty_rating",
+      "collection": "difficulty_ratings",
+      "entity": "DifficultyRatingEntity",
+      "type": {
+        "typescript": "DifficultyRatingSlug",
+        "python": "DifficultyRatingSlug",
+        "rust": "DifficultyRatingSlug",
+        "go": "DifficultyRatingSlug"
+      },
+      "lookup": {
+        "typescript": "difficultyRating",
+        "python": "difficulty_rating",
+        "rust": "difficulty_rating",
+        "go": "DifficultyRating"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "difficulty_ratings",
+          "shape": "keys"
+        },
+        {
+          "schema": "DifficultyRatingEntity",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "OperatorEntity",
+          "property": "difficulty",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "operator_playstyle",
+      "collection": "operator_playstyles",
+      "entity": "OperatorPlaystyleEntity",
+      "type": {
+        "typescript": "OperatorPlaystyleSlug",
+        "python": "OperatorPlaystyleSlug",
+        "rust": "OperatorPlaystyleSlug",
+        "go": "OperatorPlaystyleSlug"
+      },
+      "lookup": {
+        "typescript": "operatorPlaystyle",
+        "python": "operator_playstyle",
+        "rust": "operator_playstyle",
+        "go": "OperatorPlaystyle"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "operator_playstyles",
+          "shape": "keys"
+        },
+        {
+          "schema": "OperatorEntity",
+          "property": "playstyles",
+          "shape": "items"
+        },
+        {
+          "schema": "OperatorPlaystyleEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "operator_position",
+      "collection": "operator_positions",
+      "entity": "OperatorPositionEntity",
+      "type": {
+        "typescript": "OperatorPositionSlug",
+        "python": "OperatorPositionSlug",
+        "rust": "OperatorPositionSlug",
+        "go": "OperatorPositionSlug"
+      },
+      "lookup": {
+        "typescript": "operatorPosition",
+        "python": "operator_position",
+        "rust": "operator_position",
+        "go": "OperatorPosition"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "operator_positions",
+          "shape": "keys"
+        },
+        {
+          "schema": "OperatorEntity",
+          "property": "position",
+          "shape": "value"
+        },
+        {
+          "schema": "OperatorPositionEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "operator_side",
+      "collection": "operator_sides",
+      "entity": "OperatorSideEntity",
+      "type": {
+        "typescript": "OperatorSideSlug",
+        "python": "OperatorSideSlug",
+        "rust": "OperatorSideSlug",
+        "go": "OperatorSideSlug"
+      },
+      "lookup": {
+        "typescript": "operatorSide",
+        "python": "operator_side",
+        "rust": "operator_side",
+        "go": "OperatorSide"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "operator_sides",
+          "shape": "keys"
+        },
+        {
+          "schema": "OperatorEntity",
+          "property": "side",
+          "shape": "value"
+        },
+        {
+          "schema": "OperatorSideEntity",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "TopOperatorsEntity",
+          "shape": "keys"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "operator",
+      "collection": "operators",
+      "entity": "OperatorEntity",
+      "type": {
+        "typescript": "OperatorSlug",
+        "python": "OperatorSlug",
+        "rust": "OperatorSlug",
+        "go": "OperatorSlug"
+      },
+      "lookup": {
+        "typescript": "operator",
+        "python": "operator",
+        "rust": "operator",
+        "go": "Operator"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "operators",
+          "shape": "keys"
+        },
+        {
+          "schema": "MatchRoundPlayerSummaryEntity",
+          "property": "operator",
+          "shape": "value"
+        },
+        {
+          "schema": "MinimalRoundPlayerEntity",
+          "property": "operator",
+          "shape": "value"
+        },
+        {
+          "schema": "OperatorEntity",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "ProfileOperatorStatsEntity",
+          "property": "operator",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "datacenter_family",
+      "collection": "datacenter_families",
+      "entity": "DatacenterFamilyEntity",
+      "type": {
+        "typescript": "DatacenterFamilySlug",
+        "python": "DatacenterFamilySlug",
+        "rust": "DatacenterFamilySlug",
+        "go": "DatacenterFamilySlug"
+      },
+      "lookup": {
+        "typescript": "datacenterFamily",
+        "python": "datacenter_family",
+        "rust": "datacenter_family",
+        "go": "DatacenterFamily"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "datacenter_families",
+          "shape": "keys"
+        },
+        {
+          "schema": "DatacenterEntity",
+          "property": "family",
+          "shape": "value"
+        },
+        {
+          "schema": "DatacenterFamilyEntity",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "DatacenterRecordEntity",
+          "property": "datacenter_family",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "datacenter",
+      "collection": "datacenters",
+      "entity": "DatacenterEntity",
+      "type": {
+        "typescript": "DatacenterSlug",
+        "python": "DatacenterSlug",
+        "rust": "DatacenterSlug",
+        "go": "DatacenterSlug"
+      },
+      "lookup": {
+        "typescript": "datacenter",
+        "python": "datacenter",
+        "rust": "datacenter",
+        "go": "Datacenter"
+      },
+      "fields": [
+        {
+          "schema": "BaseMatchEntity",
+          "property": "datacenter",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigEntity",
+          "property": "datacenters",
+          "shape": "keys"
+        },
+        {
+          "schema": "DatacenterEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [
+        {
+          "operation": "get_profile_matches",
+          "name": "datacenter",
+          "in": "query"
+        }
+      ],
+      "webhook_fields": []
+    },
+    {
+      "kind": "platform_family",
+      "collection": "platform_families",
+      "entity": "PlatformFamilyEntity",
+      "type": {
+        "typescript": "PlatformFamilySlug",
+        "python": "PlatformFamilySlug",
+        "rust": "PlatformFamilySlug",
+        "go": "PlatformFamilySlug"
+      },
+      "lookup": {
+        "typescript": "platformFamily",
+        "python": "platform_family",
+        "rust": "platform_family",
+        "go": "PlatformFamily"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "platform_families",
+          "shape": "keys"
+        },
+        {
+          "schema": "LeaderboardEntity",
+          "property": "platform_family",
+          "shape": "value"
+        },
+        {
+          "schema": "PlatformEntity",
+          "property": "family",
+          "shape": "value"
+        },
+        {
+          "schema": "PlatformFamilyEntity",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "RankDistributionEntity",
+          "property": "platform",
+          "shape": "value",
+          "also": [
+            "all"
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "operation": "get_level_leaderboard",
+          "name": "platform",
+          "in": "query",
+          "also": [
+            "all"
+          ]
+        },
+        {
+          "operation": "get_mode_leaderboard",
+          "name": "platform",
+          "in": "query",
+          "also": [
+            "all"
+          ]
+        },
+        {
+          "operation": "get_playlist_leaderboard",
+          "name": "platform",
+          "in": "query",
+          "also": [
+            "all"
+          ]
+        },
+        {
+          "operation": "get_rank_distribution",
+          "name": "platform",
+          "in": "query",
+          "also": [
+            "all"
+          ]
+        },
+        {
+          "operation": "get_ranked_leaderboard",
+          "name": "platform",
+          "in": "query",
+          "also": [
+            "all"
+          ]
+        },
+        {
+          "operation": "get_standard_leaderboard",
+          "name": "platform",
+          "in": "query",
+          "also": [
+            "all"
+          ]
+        }
+      ],
+      "webhook_fields": []
+    },
+    {
+      "kind": "platform",
+      "collection": "platforms",
+      "entity": "PlatformEntity",
+      "type": {
+        "typescript": "PlatformSlug",
+        "python": "PlatformSlug",
+        "rust": "PlatformSlug",
+        "go": "PlatformSlug"
+      },
+      "lookup": {
+        "typescript": "platform",
+        "python": "platform",
+        "rust": "platform",
+        "go": "Platform"
+      },
+      "fields": [
+        {
+          "schema": "BaseProfileEntity",
+          "property": "platform",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigEntity",
+          "property": "platforms",
+          "shape": "keys"
+        },
+        {
+          "schema": "PlatformEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [
+        {
+          "operation": "get_profile_by_username",
+          "name": "platform_slug",
+          "in": "path"
+        },
+        {
+          "operation": "search_profiles",
+          "name": "platform",
+          "in": "query"
+        }
+      ],
+      "webhook_fields": [
+        {
+          "event": "profile.updated",
+          "path": "data.platform"
+        }
+      ]
+    },
+    {
+      "kind": "region",
+      "collection": "regions",
+      "entity": "RegionEntity",
+      "type": {
+        "typescript": "RegionSlug",
+        "python": "RegionSlug",
+        "rust": "RegionSlug",
+        "go": "RegionSlug"
+      },
+      "lookup": {
+        "typescript": "region",
+        "python": "region",
+        "rust": "region",
+        "go": "Region"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "regions",
+          "shape": "keys"
+        },
+        {
+          "schema": "LeaderboardEntity",
+          "property": "region",
+          "shape": "value"
+        },
+        {
+          "schema": "LegendSeasonRecordEntity",
+          "property": "region",
+          "shape": "value"
+        },
+        {
+          "schema": "RegionEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [
+        {
+          "operation": "get_playlist_leaderboard",
+          "name": "region",
+          "in": "query"
+        }
+      ],
+      "webhook_fields": []
+    },
+    {
+      "kind": "playlist",
+      "collection": "playlists",
+      "entity": "PlaylistEntity",
+      "type": {
+        "typescript": "PlaylistSlug",
+        "python": "PlaylistSlug",
+        "rust": "PlaylistSlug",
+        "go": "PlaylistSlug"
+      },
+      "lookup": {
+        "typescript": "playlist",
+        "python": "playlist",
+        "rust": "playlist",
+        "go": "Playlist"
+      },
+      "fields": [
+        {
+          "schema": "BaseMatchEntity",
+          "property": "playlist",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigEntity",
+          "property": "playlists",
+          "shape": "keys"
+        },
+        {
+          "schema": "ConfigSlugConstants",
+          "property": "quick_match_playlist",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigSlugConstants",
+          "property": "ranked_playlist",
+          "shape": "value"
+        },
+        {
+          "schema": "LeaderboardEntity",
+          "property": "playlist",
+          "shape": "value"
+        },
+        {
+          "schema": "ModeEntity",
+          "property": "playlist",
+          "shape": "value"
+        },
+        {
+          "schema": "PlaylistEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [
+        {
+          "operation": "get_playlist_leaderboard",
+          "name": "playlist",
+          "in": "path"
+        },
+        {
+          "operation": "get_profile_encounters",
+          "name": "playlist",
+          "in": "query"
+        },
+        {
+          "operation": "get_profile_maps",
+          "name": "playlist",
+          "in": "query"
+        },
+        {
+          "operation": "get_profile_matches",
+          "name": "playlist",
+          "in": "query"
+        },
+        {
+          "operation": "get_profile_operators",
+          "name": "playlist",
+          "in": "query"
+        },
+        {
+          "operation": "get_profile_summary",
+          "name": "playlist",
+          "in": "query"
+        }
+      ],
+      "webhook_fields": [
+        {
+          "event": "profile.updated",
+          "path": "data.ranks[].playlist"
+        }
+      ]
+    },
+    {
+      "kind": "mode",
+      "collection": "modes",
+      "entity": "ModeEntity",
+      "type": {
+        "typescript": "ModeSlug",
+        "python": "ModeSlug",
+        "rust": "ModeSlug",
+        "go": "ModeSlug"
+      },
+      "lookup": {
+        "typescript": "mode",
+        "python": "mode",
+        "rust": "mode",
+        "go": "Mode"
+      },
+      "fields": [
+        {
+          "schema": "BaseMatchEntity",
+          "property": "mode",
+          "shape": "value"
+        },
+        {
+          "schema": "BaseSeasonModeRecordEntity",
+          "property": "mode",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigEntity",
+          "property": "modes",
+          "shape": "keys"
+        },
+        {
+          "schema": "ConfigSlugConstants",
+          "property": "ranked_bomb_mode",
+          "shape": "value"
+        },
+        {
+          "schema": "FullProfileEntity",
+          "property": "season_mode_records",
+          "shape": "values.keys"
+        },
+        {
+          "schema": "LeaderboardEntity",
+          "property": "mode",
+          "shape": "value"
+        },
+        {
+          "schema": "ModeEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [
+        {
+          "operation": "get_mode_leaderboard",
+          "name": "mode",
+          "in": "path"
+        }
+      ],
+      "webhook_fields": [
+        {
+          "event": "match.ended",
+          "path": "data.mode"
+        }
+      ]
+    },
+    {
+      "kind": "map",
+      "collection": "maps",
+      "entity": "MapEntity",
+      "type": {
+        "typescript": "MapSlug",
+        "python": "MapSlug",
+        "rust": "MapSlug",
+        "go": "MapSlug"
+      },
+      "lookup": {
+        "typescript": "map",
+        "python": "map",
+        "rust": "map",
+        "go": "Map"
+      },
+      "fields": [
+        {
+          "schema": "BaseMatchEntity",
+          "property": "map",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigEntity",
+          "property": "maps",
+          "shape": "keys"
+        },
+        {
+          "schema": "MapEntity",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "ProfileMapStatsEntity",
+          "property": "map",
+          "shape": "value"
+        }
+      ],
+      "parameters": [
+        {
+          "operation": "get_profile_matches",
+          "name": "map",
+          "in": "query"
+        },
+        {
+          "operation": "get_profile_operators",
+          "name": "map",
+          "in": "query"
+        }
+      ],
+      "webhook_fields": [
+        {
+          "event": "match.ended",
+          "path": "data.map"
+        }
+      ]
+    },
+    {
+      "kind": "end_game_reason",
+      "collection": "end_game_reasons",
+      "entity": "EndGameReasonEntity",
+      "type": {
+        "typescript": "EndGameReasonSlug",
+        "python": "EndGameReasonSlug",
+        "rust": "EndGameReasonSlug",
+        "go": "EndGameReasonSlug"
+      },
+      "lookup": {
+        "typescript": "endGameReason",
+        "python": "end_game_reason",
+        "rust": "end_game_reason",
+        "go": "EndGameReason"
+      },
+      "fields": [
+        {
+          "schema": "BaseMatchEntity",
+          "property": "end_reason",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigEntity",
+          "property": "end_game_reasons",
+          "shape": "keys"
+        },
+        {
+          "schema": "ConfigSlugConstants",
+          "property": "canceled_end_game_reason",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigSlugConstants",
+          "property": "finished_end_game_reason",
+          "shape": "value"
+        },
+        {
+          "schema": "EndGameReasonEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "round_end_reason",
+      "collection": "round_end_reasons",
+      "entity": "RoundEndReasonEntity",
+      "type": {
+        "typescript": "RoundEndReasonSlug",
+        "python": "RoundEndReasonSlug",
+        "rust": "RoundEndReasonSlug",
+        "go": "RoundEndReasonSlug"
+      },
+      "lookup": {
+        "typescript": "roundEndReason",
+        "python": "round_end_reason",
+        "rust": "round_end_reason",
+        "go": "RoundEndReason"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "round_end_reasons",
+          "shape": "keys"
+        },
+        {
+          "schema": "MatchRoundEntity",
+          "property": "end_reason",
+          "shape": "value"
+        },
+        {
+          "schema": "RoundEndReasonEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "ban_reason",
+      "collection": "ban_reasons",
+      "entity": "BanReasonEntity",
+      "type": {
+        "typescript": "BanReasonSlug",
+        "python": "BanReasonSlug",
+        "rust": "BanReasonSlug",
+        "go": "BanReasonSlug"
+      },
+      "lookup": {
+        "typescript": "banReason",
+        "python": "ban_reason",
+        "rust": "ban_reason",
+        "go": "BanReason"
+      },
+      "fields": [
+        {
+          "schema": "BanEntity",
+          "property": "reason",
+          "shape": "value"
+        },
+        {
+          "schema": "BanReasonEntity",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "BanTimelinePointEntity",
+          "property": "reason",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigEntity",
+          "property": "ban_reasons",
+          "shape": "keys"
+        },
+        {
+          "schema": "ConfigSlugConstants",
+          "property": "cheating_game_ban_reasons",
+          "shape": "items"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "external_ban_provider",
+      "collection": "external_ban_providers",
+      "entity": "ExternalBanProviderEntity",
+      "type": {
+        "typescript": "ExternalBanProviderSlug",
+        "python": "ExternalBanProviderSlug",
+        "rust": "ExternalBanProviderSlug",
+        "go": "ExternalBanProviderSlug"
+      },
+      "lookup": {
+        "typescript": "externalBanProvider",
+        "python": "external_ban_provider",
+        "rust": "external_ban_provider",
+        "go": "ExternalBanProvider"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "external_ban_providers",
+          "shape": "keys"
+        },
+        {
+          "schema": "ExternalBanProviderEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "external_ban_reason",
+      "collection": "external_ban_reasons",
+      "entity": "ExternalBanReasonEntity",
+      "type": {
+        "typescript": "ExternalBanReasonSlug",
+        "python": "ExternalBanReasonSlug",
+        "rust": "ExternalBanReasonSlug",
+        "go": "ExternalBanReasonSlug"
+      },
+      "lookup": {
+        "typescript": "externalBanReason",
+        "python": "external_ban_reason",
+        "rust": "external_ban_reason",
+        "go": "ExternalBanReason"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "external_ban_reasons",
+          "shape": "keys"
+        },
+        {
+          "schema": "ConfigSlugConstants",
+          "property": "cheating_external_ban_reasons",
+          "shape": "items"
+        },
+        {
+          "schema": "ExternalBanEntity",
+          "property": "reason",
+          "shape": "value"
+        },
+        {
+          "schema": "ExternalBanReasonEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
+    },
+    {
+      "kind": "profile_match_outcome",
+      "collection": "profile_match_outcomes",
+      "entity": "ProfileMatchOutcomeEntity",
+      "type": {
+        "typescript": "ProfileMatchOutcomeSlug",
+        "python": "ProfileMatchOutcomeSlug",
+        "rust": "ProfileMatchOutcomeSlug",
+        "go": "ProfileMatchOutcomeSlug"
+      },
+      "lookup": {
+        "typescript": "profileMatchOutcome",
+        "python": "profile_match_outcome",
+        "rust": "profile_match_outcome",
+        "go": "ProfileMatchOutcome"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "profile_match_outcomes",
+          "shape": "keys"
+        },
+        {
+          "schema": "MatchPlayerSummaryEntity",
+          "property": "outcome",
+          "shape": "value"
+        },
+        {
+          "schema": "ProfileMatchOutcomeEntity",
+          "property": "slug",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": [
+        {
+          "event": "match.ended",
+          "path": "data.profiles[].result"
+        }
+      ]
+    }
+  ]
+}
