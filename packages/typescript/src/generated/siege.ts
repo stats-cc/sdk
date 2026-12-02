@@ -88,8 +88,9 @@ export interface paths {
         /**
          * Get the rank distribution of a season
          * @description Returns how many ranked players hold each rank in one season, lowest rank first, with the
-         *     season's total, counted on one platform family or across every platform. Players who have not
-         *     placed are left out. A season with no counts answers an empty list of ranks
+         *     season's total, counted on one platform family or across every platform. Ranked Flex by
+         *     default, and Ranked Solo/Duo with `playlist=ranked-solo`. Players who have not placed are left
+         *     out. A season with no counts answers an empty list of ranks
          *
          *     The counts are recomputed periodically rather than live, and `last_updated` says when
          */
@@ -499,7 +500,7 @@ export interface paths {
         /**
          * List a profile's ranked sessions this season
          * @description Returns the current season's ranked play grouped into sessions, with the rank points gained or
-         *     lost across each one
+         *     lost across each one. Ranked Flex by default, and Ranked Solo/Duo with `playlist=ranked-solo`
          */
         get: operations["get_profile_sessions"];
         put?: never;
@@ -552,6 +553,33 @@ export interface paths {
          *     interval counted from a queued update that has not landed yet
          */
         post: operations["update_profile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/profiles/{profile_id}/wrapped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a profile's Wrapped
+         * @description Returns the profile's stats.cc Wrapped, its Siege year in review: time played, ranked
+         *     seasons, combat, operators, maps, the players it queued with and its rivals, each card null
+         *     when the player did not reach its minimum. The year is frozen once it ends, so the figures never
+         *     change, while the players on the cards are shown as they stand now: a player hidden at their
+         *     request or banned for cheating is shown as a hidden player
+         *
+         *     Only a listed profile's Wrapped is public. An unlisted, private or removed profile's is served
+         *     only to its owner, signed in on stats.cc, and answers 404 `unknown_profile` to everyone else
+         */
+        get: operations["get_profile_wrapped"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -809,6 +837,12 @@ export interface components {
         /** @description The identity and headline stats every profile response carries */
         BaseProfileEntity: {
             /**
+             * @description True for a player a match shows hidden at their request, absent otherwise. Their `id` and
+             *     `user_id` are then stand-ins valid only within that match, their `username` a placeholder
+             *     and their level 0, so a client links them to no profile
+             */
+            hidden?: boolean | null;
+            /**
              * Format: float
              * @description Lifetime headshot percentage, 0 to 100, and 0 when not yet known
              * @example 58.1
@@ -856,6 +890,7 @@ export interface components {
             external_bans: components["schemas"]["ExternalBanEntity"][];
             legend_session?: components["schemas"]["LegendSessionEntity"] | null;
             ranked_session?: components["schemas"]["RankedSeasonSessionEntity"] | null;
+            ranked_solo_session?: components["schemas"]["RankedSeasonSessionEntity"] | null;
         };
         /** @description A profile with a season's ranked record and its bans */
         BaseProfileWithRankedSummaryEntity: components["schemas"]["BaseProfileEntity"] & {
@@ -867,6 +902,8 @@ export interface components {
             legend_season_record?: components["schemas"]["LegendSeasonRecordEntity"] | null;
             ranked_season_mode_record?: components["schemas"]["BaseSeasonModeRecordEntity"] | null;
             ranked_season_record?: components["schemas"]["RankedSeasonRecordEntity"] | null;
+            ranked_solo_season_mode_record?: components["schemas"]["BaseSeasonModeRecordEntity"] | null;
+            ranked_solo_season_record?: components["schemas"]["RankedSeasonRecordEntity"] | null;
         };
         /** @description A profile's record in one mode over one season */
         BaseSeasonModeRecordEntity: {
@@ -877,9 +914,10 @@ export interface components {
             abandons: number;
             /**
              * Format: int32
-             * @description Assists, 0 where only the ranked record is known
+             * @description Assists. 0 where only Ubisoft's ranked record is known, and null where the season serves
+             *     that record whole, which counts none
              */
-            assists: number;
+            assists: number | null;
             /**
              * Format: int32
              * @description Deaths, by any cause
@@ -892,15 +930,16 @@ export interface components {
             draws: number;
             /**
              * Format: int32
-             * @description Headshot kills, 0 where only the ranked record is known
+             * @description Headshot kills, 0 or null as `assists` is
              */
-            headshots: number;
+            headshots: number | null;
             /**
              * Format: float
-             * @description Headshot percentage of kills, 0 to 100, and 0 where only the ranked record is known
+             * @description Headshot percentage of kills, 0 to 100. Where the season serves Ubisoft's ranked record, the
+             *     rate over the matches stats.cc recorded, and null or 0 with none recorded
              * @example 48.1
              */
-            hs: number;
+            hs: number | null;
             /**
              * Format: float
              * @description Kills per death, or the kills when there are no deaths
@@ -909,10 +948,12 @@ export interface components {
             kd: number;
             /**
              * Format: float
-             * @description Kills plus assists per death, or that sum when there are no deaths
+             * @description Kills plus assists per death, or that sum when there are no deaths. Where the season serves
+             *     Ubisoft's ranked record, the rate over the matches stats.cc recorded, and null or 0 with none
+             *     recorded
              * @example 1.48
              */
-            kda: number;
+            kda: number | null;
             /**
              * Format: int32
              * @description Kills of opponents
@@ -1063,6 +1104,11 @@ export interface components {
             round_end_reasons: Record<RoundEndReasonSlug, components["schemas"]["RoundEndReasonEntity"]>;
             /** @description The current and every past season */
             seasons: Record<SeasonSlug, components["schemas"]["SeasonEntity"]>;
+            /**
+             * @description Every announced season that has not started yet. A season moves into `seasons` the moment
+             *     it starts
+             */
+            upcoming_seasons: Record<SeasonSlug, components["schemas"]["SeasonEntity"]>;
         };
         /**
          * @description The game objects other payloads refer to by numeric game id, each keyed by that id and
@@ -1138,6 +1184,12 @@ export interface components {
              */
             finished_end_game_reason: EndGameReasonSlug;
             /**
+             * @description Key into `upcoming_seasons` for the season that starts next, absent until one is announced.
+             *     Its `started_at` is when the current season ends
+             * @example vital-signal
+             */
+            next_season?: SeasonSlug | null;
+            /**
              * @description Key into `playlists` for quick match
              * @example quick-match
              */
@@ -1157,6 +1209,12 @@ export interface components {
              * @example v7-unranked
              */
             unranked_rank: RankSlug;
+            /**
+             * @description Key into `end_game_reasons` for a match the game voided in progress because it banned a
+             *     player in it
+             * @example invalid
+             */
+            voided_end_game_reason: EndGameReasonSlug;
         };
         /** @description A counter-terrorist unit that operators belong to */
         CTUEntity: {
@@ -1421,7 +1479,8 @@ export interface components {
             is_verified?: boolean | null;
             /**
              * Format: int32
-             * @description Global leaderboard position, present only for a Champion-ranked profile
+             * @description Position on the current season's Ranked leaderboard for the profile's platform family,
+             *     absent when the profile is not on it
              * @example 42
              */
             leaderboard_position?: number | null;
@@ -1439,8 +1498,8 @@ export interface components {
              */
             linked_profile_ids?: string[] | null;
             /**
-             * @description Key into `seasons` for the season in which the profile reached its highest rank, absent
-             *     when it has no ranked record
+             * @description Key into `seasons` for the season in which the profile reached its highest Ranked rank,
+             *     absent when it has no Ranked record
              * @example system-override
              */
             max_rank_season?: SeasonSlug | null;
@@ -1454,6 +1513,24 @@ export interface components {
             platform_profiles: components["schemas"]["BaseProfileEntity"][];
             /** @description Ranked record per season, keyed by the season's key in `seasons` in `GET /v2/config` */
             ranked_season_records: Record<SeasonSlug, components["schemas"]["RankedSeasonRecordEntity"]>;
+            /**
+             * Format: int32
+             * @description Position on the current season's Ranked Solo/Duo leaderboard for the profile's platform
+             *     family, absent when the profile is not on it
+             * @example 17
+             */
+            ranked_solo_leaderboard_position?: number | null;
+            /**
+             * @description Key into `seasons` for the season in which the profile reached its highest Ranked Solo/Duo
+             *     rank, absent when it has no Ranked Solo/Duo record
+             * @example vital-signal
+             */
+            ranked_solo_max_rank_season?: SeasonSlug | null;
+            /**
+             * @description Ranked Solo/Duo record per season, keyed by the season's key in `seasons` in
+             *     `GET /v2/config`, on ranked's ranks. Empty for a profile that never played Ranked Solo/Duo
+             */
+            ranked_solo_season_records: Record<SeasonSlug, components["schemas"]["RankedSeasonRecordEntity"]>;
             /**
              * @deprecated
              * @description Always empty
@@ -1471,6 +1548,13 @@ export interface components {
             theme?: components["schemas"]["ProfileThemeEntity"] | null;
             /** @description Always empty */
             top_operators: components["schemas"]["TopOperatorsEntity"];
+            /**
+             * Format: date-time
+             * @description When stats.cc first saw the current username in any case, shown even while the owner hides
+             *     the history. Absent when the name predates the oldest recorded change
+             * @example 2024-03-02T10:00:00Z
+             */
+            username_first_seen_at?: string | null;
             /**
              * @description The owner's vanity name, lowercase, which the site serves the profile at as
              *     `stats.cc/siege/@<name>`. Absent when none is set or the profile does not hold
@@ -1974,6 +2058,12 @@ export interface components {
              * @description Headshot kills
              */
             headshots: number;
+            /**
+             * @description True for a player hidden at their request, absent otherwise. Their `profile_id` is then a
+             *     stand-in valid only within this match, used throughout its rounds, and their `username` a
+             *     placeholder
+             */
+            hidden?: boolean | null;
             /**
              * Format: int32
              * @description Kills of opponents
@@ -2802,6 +2892,7 @@ export interface components {
             /** @description The profile's own totals over the match */
             player_summary: components["schemas"]["MatchPlayerSummaryEntity"];
             ranked_session?: components["schemas"]["RankedSeasonSessionEntity"] | null;
+            ranked_solo_session?: components["schemas"]["RankedSeasonSessionEntity"] | null;
         };
         /** @description How a match ended for a profile, such as a win, loss or abandon */
         ProfileMatchOutcomeEntity: {
@@ -2993,8 +3084,12 @@ export interface components {
              * @description True when the owner has hidden every past username
              */
             all_aliases_hidden: boolean;
+            /** @description True when the owner turned off the frame a premium profile shows around its avatar */
+            avatar_frame_hidden: boolean;
             /** @description How much of the username history the owner has hidden */
             username_aliases: components["schemas"]["UsernameAliasSettingsEntity"];
+            /** @description Who can find the profile, set by staff at the owner's request */
+            visibility: components["schemas"]["ProfileVisibilityEntity"];
         };
         /** @description A profile's totals over a time window, forfeited matches left out */
         ProfileSummaryEntity: {
@@ -3085,6 +3180,11 @@ export interface components {
              */
             priority_min_interval_seconds: number;
         };
+        /**
+         * @description Who can find a profile
+         * @enum {string}
+         */
+        ProfileVisibilityEntity: "public" | "unlisted" | "private_link";
         /** @description How one season's ranked players are spread across the ranks */
         RankDistributionEntity: {
             /**
@@ -3333,7 +3433,8 @@ export interface components {
             display: components["schemas"]["LocalizedString"];
             /**
              * Format: date-time
-             * @description When the season ended, absent while it is the current season
+             * @description When the season ended, 1 ms before the next season started. Absent until the season is
+             *     over, so for the current season and every upcoming one
              * @example 2025-09-02T13:00:00Z
              */
             ended_at?: string | null;
@@ -3591,6 +3692,942 @@ export interface components {
              */
             removed: number;
         };
+        /** @description A profile's year in review. A card whose minimum the player did not meet is null, never zero */
+        Wrapped: {
+            best_match?: components["schemas"]["WrappedMatch"] | null;
+            casual?: components["schemas"]["WrappedCasual"] | null;
+            cheaters?: components["schemas"]["WrappedCheaters"] | null;
+            combat?: components["schemas"]["WrappedCombat"] | null;
+            comeback?: components["schemas"]["WrappedComeback"] | null;
+            favorite_victim?: components["schemas"]["WrappedRival"] | null;
+            maps?: components["schemas"]["WrappedMaps"] | null;
+            nemesis?: components["schemas"]["WrappedRival"] | null;
+            /** @description Time played, every mode counted */
+            opening: components["schemas"]["WrappedOpening"];
+            operators?: components["schemas"]["WrappedOperators"] | null;
+            persona?: components["schemas"]["WrappedPersona"] | null;
+            /** @description Who the Wrapped is for */
+            player: components["schemas"]["WrappedPlayer"];
+            playlists?: components["schemas"]["WrappedPlaylists"] | null;
+            ranked?: components["schemas"]["WrappedRanked"] | null;
+            shame?: components["schemas"]["WrappedShame"] | null;
+            signature_stat?: components["schemas"]["WrappedSignatureStat"] | null;
+            squad?: components["schemas"]["WrappedSquad"] | null;
+            /** @description When in the day they play, every mode counted */
+            when: components["schemas"]["WrappedWhen"];
+            /** @description The seasons the year spans */
+            year: components["schemas"]["WrappedYear"];
+        };
+        WrappedArcade: {
+            best?: components["schemas"]["WrappedArcadeBest"] | null;
+            favorite?: components["schemas"]["WrappedArcadeMode"] | null;
+            /**
+             * Format: int32
+             * @description Arcade and event matches played
+             */
+            matches: number;
+            /**
+             * Format: int32
+             * @description Different arcade and event modes played
+             */
+            modes_tried: number;
+        };
+        WrappedArcadeBest: {
+            /** @description The mode's English name */
+            mode: string;
+            /**
+             * Format: double
+             * @description Matches won over matches played, 0 to 1
+             */
+            win_rate: number;
+        };
+        WrappedArcadeMode: {
+            /**
+             * Format: int32
+             * @description Matches played
+             */
+            matches: number;
+            /** @description The mode's English name */
+            mode: string;
+        };
+        WrappedCasual: {
+            arcade?: components["schemas"]["WrappedArcade"] | null;
+            best_day?: components["schemas"]["WrappedWinsDay"] | null;
+            /**
+             * Format: int32
+             * @description Quick Match and unranked matches played
+             */
+            casual_matches: number;
+            /**
+             * Format: int32
+             * @description The most wins in a row, every mode counted
+             */
+            longest_win_streak_any_mode: number;
+            /**
+             * Format: int32
+             * @description Those matches lost or surrendered
+             */
+            losses: number;
+            /** @description The objective played most in those matches, in English */
+            most_played_mode?: string | null;
+            /**
+             * Format: double
+             * @description Wins over wins and losses, 0 to 1
+             */
+            win_rate: number;
+            /**
+             * Format: int32
+             * @description Those matches won
+             */
+            wins: number;
+        };
+        WrappedCheaters: {
+            /**
+             * Format: int32
+             * @description Opponents banned for cheating after a match against them
+             */
+            faced: number;
+            /**
+             * Format: int32
+             * @description Those matches lost
+             */
+            losses: number;
+            /**
+             * Format: int32
+             * @description Matches against one of them
+             */
+            matches: number;
+            /**
+             * Format: int32
+             * @description Those matches won
+             */
+            wins: number;
+        };
+        WrappedCombat: {
+            /**
+             * Format: int32
+             * @description Rounds with five kills
+             */
+            aces: number;
+            /**
+             * Format: int32
+             * @description Assists
+             */
+            assists: number;
+            /**
+             * Format: int32
+             * @description Clutches won against three or more
+             */
+            clutch_1v3_plus_wins: number;
+            /**
+             * Format: int32
+             * @description Clutches won
+             */
+            clutch_wins: number;
+            /**
+             * Format: int32
+             * @description Deaths
+             */
+            deaths: number;
+            /**
+             * Format: double
+             * @description Headshots per kill, 0 to 1
+             */
+            headshot_rate: number;
+            /**
+             * Format: int32
+             * @description Headshot kills
+             */
+            headshots: number;
+            /**
+             * Format: double
+             * @description Kills per death, to two decimals
+             */
+            kd: number;
+            /**
+             * Format: int32
+             * @description Kills
+             */
+            kills: number;
+            /**
+             * Format: int32
+             * @description Rounds with three kills
+             */
+            kills_3k: number;
+            /**
+             * Format: int32
+             * @description Rounds with four kills
+             */
+            kills_4k: number;
+            /**
+             * Format: int32
+             * @description Opening kills
+             */
+            opening_kills: number;
+            /** @description Where the player ranks */
+            percentiles: components["schemas"]["WrappedPercentiles"];
+            /**
+             * Format: int32
+             * @description Deaths by their own hand
+             */
+            suicides: number;
+            /**
+             * Format: int32
+             * @description Teammates killed
+             */
+            team_kills: number;
+            /**
+             * Format: int32
+             * @description Trade kills
+             */
+            trades: number;
+        };
+        WrappedComeback: {
+            /**
+             * Format: int32
+             * @description The most rounds the player's team trailed by before winning
+             */
+            deficit: number;
+            /** @description The map's English name */
+            map: string;
+        };
+        WrappedDay: {
+            /**
+             * @description The day as `YYYY-MM-DD` in UTC
+             * @example 2025-12-18
+             */
+            date: string;
+            /**
+             * Format: double
+             * @description Hours played on the day, to one decimal
+             */
+            hours: number;
+            /**
+             * Format: int32
+             * @description Matches started on the day
+             */
+            matches: number;
+        };
+        WrappedMap: {
+            /**
+             * @description The map's English name
+             * @example Club House
+             */
+            display: string;
+            /**
+             * Format: int32
+             * @description Matches played
+             */
+            matches: number;
+            /**
+             * @description A key of `maps` in `GET /v2/config`
+             * @example club-house
+             */
+            slug: MapSlug;
+            /**
+             * Format: double
+             * @description Matches won over matches played, 0 to 1
+             */
+            win_rate: number;
+        };
+        WrappedMaps: {
+            best?: components["schemas"]["WrappedMap"] | null;
+            /**
+             * Format: int32
+             * @description Maps played at least once
+             */
+            played: number;
+            /** @description Up to five maps by matches played */
+            top: components["schemas"]["WrappedMap"][];
+            worst?: components["schemas"]["WrappedMap"] | null;
+        };
+        WrappedMatch: {
+            /**
+             * @description The day as `YYYY-MM-DD` in UTC
+             * @example 2025-12-25
+             */
+            date: string;
+            /**
+             * Format: int32
+             * @description Deaths
+             */
+            deaths: number;
+            /**
+             * Format: int32
+             * @description Headshot kills
+             */
+            headshots?: number | null;
+            /**
+             * Format: int32
+             * @description Kills
+             */
+            kills: number;
+            /**
+             * @description The map's English name
+             * @example Villa
+             */
+            map: string;
+            /**
+             * @description The operator played most rounds, a key of `operators` in `GET /v2/config`
+             * @example ace
+             */
+            operator: OperatorSlug;
+            /** @description The result */
+            outcome: components["schemas"]["WrappedOutcome"];
+            /** @description Rounds won by each team, the player's first */
+            score: number[];
+        };
+        WrappedMonth: {
+            /**
+             * Format: double
+             * @description Hours played in the month, to one decimal
+             */
+            hours: number;
+            /**
+             * Format: int32
+             * @description Matches started in the month
+             */
+            matches: number;
+            /**
+             * @description The month as `YYYY-MM` in UTC. A month with no matches is left out
+             * @example 2026-03
+             */
+            month: string;
+        };
+        WrappedOpening: {
+            /**
+             * Format: int32
+             * @description Days with a match, in UTC
+             */
+            days_played: number;
+            /**
+             * @description The first match's start in UTC, as `YYYY-MM-DD HH:MM:SS.mmm`
+             * @example 2025-12-02 18:22:45.759
+             */
+            first_match_at: string;
+            /** @description Matches started in each UTC hour, 24 entries */
+            hour_of_day_utc: number[];
+            /**
+             * Format: double
+             * @description Hours played, to one decimal
+             */
+            hours: number;
+            /**
+             * Format: double
+             * @description Percentile of hours among every player of the year, 0 to 100
+             */
+            hours_percentile?: number | null;
+            /**
+             * Format: int32
+             * @description The most days in a row with a match
+             */
+            longest_day_streak: number;
+            /**
+             * Format: int32
+             * @description Matches lost or surrendered
+             */
+            losses: number;
+            marathon_day?: components["schemas"]["WrappedDay"] | null;
+            /**
+             * Format: int32
+             * @description Every match, cancels included
+             */
+            matches: number;
+            /**
+             * Format: int32
+             * @description Matches won, lost, abandoned, surrendered or drawn
+             */
+            matches_played: number;
+            /** @description Each month with a match, in order */
+            months: components["schemas"]["WrappedMonth"][];
+            /**
+             * Format: int32
+             * @description Rounds played
+             */
+            rounds: number;
+            /**
+             * Format: double
+             * @description Wins over wins and losses, 0 to 1
+             */
+            win_rate: number;
+            /**
+             * Format: int32
+             * @description Matches won
+             */
+            wins: number;
+        };
+        WrappedOperator: {
+            /**
+             * @description The operator's color as a hex code
+             * @example #419291
+             */
+            color: string;
+            /**
+             * @description The operator's English name
+             * @example Ela
+             */
+            display: string;
+            /**
+             * Format: double
+             * @description Headshots per kill, 0 to 1
+             */
+            headshot_rate: number;
+            /**
+             * Format: double
+             * @description Kills per death, to two decimals
+             */
+            kd: number;
+            /**
+             * Format: int32
+             * @description Kills
+             */
+            kills: number;
+            /**
+             * Format: int32
+             * @description Rounds played
+             */
+            rounds: number;
+            /** @description The side the operator plays */
+            side: components["schemas"]["WrappedSide"];
+            /**
+             * @description A key of `operators` in `GET /v2/config`
+             * @example ela
+             */
+            slug: OperatorSlug;
+            /**
+             * Format: double
+             * @description Rounds won over rounds played, 0 to 1
+             */
+            win_rate: number;
+        };
+        WrappedOperatorPercentile: {
+            /**
+             * @description The operator, a key of `operators` in `GET /v2/config`
+             * @example ela
+             */
+            operator: OperatorSlug;
+            /**
+             * Format: double
+             * @description Percentile among the operator's players, 0 to 100
+             */
+            percentile?: number | null;
+            /**
+             * Format: int32
+             * @description Players of the operator compared against
+             */
+            players?: number | null;
+            /**
+             * @description The stat compared
+             * @example kills
+             */
+            stat: string;
+            /**
+             * Format: double
+             * @description The player's value of it
+             */
+            value: number;
+        };
+        WrappedOperators: {
+            /**
+             * Format: int32
+             * @description Rounds on attack
+             */
+            attack_rounds: number;
+            best_win_rate?: components["schemas"]["WrappedOperator"] | null;
+            /**
+             * Format: int32
+             * @description Rounds on defense
+             */
+            defense_rounds: number;
+            /**
+             * Format: int32
+             * @description Operators played at least once
+             */
+            played: number;
+            /**
+             * Format: int32
+             * @description Operators in the game
+             */
+            roster: number;
+            /** @description Up to five operators by rounds played */
+            top: components["schemas"]["WrappedOperator"][];
+            top_percentile?: components["schemas"]["WrappedOperatorPercentile"] | null;
+        };
+        /**
+         * @description A match's result for the player
+         * @enum {string}
+         */
+        WrappedOutcome: "win" | "loss" | "draw";
+        /**
+         * @description A stat the percentiles cover
+         * @enum {string}
+         */
+        WrappedPercentileKey: "hours" | "kills" | "kd" | "headshot_rate" | "opening_kills_per_round" | "survival_rate" | "clutch_wins_per_100_rounds" | "assists_per_round" | "aces";
+        /**
+         * @description Percentiles against every player with 10 or more matches on the standard modes, 0 to 100. Hours
+         *     compare against every player of the year. A key is absent when the stat has no distribution
+         */
+        WrappedPercentiles: {
+            /**
+             * Format: double
+             * @description Aces
+             */
+            aces?: number | null;
+            /**
+             * Format: double
+             * @description Assists per round
+             */
+            assists_per_round?: number | null;
+            /**
+             * Format: double
+             * @description Clutches won per 100 rounds
+             */
+            clutch_wins_per_100_rounds?: number | null;
+            /**
+             * Format: double
+             * @description Headshots per kill
+             */
+            headshot_rate?: number | null;
+            /**
+             * Format: double
+             * @description Hours played
+             */
+            hours?: number | null;
+            /**
+             * Format: double
+             * @description Kills per death
+             */
+            kd?: number | null;
+            /**
+             * Format: double
+             * @description Kills
+             */
+            kills?: number | null;
+            /**
+             * Format: double
+             * @description Opening kills per round
+             */
+            opening_kills_per_round?: number | null;
+            /**
+             * Format: double
+             * @description Rounds survived per round
+             */
+            survival_rate?: number | null;
+        };
+        WrappedPersona: {
+            /** @description The persona whose score is highest, grinder when none stands out */
+            key: components["schemas"]["WrappedPersonaKey"];
+            /** @description Every persona's score */
+            scores: components["schemas"]["WrappedPersonaScores"];
+        };
+        /**
+         * @description A playstyle
+         * @enum {string}
+         */
+        WrappedPersonaKey: "entry_fragger" | "anchor" | "clutch_artist" | "headhunter" | "support" | "lurker" | "grinder";
+        /** @description Each persona's score, the percentile of the stat behind it. A persona with no score is absent */
+        WrappedPersonaScores: {
+            /**
+             * Format: double
+             * @description Rounds survived per round
+             */
+            anchor?: number | null;
+            /**
+             * Format: double
+             * @description Clutches won per 100 rounds
+             */
+            clutch_artist?: number | null;
+            /**
+             * Format: double
+             * @description Opening kills per round
+             */
+            entry_fragger?: number | null;
+            /**
+             * Format: double
+             * @description Hours played
+             */
+            grinder?: number | null;
+            /**
+             * Format: double
+             * @description Headshots per kill
+             */
+            headhunter?: number | null;
+            /**
+             * Format: double
+             * @description Closing kills per round
+             */
+            lurker?: number | null;
+            /**
+             * Format: double
+             * @description Assists per round
+             */
+            support?: number | null;
+        };
+        WrappedPlayer: {
+            /**
+             * @description The platform family of the profile, a key of `platform_families` in `GET /v2/config`
+             * @example pc
+             */
+            platform: PlatformFamilySlug;
+            /**
+             * @description The Ubisoft profile id
+             * @example 00000000-0000-4000-8000-000000000000
+             */
+            profile_id: string;
+            /** @description The username in their latest match of the year */
+            username: string;
+        };
+        WrappedPlaylists: {
+            /** @description Each group's matches */
+            matches: components["schemas"]["WrappedPlaylistValues_u32"];
+            /** @description Each group's share of matches, 0 to 1 */
+            mix: components["schemas"]["WrappedPlaylistValues_f64"];
+            /**
+             * @description The style the mix gives: `ranked_grinder`, `arcade_explorer`, `quick_match_regular` or `casual`
+             * @example ranked_grinder
+             */
+            style: string;
+        };
+        /** @description A value per playlist group. A group the player never played is absent */
+        WrappedPlaylistValues_f64: {
+            /** Format: double */
+            arcade_events?: number;
+            /** Format: double */
+            quick_match?: number;
+            /** Format: double */
+            ranked?: number;
+            /** Format: double */
+            unranked?: number;
+        };
+        /** @description A value per playlist group. A group the player never played is absent */
+        WrappedPlaylistValues_u32: {
+            /** Format: int32 */
+            arcade_events?: number;
+            /** Format: int32 */
+            quick_match?: number;
+            /** Format: int32 */
+            ranked?: number;
+            /** Format: int32 */
+            unranked?: number;
+        };
+        WrappedRank: {
+            /**
+             * @description The rank's English name
+             * @example Diamond III
+             */
+            display: string;
+            /**
+             * @description A key of `ranks` in `GET /v2/config`
+             * @example v7-diamond-iii
+             */
+            slug: RankSlug;
+        };
+        WrappedRanked: {
+            best_day?: components["schemas"]["WrappedRankPointsDay"] | null;
+            /**
+             * Format: int32
+             * @description The most ranked losses in a row
+             */
+            longest_loss_streak: number;
+            /**
+             * Format: int32
+             * @description The most ranked wins in a row
+             */
+            longest_win_streak: number;
+            /**
+             * Format: int32
+             * @description Ranked matches played
+             */
+            ranked_matches: number;
+            /** @description Rollbacks over the year */
+            rollbacks: components["schemas"]["WrappedRollbacks"];
+            /** @description Rank points over the year */
+            rp: components["schemas"]["WrappedRankPoints"];
+            /** @description Each season with a ranked record, in order */
+            seasons: components["schemas"]["WrappedRankedSeason"][];
+            worst_day?: components["schemas"]["WrappedRankPointsDay"] | null;
+        };
+        WrappedRankedSeason: {
+            /** @description The rank at the season's end */
+            final_rank: components["schemas"]["WrappedRank"];
+            /**
+             * Format: int32
+             * @description Rank points at the season's end
+             */
+            final_rp: number;
+            /**
+             * Format: int32
+             * @description Ranked losses in the season, as Ubisoft counts them
+             */
+            losses: number;
+            /** @description The highest rank reached */
+            peak_rank: components["schemas"]["WrappedRank"];
+            /**
+             * Format: int32
+             * @description The most rank points held
+             */
+            peak_rp: number;
+            /**
+             * Format: int32
+             * @description Rollbacks in the season
+             */
+            rollbacks: number;
+            /**
+             * Format: int64
+             * @description Rank points the season's matches moved, rollbacks left out
+             */
+            rp_net: number;
+            /** @description The season */
+            season: components["schemas"]["WrappedSeason"];
+            /**
+             * Format: int32
+             * @description Ranked wins in the season, as Ubisoft counts them
+             */
+            wins: number;
+        };
+        WrappedRankPoints: {
+            /**
+             * Format: int64
+             * @description Rank points won in matches whose change is known
+             */
+            gained: number;
+            /**
+             * Format: int64
+             * @description Rank points lost in those matches, as a positive number
+             */
+            lost: number;
+            /**
+             * Format: int32
+             * @description Ranked matches whose change is known
+             */
+            matches_counted: number;
+            /**
+             * Format: int64
+             * @description Gained less lost
+             */
+            net: number;
+        };
+        WrappedRankPointsDay: {
+            /**
+             * @description The day as `YYYY-MM-DD` in UTC
+             * @example 2026-03-04
+             */
+            date: string;
+            /**
+             * Format: int64
+             * @description Rank points the day's matches moved
+             */
+            rp: number;
+        };
+        WrappedRival: {
+            /** @description Whether the player is hidden, shown masked with no avatar */
+            hidden: boolean;
+            /**
+             * Format: int32
+             * @description Times they killed the player
+             */
+            killed_you: number;
+            /** @description Their profile id, null when hidden */
+            profile_id?: string | null;
+            /** @description The Ubisoft user id behind their avatar, null when hidden or unknown */
+            user_id?: string | null;
+            /** @description Their latest username, or the stand-in for a hidden player */
+            username: string;
+            /**
+             * Format: int32
+             * @description Times the player killed them
+             */
+            you_killed_them: number;
+        };
+        WrappedRollbacks: {
+            /**
+             * Format: int64
+             * @description The largest single refund, 0 with none
+             */
+            biggest_refund: number;
+            /**
+             * Format: int32
+             * @description Rank point changes with no match behind them
+             */
+            count: number;
+            /**
+             * Format: int64
+             * @description Refunded less taken back
+             */
+            net: number;
+            /**
+             * Format: int64
+             * @description Rank points given back, summed
+             */
+            refunded: number;
+            /**
+             * Format: int32
+             * @description Rollbacks that gave rank points back
+             */
+            refunded_count: number;
+            /**
+             * Format: int64
+             * @description Rank points taken back, as a positive number
+             */
+            taken_back: number;
+            /**
+             * Format: int32
+             * @description Rollbacks that took rank points back
+             */
+            taken_back_count: number;
+        };
+        /** @description One season of the year, with the art the site shows for it */
+        WrappedSeason: {
+            /**
+             * @description The year and season code
+             * @example Y11S3
+             */
+            code: string;
+            /**
+             * @description The season's primary color as a hex code
+             * @example #ffd161
+             */
+            color: string;
+            /**
+             * @description The season's English name
+             * @example Split Fire
+             */
+            display: string;
+            /**
+             * @description A key of `seasons` in `GET /v2/config`
+             * @example split-fire
+             */
+            slug: SeasonSlug;
+        };
+        WrappedShame: {
+            /**
+             * Format: int32
+             * @description Matches left before the end
+             */
+            abandons: number;
+            /**
+             * Format: int32
+             * @description The most losses in a row, every mode counted
+             */
+            longest_loss_streak_any_mode: number;
+            /**
+             * Format: int32
+             * @description Rounds in which they died first
+             */
+            opening_deaths: number;
+            /**
+             * Format: int32
+             * @description Deaths by their own hand
+             */
+            suicides: number;
+            /**
+             * Format: int32
+             * @description Teammates killed
+             */
+            team_kills: number;
+            worst_match?: components["schemas"]["WrappedMatch"] | null;
+        };
+        /**
+         * @description The side an operator plays
+         * @enum {string}
+         */
+        WrappedSide: "attacker" | "defender";
+        WrappedSignatureStat: {
+            /** @description The stat */
+            key: components["schemas"]["WrappedPercentileKey"];
+            /**
+             * Format: double
+             * @description Its percentile, 0 to 100
+             */
+            percentile: number;
+        };
+        WrappedSquad: {
+            best_duo?: components["schemas"]["WrappedSquadmate"] | null;
+            /**
+             * Format: int32
+             * @description Different players met in any match
+             */
+            players_met: number;
+            /** @description Up to seven teammates by matches together */
+            top: components["schemas"]["WrappedSquadmate"][];
+        };
+        WrappedSquadmate: {
+            /** @description Whether the player is hidden, shown masked with no avatar */
+            hidden: boolean;
+            /**
+             * Format: int32
+             * @description Matches on the same team
+             */
+            matches: number;
+            /** @description Their profile id, null when hidden */
+            profile_id?: string | null;
+            /** @description The Ubisoft user id behind their avatar, null when hidden or unknown */
+            user_id?: string | null;
+            /** @description Their latest username, or the stand-in for a hidden player */
+            username: string;
+            /**
+             * Format: double
+             * @description Those matches won over those played, 0 to 1
+             */
+            win_rate: number;
+        };
+        WrappedWhen: {
+            /** @description What the hours are measured in, as the card words it */
+            basis: string;
+            /** @description Matches started in each hour, 0 to 23, in the local time of each match's datacenter */
+            hour_of_day_local: number[];
+            /** @description The label the shares give */
+            label: components["schemas"]["WrappedWhenLabel"];
+            /**
+             * Format: double
+             * @description Share of matches started from 05:00 to 10:00 local time, 0 to 1
+             */
+            morning_share: number;
+            /**
+             * Format: double
+             * @description Share of matches started from 22:00 to 04:00 local time, 0 to 1
+             */
+            night_share: number;
+            /**
+             * Format: int32
+             * @description The local hour with the most matches
+             */
+            peak_hour: number;
+        };
+        /**
+         * @description When a player plays: a night owl starts a quarter of their matches from 22:00 to 04:00, an early
+         *     bird a fifth from 05:00 to 10:00, and anyone else plays in prime time
+         * @enum {string}
+         */
+        WrappedWhenLabel: "night_owl" | "early_bird" | "prime_time";
+        WrappedWinsDay: {
+            /** @description The day as `YYYY-MM-DD` in UTC */
+            date: string;
+            /**
+             * Format: int32
+             * @description Matches won that day
+             */
+            wins: number;
+        };
+        WrappedYear: {
+            /**
+             * @description The first season's start, RFC 3339
+             * @example 2025-12-02T14:00:00Z
+             */
+            from: string;
+            /**
+             * @description The year's name on the cards
+             * @example 2026
+             */
+            label: string;
+            /** @description The seasons in order */
+            seasons: components["schemas"]["WrappedSeason"][];
+            /**
+             * @description The last season's end, RFC 3339
+             * @example 2026-12-01T13:00:00Z
+             */
+            to: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3670,6 +4707,7 @@ export type ProfileSettingsEntity = components['schemas']['ProfileSettingsEntity
 export type ProfileSummaryEntity = components['schemas']['ProfileSummaryEntity'];
 export type ProfileThemeEntity = components['schemas']['ProfileThemeEntity'];
 export type ProfileUpdateConstants = components['schemas']['ProfileUpdateConstants'];
+export type ProfileVisibilityEntity = components['schemas']['ProfileVisibilityEntity'];
 export type RankDistributionEntity = components['schemas']['RankDistributionEntity'];
 export type RankDistributionRankEntity = components['schemas']['RankDistributionRankEntity'];
 export type RankedSeasonRecordEntity = components['schemas']['RankedSeasonRecordEntity'];
@@ -3697,6 +4735,50 @@ export type WebhookProfilesAddedEntity = components['schemas']['WebhookProfilesA
 export type WebhookProfilesBody = components['schemas']['WebhookProfilesBody'];
 export type WebhookProfilesPageEntity = components['schemas']['WebhookProfilesPageEntity'];
 export type WebhookProfilesRemovedEntity = components['schemas']['WebhookProfilesRemovedEntity'];
+export type Wrapped = components['schemas']['Wrapped'];
+export type WrappedArcade = components['schemas']['WrappedArcade'];
+export type WrappedArcadeBest = components['schemas']['WrappedArcadeBest'];
+export type WrappedArcadeMode = components['schemas']['WrappedArcadeMode'];
+export type WrappedCasual = components['schemas']['WrappedCasual'];
+export type WrappedCheaters = components['schemas']['WrappedCheaters'];
+export type WrappedCombat = components['schemas']['WrappedCombat'];
+export type WrappedComeback = components['schemas']['WrappedComeback'];
+export type WrappedDay = components['schemas']['WrappedDay'];
+export type WrappedMap = components['schemas']['WrappedMap'];
+export type WrappedMaps = components['schemas']['WrappedMaps'];
+export type WrappedMatch = components['schemas']['WrappedMatch'];
+export type WrappedMonth = components['schemas']['WrappedMonth'];
+export type WrappedOpening = components['schemas']['WrappedOpening'];
+export type WrappedOperator = components['schemas']['WrappedOperator'];
+export type WrappedOperatorPercentile = components['schemas']['WrappedOperatorPercentile'];
+export type WrappedOperators = components['schemas']['WrappedOperators'];
+export type WrappedOutcome = components['schemas']['WrappedOutcome'];
+export type WrappedPercentileKey = components['schemas']['WrappedPercentileKey'];
+export type WrappedPercentiles = components['schemas']['WrappedPercentiles'];
+export type WrappedPersona = components['schemas']['WrappedPersona'];
+export type WrappedPersonaKey = components['schemas']['WrappedPersonaKey'];
+export type WrappedPersonaScores = components['schemas']['WrappedPersonaScores'];
+export type WrappedPlayer = components['schemas']['WrappedPlayer'];
+export type WrappedPlaylists = components['schemas']['WrappedPlaylists'];
+export type WrappedPlaylistValues_f64 = components['schemas']['WrappedPlaylistValues_f64'];
+export type WrappedPlaylistValues_u32 = components['schemas']['WrappedPlaylistValues_u32'];
+export type WrappedRank = components['schemas']['WrappedRank'];
+export type WrappedRanked = components['schemas']['WrappedRanked'];
+export type WrappedRankedSeason = components['schemas']['WrappedRankedSeason'];
+export type WrappedRankPoints = components['schemas']['WrappedRankPoints'];
+export type WrappedRankPointsDay = components['schemas']['WrappedRankPointsDay'];
+export type WrappedRival = components['schemas']['WrappedRival'];
+export type WrappedRollbacks = components['schemas']['WrappedRollbacks'];
+export type WrappedSeason = components['schemas']['WrappedSeason'];
+export type WrappedShame = components['schemas']['WrappedShame'];
+export type WrappedSide = components['schemas']['WrappedSide'];
+export type WrappedSignatureStat = components['schemas']['WrappedSignatureStat'];
+export type WrappedSquad = components['schemas']['WrappedSquad'];
+export type WrappedSquadmate = components['schemas']['WrappedSquadmate'];
+export type WrappedWhen = components['schemas']['WrappedWhen'];
+export type WrappedWhenLabel = components['schemas']['WrappedWhenLabel'];
+export type WrappedWinsDay = components['schemas']['WrappedWinsDay'];
+export type WrappedYear = components['schemas']['WrappedYear'];
 export type $defs = Record<string, never>;
 export interface operations {
     get_ban_timeline: {
@@ -3788,7 +4870,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -3984,7 +5066,24 @@ export interface operations {
                     "application/json": components["schemas"]["ConfigObjectsEntity"];
                 };
             };
-            /** @description The request sent a key that may not be used. Its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`). The route answers without a key */
+            /** @description The request sent a key that is unknown, revoked, deleted, expired or suspended (`unauthorized`). The route answers without a key */
+            401: {
+                headers: {
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The request sent a key that may not be used. Its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`). The route answers without a key */
             403: {
                 headers: {
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
@@ -4075,6 +5174,13 @@ export interface operations {
                  */
                 platform?: SlugParam<PlatformFamilySlug> | "all";
                 /**
+                 * @description Playlist slug whose rank board to count, as listed under `playlists` in the config
+                 *     endpoint: `ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist
+                 *     whose matches move neither rank answers an empty list of ranks
+                 * @example ranked-solo
+                 */
+                playlist?: SlugParam<PlaylistSlug>;
+                /**
                  * @description Season slug, a key of `seasons` in `GET /v2/config`. Defaults to the current season
                  * @example split-fire
                  */
@@ -4149,7 +5255,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -4172,7 +5278,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The season is not one the config lists (`unknown_season`) */
+            /** @description The season is not one the config lists (`unknown_season`), or the playlist is not one it lists (`unknown_playlist`) */
             404: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -4404,7 +5510,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -4597,7 +5703,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -4823,7 +5929,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -5067,7 +6173,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -5316,7 +6422,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -5553,7 +6659,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -5790,7 +6896,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -6599,7 +7705,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The platform is not one the config lists (`unknown_platform`), no profile on it has this username (`unknown_profile`), or the profile is hidden at its owner's request (`hidden_profile`) */
+            /** @description The platform is not one the config lists (`unknown_platform`), or no profile on it is found by this username (`unknown_profile`) */
             404: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -6716,7 +7822,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile
+                 * @description UUID of the profile, or the private id a private link serves it at
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -6822,7 +7928,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description No profile has this id (`unknown_profile`), or it is hidden at its owner's request (`hidden_profile`) */
+            /** @description No profile is served at this id (`unknown_profile`) */
             404: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -6940,7 +8046,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile
+                 * @description UUID of the profile, or the private id a private link serves it at
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -7046,7 +8152,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the season is not one the config lists (`unknown_season`) */
+            /** @description No profile is served at this id (`unknown_profile`), or the season is not one the config lists (`unknown_season`) */
             404: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -7181,7 +8287,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile
+                 * @description UUID of the profile, or the private id a private link serves it at
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -7287,7 +8393,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the season (`unknown_season`) or playlist (`unknown_playlist`) is not one the config lists */
+            /** @description No profile is served at this id (`unknown_profile`), or the season (`unknown_season`) or playlist (`unknown_playlist`) is not one the config lists */
             404: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -7411,7 +8517,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile
+                 * @description UUID of the profile, or the private id a private link serves it at
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -7517,7 +8623,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the season (`unknown_season`) or playlist (`unknown_playlist`, also for one that holds no mode) is not one the config lists */
+            /** @description No profile is served at this id (`unknown_profile`), or the season (`unknown_season`) or playlist (`unknown_playlist`, also for one that holds no mode) is not one the config lists */
             404: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -7666,7 +8772,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile
+                 * @description UUID of the profile, or the private id a private link serves it at
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -7772,7 +8878,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), no match has the `before` or `after` id (`unknown_match`), or the season (`unknown_season`), playlist (`unknown_playlist`, also for one that holds no mode), map (`unknown_map`) or datacenter (`unknown_datacenter`) is not one the config lists */
+            /** @description No profile is served at this id (`unknown_profile`), no match has the `before` or `after` id (`unknown_match`), or the season (`unknown_season`), playlist (`unknown_playlist`, also for one that holds no mode), map (`unknown_map`) or datacenter (`unknown_datacenter`) is not one the config lists */
             404: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -7901,7 +9007,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile
+                 * @description UUID of the profile, or the private id a private link serves it at
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -8007,7 +9113,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the season (`unknown_season`), playlist (`unknown_playlist`, also for one that holds no mode) or map (`unknown_map`) is not one the config lists */
+            /** @description No profile is served at this id (`unknown_profile`), or the season (`unknown_season`), playlist (`unknown_playlist`, also for one that holds no mode) or map (`unknown_map`) is not one the config lists */
             404: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -8114,11 +9220,19 @@ export interface operations {
     };
     get_profile_sessions: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Playlist slug whose rank board to read, as listed under `playlists` in the config endpoint:
+                 *     `ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist whose
+                 *     matches move neither rank answers an empty list
+                 * @example ranked-solo
+                 */
+                playlist?: SlugParam<PlaylistSlug>;
+            };
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile
+                 * @description UUID of the profile, or the private id a private link serves it at
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -8224,7 +9338,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description No profile has this id (`unknown_profile`), or it is hidden at its owner's request (`hidden_profile`) */
+            /** @description No profile is served at this id (`unknown_profile`), or the playlist is not one the config lists (`unknown_playlist`) */
             404: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -8354,7 +9468,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile
+                 * @description UUID of the profile, or the private id a private link serves it at
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -8450,7 +9564,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the playlist is not one the config lists or holds no mode (`unknown_playlist`) */
+            /** @description No profile is served at this id (`unknown_profile`), or the playlist is not one the config lists or holds no mode (`unknown_playlist`) */
             404: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -8561,7 +9675,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile
+                 * @description UUID of the profile, or the private id a private link serves it at
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -8665,7 +9779,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description No profile has this id (`unknown_profile`), or it is hidden at its owner's request (`hidden_profile`) */
+            /** @description No profile is served at this id (`unknown_profile`) */
             404: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -8706,6 +9820,224 @@ export interface operations {
                      * @example {
                      *       "kind": "profile_update_too_soon",
                      *       "message": "Profile was updated too recently, try again later"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key */
+            429: {
+                headers: {
+                    /** @description Requests the quota allows in a full bucket */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the quota */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the quota is full again */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "rate_limited",
+                     *       "message": "Too many requests"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description An unexpected error on the server (`internal`) */
+            500: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "internal",
+                     *       "message": "Internal server error"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /**
+             * @description The request ran past the server's deadline (`timeout`), or the server shed it while too
+             *     many requests were in flight (`overloaded`). Retry after a short wait
+             */
+            503: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "timeout",
+                     *       "message": "Request timed out"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+        };
+    };
+    get_profile_wrapped: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description UUID of the profile, or the private id a private link serves it at
+                 * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
+                 */
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The profile's Wrapped */
+            200: {
+                headers: {
+                    /** @description `public, max-age=3600` for a listed profile, and `private, no-store` for a Wrapped served only to its signed-in owner */
+                    "Cache-Control"?: string;
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Wrapped"];
+                };
+            };
+            /** @description A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why */
+            400: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "issues": [
+                     *         {
+                     *           "kind": "invalid_uuid",
+                     *           "message": "Value must be a valid UUID",
+                     *           "path": [
+                     *             "path",
+                     *             "profile_id"
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "kind": "validation_failure",
+                     *       "message": "Validation failure"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ValidationErrorEntity"];
+                };
+            };
+            /** @description The request carries no credential the API accepts (`unauthorized`) */
+            401: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unauthorized",
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            403: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "missing_scope",
+                     *       "message": "API key lacks the scope this route needs"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEntity"];
+                };
+            };
+            /** @description No profile is served at this id (`unknown_profile`), or the profile has no Wrapped, since it played no match in the year (`unknown_wrapped`) */
+            404: {
+                headers: {
+                    /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
+                    "x-quota-limit"?: number;
+                    /** @description Requests left in that window */
+                    "x-quota-remaining"?: number;
+                    /** @description When that window resets, in Unix seconds */
+                    "x-quota-reset"?: number;
+                    /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
+                    "x-request-id"?: components["schemas"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "unknown_wrapped",
+                     *       "message": "Wrapped not found"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorEntity"];
@@ -9098,7 +10430,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -9334,7 +10666,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description No profile is served at this name (`unknown_profile`), or it is hidden at its owner's request (`hidden_profile`) */
+            /** @description No profile is served at this name (`unknown_profile`) */
             404: {
                 headers: {
                     /** @description Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota */
@@ -9476,7 +10808,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
@@ -9633,7 +10965,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */
@@ -9980,7 +11312,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEntity"];
                 };
             };
-            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
+            /** @description The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`) */
             403: {
                 headers: {
                     /** @description The id the request was answered under, `req_` and a ULID. Quote it when asking about a request */

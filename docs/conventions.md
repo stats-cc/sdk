@@ -28,16 +28,16 @@ query parameters and bodies keep the API's `snake_case` field names. Parameter, 
 generated ones under their OpenAPI names, such as `WebhookEntity` and `WebhookProfilesBody`. An array query parameter is
 sent as the document's default form style has it, once per item: `tags=Y8S3,Y8S4&tags=rarity_legendary`.
 
-| Resource        | Methods                                                                                                                                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config`        | `get`, `objects`                                                                                                                                                                         |
-| `profiles`      | `get`, `getByUsername`, `getByVanity`, `search`, `batch`, `getSummary`, `listMatches`, `listEncounters`, `listMaps`, `listOperators`, `listDatacenters`, `listSessions`, `requestUpdate` |
-| `matches`       | `get`, `batch`, `listRecent`                                                                                                                                                             |
-| `leaderboards`  | `getRanked`, `getStandard`, `getLevel`, `getMode`, `getPlaylist`                                                                                                                         |
-| `distributions` | `getRanks`                                                                                                                                                                               |
-| `bans`          | `getTimeline`                                                                                                                                                                            |
-| `items`         | `search`, `get`                                                                                                                                                                          |
-| `webhooks`      | `list`, `verify`, and `profiles.list`, `profiles.add`, `profiles.remove`                                                                                                                 |
+| Resource        | Methods                                                                                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `config`        | `get`, `objects`                                                                                                                                                                                       |
+| `profiles`      | `get`, `getByUsername`, `getByVanity`, `search`, `batch`, `getSummary`, `listMatches`, `listEncounters`, `listMaps`, `listOperators`, `listDatacenters`, `listSessions`, `getWrapped`, `requestUpdate` |
+| `matches`       | `get`, `batch`, `listRecent`                                                                                                                                                                           |
+| `leaderboards`  | `getRanked`, `getStandard`, `getLevel`, `getMode`, `getPlaylist`                                                                                                                                       |
+| `distributions` | `getRanks`                                                                                                                                                                                             |
+| `bans`          | `getTimeline`                                                                                                                                                                                          |
+| `items`         | `search`, `get`                                                                                                                                                                                        |
+| `webhooks`      | `list`, `verify`, and `profiles.list`, `profiles.add`, `profiles.remove`                                                                                                                               |
 
 **Errors.** A base `StatsCCError`. A non-2xx response is an `APIError` with `status`, `kind`, `message`, `requestId`
 (the body's `request_id`, else the `x-request-id` header), headers, body, and rate-limit and quota state. Subclasses:

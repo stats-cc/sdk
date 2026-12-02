@@ -35,8 +35,18 @@
           "shape": "keys"
         },
         {
+          "schema": "ConfigEntity",
+          "property": "upcoming_seasons",
+          "shape": "keys"
+        },
+        {
           "schema": "ConfigSlugConstants",
           "property": "current_season",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigSlugConstants",
+          "property": "next_season",
           "shape": "value"
         },
         {
@@ -57,6 +67,16 @@
         {
           "schema": "FullProfileEntity",
           "property": "ranked_season_records",
+          "shape": "keys"
+        },
+        {
+          "schema": "FullProfileEntity",
+          "property": "ranked_solo_max_rank_season",
+          "shape": "value"
+        },
+        {
+          "schema": "FullProfileEntity",
+          "property": "ranked_solo_season_records",
           "shape": "keys"
         },
         {
@@ -96,6 +116,11 @@
         },
         {
           "schema": "SeasonEntity",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "WrappedSeason",
           "property": "slug",
           "shape": "value"
         }
@@ -271,6 +296,11 @@
           "schema": "SeasonEntity",
           "property": "ranks",
           "shape": "items"
+        },
+        {
+          "schema": "WrappedRank",
+          "property": "slug",
+          "shape": "value"
         }
       ],
       "parameters": [],
@@ -506,6 +536,21 @@
           "schema": "ProfileOperatorStatsEntity",
           "property": "operator",
           "shape": "value"
+        },
+        {
+          "schema": "WrappedMatch",
+          "property": "operator",
+          "shape": "value"
+        },
+        {
+          "schema": "WrappedOperator",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "WrappedOperatorPercentile",
+          "property": "operator",
+          "shape": "value"
         }
       ],
       "parameters": [],
@@ -638,6 +683,11 @@
           "also": [
             "all"
           ]
+        },
+        {
+          "schema": "WrappedPlayer",
+          "property": "platform",
+          "shape": "value"
         }
       ],
       "parameters": [
@@ -871,7 +921,17 @@
           "in": "query"
         },
         {
+          "operation": "get_profile_sessions",
+          "name": "playlist",
+          "in": "query"
+        },
+        {
           "operation": "get_profile_summary",
+          "name": "playlist",
+          "in": "query"
+        },
+        {
+          "operation": "get_rank_distribution",
           "name": "playlist",
           "in": "query"
         }
@@ -986,6 +1046,11 @@
           "schema": "ProfileMapStatsEntity",
           "property": "map",
           "shape": "value"
+        },
+        {
+          "schema": "WrappedMap",
+          "property": "slug",
+          "shape": "value"
         }
       ],
       "parameters": [
@@ -1042,6 +1107,11 @@
         {
           "schema": "ConfigSlugConstants",
           "property": "finished_end_game_reason",
+          "shape": "value"
+        },
+        {
+          "schema": "ConfigSlugConstants",
+          "property": "voided_end_game_reason",
           "shape": "value"
         },
         {

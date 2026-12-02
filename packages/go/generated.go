@@ -44,6 +44,27 @@ func (e EncounteredProfileType) Valid() bool {
 	}
 }
 
+// Defines values for ProfileVisibilityEntity.
+const (
+	ProfileVisibilityEntityPrivateLink ProfileVisibilityEntity = "private_link"
+	ProfileVisibilityEntityPublic      ProfileVisibilityEntity = "public"
+	ProfileVisibilityEntityUnlisted    ProfileVisibilityEntity = "unlisted"
+)
+
+// Valid indicates whether the value is a known member of the ProfileVisibilityEntity enum.
+func (e ProfileVisibilityEntity) Valid() bool {
+	switch e {
+	case ProfileVisibilityEntityPrivateLink:
+		return true
+	case ProfileVisibilityEntityPublic:
+		return true
+	case ProfileVisibilityEntityUnlisted:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SearchResultType.
 const (
 	SearchResultTypeAlias    SearchResultType = "alias"
@@ -116,6 +137,138 @@ func (e ValidationKind) Valid() bool {
 	case ValidationKindTooSmall:
 		return true
 	case ValidationKindUnknownField:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WrappedOutcome.
+const (
+	WrappedOutcomeDraw WrappedOutcome = "draw"
+	WrappedOutcomeLoss WrappedOutcome = "loss"
+	WrappedOutcomeWin  WrappedOutcome = "win"
+)
+
+// Valid indicates whether the value is a known member of the WrappedOutcome enum.
+func (e WrappedOutcome) Valid() bool {
+	switch e {
+	case WrappedOutcomeDraw:
+		return true
+	case WrappedOutcomeLoss:
+		return true
+	case WrappedOutcomeWin:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WrappedPercentileKey.
+const (
+	WrappedPercentileKeyAces                   WrappedPercentileKey = "aces"
+	WrappedPercentileKeyAssistsPerRound        WrappedPercentileKey = "assists_per_round"
+	WrappedPercentileKeyClutchWinsPer100Rounds WrappedPercentileKey = "clutch_wins_per_100_rounds"
+	WrappedPercentileKeyHeadshotRate           WrappedPercentileKey = "headshot_rate"
+	WrappedPercentileKeyHours                  WrappedPercentileKey = "hours"
+	WrappedPercentileKeyKd                     WrappedPercentileKey = "kd"
+	WrappedPercentileKeyKills                  WrappedPercentileKey = "kills"
+	WrappedPercentileKeyOpeningKillsPerRound   WrappedPercentileKey = "opening_kills_per_round"
+	WrappedPercentileKeySurvivalRate           WrappedPercentileKey = "survival_rate"
+)
+
+// Valid indicates whether the value is a known member of the WrappedPercentileKey enum.
+func (e WrappedPercentileKey) Valid() bool {
+	switch e {
+	case WrappedPercentileKeyAces:
+		return true
+	case WrappedPercentileKeyAssistsPerRound:
+		return true
+	case WrappedPercentileKeyClutchWinsPer100Rounds:
+		return true
+	case WrappedPercentileKeyHeadshotRate:
+		return true
+	case WrappedPercentileKeyHours:
+		return true
+	case WrappedPercentileKeyKd:
+		return true
+	case WrappedPercentileKeyKills:
+		return true
+	case WrappedPercentileKeyOpeningKillsPerRound:
+		return true
+	case WrappedPercentileKeySurvivalRate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WrappedPersonaKey.
+const (
+	WrappedPersonaKeyAnchor       WrappedPersonaKey = "anchor"
+	WrappedPersonaKeyClutchArtist WrappedPersonaKey = "clutch_artist"
+	WrappedPersonaKeyEntryFragger WrappedPersonaKey = "entry_fragger"
+	WrappedPersonaKeyGrinder      WrappedPersonaKey = "grinder"
+	WrappedPersonaKeyHeadhunter   WrappedPersonaKey = "headhunter"
+	WrappedPersonaKeyLurker       WrappedPersonaKey = "lurker"
+	WrappedPersonaKeySupport      WrappedPersonaKey = "support"
+)
+
+// Valid indicates whether the value is a known member of the WrappedPersonaKey enum.
+func (e WrappedPersonaKey) Valid() bool {
+	switch e {
+	case WrappedPersonaKeyAnchor:
+		return true
+	case WrappedPersonaKeyClutchArtist:
+		return true
+	case WrappedPersonaKeyEntryFragger:
+		return true
+	case WrappedPersonaKeyGrinder:
+		return true
+	case WrappedPersonaKeyHeadhunter:
+		return true
+	case WrappedPersonaKeyLurker:
+		return true
+	case WrappedPersonaKeySupport:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WrappedSide.
+const (
+	WrappedSideAttacker WrappedSide = "attacker"
+	WrappedSideDefender WrappedSide = "defender"
+)
+
+// Valid indicates whether the value is a known member of the WrappedSide enum.
+func (e WrappedSide) Valid() bool {
+	switch e {
+	case WrappedSideAttacker:
+		return true
+	case WrappedSideDefender:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WrappedWhenLabel.
+const (
+	WrappedWhenLabelEarlyBird WrappedWhenLabel = "early_bird"
+	WrappedWhenLabelNightOwl  WrappedWhenLabel = "night_owl"
+	WrappedWhenLabelPrimeTime WrappedWhenLabel = "prime_time"
+)
+
+// Valid indicates whether the value is a known member of the WrappedWhenLabel enum.
+func (e WrappedWhenLabel) Valid() bool {
+	switch e {
+	case WrappedWhenLabelEarlyBird:
+		return true
+	case WrappedWhenLabelNightOwl:
+		return true
+	case WrappedWhenLabelPrimeTime:
 		return true
 	default:
 		return false
@@ -270,6 +423,11 @@ type BaseMatchEntity struct {
 
 // BaseProfileEntity The identity and headline stats every profile response carries
 type BaseProfileEntity struct {
+	// Hidden True for a player a match shows hidden at their request, absent otherwise. Their `id` and
+	// `user_id` are then stand-ins valid only within that match, their `username` a placeholder
+	// and their level 0, so a client links them to no profile
+	Hidden *bool `json:"hidden,omitempty"`
+
 	// Hs Lifetime headshot percentage, 0 to 100, and 0 when not yet known
 	//
 	// Example: 58.1
@@ -316,6 +474,11 @@ type BaseProfileWithRankedSessionEntity struct {
 	// ExternalBans Bans third-party providers report against the profile
 	ExternalBans []ExternalBanEntity `json:"external_bans"`
 
+	// Hidden True for a player a match shows hidden at their request, absent otherwise. Their `id` and
+	// `user_id` are then stand-ins valid only within that match, their `username` a placeholder
+	// and their level 0, so a client links them to no profile
+	Hidden *bool `json:"hidden,omitempty"`
+
 	// Hs Lifetime headshot percentage, 0 to 100, and 0 when not yet known
 	//
 	// Example: 58.1
@@ -349,6 +512,9 @@ type BaseProfileWithRankedSessionEntity struct {
 	// RankedSession A ranked session, with the rank points and leaderboard position it gained or lost
 	RankedSession *RankedSeasonSessionEntity `json:"ranked_session,omitempty"`
 
+	// RankedSoloSession A ranked session, with the rank points and leaderboard position it gained or lost
+	RankedSoloSession *RankedSeasonSessionEntity `json:"ranked_solo_session,omitempty"`
+
 	// UserID Ubisoft account id behind the profile. The same as `id` on PC, and different for a console
 	// profile
 	//
@@ -368,6 +534,11 @@ type BaseProfileWithRankedSummaryEntity struct {
 
 	// ExternalBans Bans third-party providers report against the profile
 	ExternalBans []ExternalBanEntity `json:"external_bans"`
+
+	// Hidden True for a player a match shows hidden at their request, absent otherwise. Their `id` and
+	// `user_id` are then stand-ins valid only within that match, their `username` a placeholder
+	// and their level 0, so a client links them to no profile
+	Hidden *bool `json:"hidden,omitempty"`
 
 	// Hs Lifetime headshot percentage, 0 to 100, and 0 when not yet known
 	//
@@ -407,6 +578,12 @@ type BaseProfileWithRankedSummaryEntity struct {
 	// RankedSeasonRecord A profile's ranked standing in one season
 	RankedSeasonRecord *RankedSeasonRecordEntity `json:"ranked_season_record,omitempty"`
 
+	// RankedSoloSeasonModeRecord A profile's record in one mode over one season
+	RankedSoloSeasonModeRecord *BaseSeasonModeRecordEntity `json:"ranked_solo_season_mode_record,omitempty"`
+
+	// RankedSoloSeasonRecord A profile's ranked standing in one season
+	RankedSoloSeasonRecord *RankedSeasonRecordEntity `json:"ranked_solo_season_record,omitempty"`
+
 	// UserID Ubisoft account id behind the profile. The same as `id` on PC, and different for a console
 	// profile
 	//
@@ -424,8 +601,9 @@ type BaseSeasonModeRecordEntity struct {
 	// Abandons Matches abandoned
 	Abandons int32 `json:"abandons"`
 
-	// Assists Assists, 0 where only the ranked record is known
-	Assists int32 `json:"assists"`
+	// Assists Assists. 0 where only Ubisoft's ranked record is known, and null where the season serves
+	// that record whole, which counts none
+	Assists *int32 `json:"assists"`
 
 	// Deaths Deaths, by any cause
 	Deaths int32 `json:"deaths"`
@@ -433,23 +611,26 @@ type BaseSeasonModeRecordEntity struct {
 	// Draws Team matches no team won, neither won nor lost
 	Draws int32 `json:"draws"`
 
-	// Headshots Headshot kills, 0 where only the ranked record is known
-	Headshots int32 `json:"headshots"`
+	// Headshots Headshot kills, 0 or null as `assists` is
+	Headshots *int32 `json:"headshots"`
 
-	// Hs Headshot percentage of kills, 0 to 100, and 0 where only the ranked record is known
+	// Hs Headshot percentage of kills, 0 to 100. Where the season serves Ubisoft's ranked record, the
+	// rate over the matches stats.cc recorded, and null or 0 with none recorded
 	//
 	// Example: 48.1
-	Hs float32 `json:"hs"`
+	Hs *float32 `json:"hs"`
 
 	// Kd Kills per death, or the kills when there are no deaths
 	//
 	// Example: 1.12
 	Kd float32 `json:"kd"`
 
-	// Kda Kills plus assists per death, or that sum when there are no deaths
+	// Kda Kills plus assists per death, or that sum when there are no deaths. Where the season serves
+	// Ubisoft's ranked record, the rate over the matches stats.cc recorded, and null or 0 with none
+	// recorded
 	//
 	// Example: 1.48
-	Kda float32 `json:"kda"`
+	Kda *float32 `json:"kda"`
 
 	// Kills Kills of opponents
 	Kills int32 `json:"kills"`
@@ -622,6 +803,10 @@ type ConfigEntity struct {
 
 	// Seasons The current and every past season
 	Seasons map[SeasonSlug]SeasonEntity `json:"seasons"`
+
+	// UpcomingSeasons Every announced season that has not started yet. A season moves into `seasons` the moment
+	// it starts
+	UpcomingSeasons map[SeasonSlug]SeasonEntity `json:"upcoming_seasons"`
 }
 
 // ConfigObjectsEntity The game objects other payloads refer to by numeric game id, each keyed by that id and
@@ -673,6 +858,12 @@ type ConfigSlugConstants struct {
 	// Example: finished
 	FinishedEndGameReason EndGameReasonSlug `json:"finished_end_game_reason"`
 
+	// NextSeason Key into `upcoming_seasons` for the season that starts next, absent until one is announced.
+	// Its `started_at` is when the current season ends
+	//
+	// Example: vital-signal
+	NextSeason *SeasonSlug `json:"next_season,omitempty"`
+
 	// QuickMatchPlaylist Key into `playlists` for quick match
 	//
 	// Example: quick-match
@@ -692,6 +883,12 @@ type ConfigSlugConstants struct {
 	//
 	// Example: v7-unranked
 	UnrankedRank RankSlug `json:"unranked_rank"`
+
+	// VoidedEndGameReason Key into `end_game_reasons` for a match the game voided in progress because it banned a
+	// player in it
+	//
+	// Example: invalid
+	VoidedEndGameReason EndGameReasonSlug `json:"voided_end_game_reason"`
 }
 
 // DatacenterEntity A server datacenter matches are hosted in
@@ -934,6 +1131,11 @@ type FullProfileEntity struct {
 	// Example: 2025-07-14T19:05:00Z
 	FetchedAt time.Time `json:"fetched_at"`
 
+	// Hidden True for a player a match shows hidden at their request, absent otherwise. Their `id` and
+	// `user_id` are then stand-ins valid only within that match, their `username` a placeholder
+	// and their level 0, so a client links them to no profile
+	Hidden *bool `json:"hidden,omitempty"`
+
 	// Hs Lifetime headshot percentage, 0 to 100, and 0 when not yet known
 	//
 	// Example: 58.1
@@ -971,7 +1173,8 @@ type FullProfileEntity struct {
 	// Example: 2025-07-14T18:42:10Z
 	LastPlayedAt *time.Time `json:"last_played_at,omitempty"`
 
-	// LeaderboardPosition Global leaderboard position, present only for a Champion-ranked profile
+	// LeaderboardPosition Position on the current season's Ranked leaderboard for the profile's platform family,
+	// absent when the profile is not on it
 	//
 	// Example: 42
 	LeaderboardPosition *int32 `json:"leaderboard_position,omitempty"`
@@ -991,8 +1194,8 @@ type FullProfileEntity struct {
 	// Example: ["7d1faf77-1b21-4ad3-b6df-3368e087a9f4"]
 	LinkedProfileIDs []string `json:"linked_profile_ids,omitempty"`
 
-	// MaxRankSeason Key into `seasons` for the season in which the profile reached its highest rank, absent
-	// when it has no ranked record
+	// MaxRankSeason Key into `seasons` for the season in which the profile reached its highest Ranked rank,
+	// absent when it has no Ranked record
 	//
 	// Example: system-override
 	MaxRankSeason *SeasonSlug `json:"max_rank_season,omitempty"`
@@ -1013,6 +1216,22 @@ type FullProfileEntity struct {
 
 	// RankedSeasonRecords Ranked record per season, keyed by the season's key in `seasons` in `GET /v2/config`
 	RankedSeasonRecords map[SeasonSlug]RankedSeasonRecordEntity `json:"ranked_season_records"`
+
+	// RankedSoloLeaderboardPosition Position on the current season's Ranked Solo/Duo leaderboard for the profile's platform
+	// family, absent when the profile is not on it
+	//
+	// Example: 17
+	RankedSoloLeaderboardPosition *int32 `json:"ranked_solo_leaderboard_position,omitempty"`
+
+	// RankedSoloMaxRankSeason Key into `seasons` for the season in which the profile reached its highest Ranked Solo/Duo
+	// rank, absent when it has no Ranked Solo/Duo record
+	//
+	// Example: vital-signal
+	RankedSoloMaxRankSeason *SeasonSlug `json:"ranked_solo_max_rank_season,omitempty"`
+
+	// RankedSoloSeasonRecords Ranked Solo/Duo record per season, keyed by the season's key in `seasons` in
+	// `GET /v2/config`, on ranked's ranks. Empty for a profile that never played Ranked Solo/Duo
+	RankedSoloSeasonRecords map[SeasonSlug]RankedSeasonRecordEntity `json:"ranked_solo_season_records"`
 
 	// SeasonDatacenterRecords Always empty
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
@@ -1049,6 +1268,12 @@ type FullProfileEntity struct {
 	//
 	// Example: Nordwind
 	Username string `json:"username"`
+
+	// UsernameFirstSeenAt When stats.cc first saw the current username in any case, shown even while the owner hides
+	// the history. Absent when the name predates the oldest recorded change
+	//
+	// Example: 2024-03-02T10:00:00Z
+	UsernameFirstSeenAt *time.Time `json:"username_first_seen_at,omitempty"`
 
 	// UsernameHistory Past usernames, without any the owner has hidden
 	UsernameHistory []UsernameHistoryEntryEntity `json:"username_history"`
@@ -1523,6 +1748,11 @@ type MatchPlayerSummaryEntity struct {
 	// Headshots Headshot kills
 	Headshots int32 `json:"headshots"`
 
+	// Hidden True for a player hidden at their request, absent otherwise. Their `profile_id` is then a
+	// stand-in valid only within this match, used throughout its rounds, and their `username` a
+	// placeholder
+	Hidden *bool `json:"hidden,omitempty"`
+
 	// Kills Kills of opponents
 	Kills int32 `json:"kills"`
 
@@ -1978,6 +2208,11 @@ type ProfileEntity struct {
 	// Example: 2025-07-14T19:05:00Z
 	FetchedAt time.Time `json:"fetched_at"`
 
+	// Hidden True for a player a match shows hidden at their request, absent otherwise. Their `id` and
+	// `user_id` are then stand-ins valid only within that match, their `username` a placeholder
+	// and their level 0, so a client links them to no profile
+	Hidden *bool `json:"hidden,omitempty"`
+
 	// Hs Lifetime headshot percentage, 0 to 100, and 0 when not yet known
 	//
 	// Example: 58.1
@@ -2250,6 +2485,9 @@ type ProfileMatchEntity struct {
 	// RankedSession A ranked session, with the rank points and leaderboard position it gained or lost
 	RankedSession *RankedSeasonSessionEntity `json:"ranked_session,omitempty"`
 
+	// RankedSoloSession A ranked session, with the rank points and leaderboard position it gained or lost
+	RankedSoloSession *RankedSeasonSessionEntity `json:"ranked_solo_session,omitempty"`
+
 	// Scores Each team's final score, indexed by team, so a player's `team` picks its own
 	//
 	// Example: [4,2]
@@ -2386,8 +2624,14 @@ type ProfileSettingsEntity struct {
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	AllAliasesHidden bool `json:"all_aliases_hidden"`
 
+	// AvatarFrameHidden True when the owner turned off the frame a premium profile shows around its avatar
+	AvatarFrameHidden bool `json:"avatar_frame_hidden"`
+
 	// UsernameAliases How much of a profile's username history the owner has hidden
 	UsernameAliases UsernameAliasSettingsEntity `json:"username_aliases"`
+
+	// Visibility Who can find a profile
+	Visibility ProfileVisibilityEntity `json:"visibility"`
 }
 
 // ProfileSummaryEntity A profile's totals over a time window, forfeited matches left out
@@ -2456,6 +2700,9 @@ type ProfileUpdateConstants struct {
 	// Example: 60
 	PriorityMinIntervalSeconds int64 `json:"priority_min_interval_seconds"`
 }
+
+// ProfileVisibilityEntity Who can find a profile
+type ProfileVisibilityEntity string
 
 // RankDistributionEntity How one season's ranked players are spread across the ranks
 type RankDistributionEntity struct {
@@ -2690,7 +2937,8 @@ type SeasonEntity struct {
 	// Example: Champion II
 	Display LocalizedString `json:"display"`
 
-	// EndedAt When the season ended, absent while it is the current season
+	// EndedAt When the season ended, 1 ms before the next season started. Absent until the season is
+	// over, so for the current season and every upcoming one
 	//
 	// Example: 2025-09-02T13:00:00Z
 	EndedAt *time.Time `json:"ended_at,omitempty"`
@@ -2935,6 +3183,766 @@ type WebhookProfilesRemovedEntity struct {
 	Removed int64 `json:"removed"`
 }
 
+// Wrapped A profile's year in review. A card whose minimum the player did not meet is null, never zero
+type Wrapped struct {
+	BestMatch      *WrappedMatch         `json:"best_match,omitempty"`
+	Casual         *WrappedCasual        `json:"casual,omitempty"`
+	Cheaters       *WrappedCheaters      `json:"cheaters,omitempty"`
+	Combat         *WrappedCombat        `json:"combat,omitempty"`
+	Comeback       *WrappedComeback      `json:"comeback,omitempty"`
+	FavoriteVictim *WrappedRival         `json:"favorite_victim,omitempty"`
+	Maps           *WrappedMaps          `json:"maps,omitempty"`
+	Nemesis        *WrappedRival         `json:"nemesis,omitempty"`
+	Opening        WrappedOpening        `json:"opening"`
+	Operators      *WrappedOperators     `json:"operators,omitempty"`
+	Persona        *WrappedPersona       `json:"persona,omitempty"`
+	Player         WrappedPlayer         `json:"player"`
+	Playlists      *WrappedPlaylists     `json:"playlists,omitempty"`
+	Ranked         *WrappedRanked        `json:"ranked,omitempty"`
+	Shame          *WrappedShame         `json:"shame,omitempty"`
+	SignatureStat  *WrappedSignatureStat `json:"signature_stat,omitempty"`
+	Squad          *WrappedSquad         `json:"squad,omitempty"`
+	When           WrappedWhen           `json:"when"`
+	Year           WrappedYear           `json:"year"`
+}
+
+// WrappedArcade defines model for WrappedArcade.
+type WrappedArcade struct {
+	Best     *WrappedArcadeBest `json:"best,omitempty"`
+	Favorite *WrappedArcadeMode `json:"favorite,omitempty"`
+
+	// Matches Arcade and event matches played
+	Matches int32 `json:"matches"`
+
+	// ModesTried Different arcade and event modes played
+	ModesTried int32 `json:"modes_tried"`
+}
+
+// WrappedArcadeBest defines model for WrappedArcadeBest.
+type WrappedArcadeBest struct {
+	// Mode The mode's English name
+	Mode string `json:"mode"`
+
+	// WinRate Matches won over matches played, 0 to 1
+	WinRate float64 `json:"win_rate"`
+}
+
+// WrappedArcadeMode defines model for WrappedArcadeMode.
+type WrappedArcadeMode struct {
+	// Matches Matches played
+	Matches int32 `json:"matches"`
+
+	// Mode The mode's English name
+	Mode string `json:"mode"`
+}
+
+// WrappedCasual defines model for WrappedCasual.
+type WrappedCasual struct {
+	Arcade  *WrappedArcade  `json:"arcade,omitempty"`
+	BestDay *WrappedWinsDay `json:"best_day,omitempty"`
+
+	// CasualMatches Quick Match and unranked matches played
+	CasualMatches int32 `json:"casual_matches"`
+
+	// LongestWinStreakAnyMode The most wins in a row, every mode counted
+	LongestWinStreakAnyMode int32 `json:"longest_win_streak_any_mode"`
+
+	// Losses Those matches lost or surrendered
+	Losses int32 `json:"losses"`
+
+	// MostPlayedMode The objective played most in those matches, in English
+	MostPlayedMode *string `json:"most_played_mode,omitempty"`
+
+	// WinRate Wins over wins and losses, 0 to 1
+	WinRate float64 `json:"win_rate"`
+
+	// Wins Those matches won
+	Wins int32 `json:"wins"`
+}
+
+// WrappedCheaters defines model for WrappedCheaters.
+type WrappedCheaters struct {
+	// Faced Opponents banned for cheating after a match against them
+	Faced int32 `json:"faced"`
+
+	// Losses Those matches lost
+	Losses int32 `json:"losses"`
+
+	// Matches Matches against one of them
+	Matches int32 `json:"matches"`
+
+	// Wins Those matches won
+	Wins int32 `json:"wins"`
+}
+
+// WrappedCombat defines model for WrappedCombat.
+type WrappedCombat struct {
+	// Aces Rounds with five kills
+	Aces int32 `json:"aces"`
+
+	// Assists Assists
+	Assists int32 `json:"assists"`
+
+	// Clutch1V3PlusWins Clutches won against three or more
+	Clutch1V3PlusWins int32 `json:"clutch_1v3_plus_wins"`
+
+	// ClutchWins Clutches won
+	ClutchWins int32 `json:"clutch_wins"`
+
+	// Deaths Deaths
+	Deaths int32 `json:"deaths"`
+
+	// HeadshotRate Headshots per kill, 0 to 1
+	HeadshotRate float64 `json:"headshot_rate"`
+
+	// Headshots Headshot kills
+	Headshots int32 `json:"headshots"`
+
+	// Kd Kills per death, to two decimals
+	Kd float64 `json:"kd"`
+
+	// Kills Kills
+	Kills int32 `json:"kills"`
+
+	// Kills3K Rounds with three kills
+	Kills3K int32 `json:"kills_3k"`
+
+	// Kills4K Rounds with four kills
+	Kills4K int32 `json:"kills_4k"`
+
+	// OpeningKills Opening kills
+	OpeningKills int32 `json:"opening_kills"`
+
+	// Percentiles Percentiles against every player with 10 or more matches on the standard modes, 0 to 100. Hours
+	// compare against every player of the year. A key is absent when the stat has no distribution
+	Percentiles WrappedPercentiles `json:"percentiles"`
+
+	// Suicides Deaths by their own hand
+	Suicides int32 `json:"suicides"`
+
+	// TeamKills Teammates killed
+	TeamKills int32 `json:"team_kills"`
+
+	// Trades Trade kills
+	Trades int32 `json:"trades"`
+}
+
+// WrappedComeback defines model for WrappedComeback.
+type WrappedComeback struct {
+	// Deficit The most rounds the player's team trailed by before winning
+	Deficit int32 `json:"deficit"`
+
+	// Map The map's English name
+	Map string `json:"map"`
+}
+
+// WrappedDay defines model for WrappedDay.
+type WrappedDay struct {
+	// Date The day as `YYYY-MM-DD` in UTC
+	//
+	// Example: 2025-12-18
+	Date string `json:"date"`
+
+	// Hours Hours played on the day, to one decimal
+	Hours float64 `json:"hours"`
+
+	// Matches Matches started on the day
+	Matches int32 `json:"matches"`
+}
+
+// WrappedMap defines model for WrappedMap.
+type WrappedMap struct {
+	// Display The map's English name
+	//
+	// Example: Club House
+	Display string `json:"display"`
+
+	// Matches Matches played
+	Matches int32 `json:"matches"`
+
+	// Slug A key of `maps` in `GET /v2/config`
+	//
+	// Example: club-house
+	Slug MapSlug `json:"slug"`
+
+	// WinRate Matches won over matches played, 0 to 1
+	WinRate float64 `json:"win_rate"`
+}
+
+// WrappedMaps defines model for WrappedMaps.
+type WrappedMaps struct {
+	Best *WrappedMap `json:"best,omitempty"`
+
+	// Played Maps played at least once
+	Played int32 `json:"played"`
+
+	// Top Up to five maps by matches played
+	Top   []WrappedMap `json:"top"`
+	Worst *WrappedMap  `json:"worst,omitempty"`
+}
+
+// WrappedMatch defines model for WrappedMatch.
+type WrappedMatch struct {
+	// Date The day as `YYYY-MM-DD` in UTC
+	//
+	// Example: 2025-12-25
+	Date string `json:"date"`
+
+	// Deaths Deaths
+	Deaths int32 `json:"deaths"`
+
+	// Headshots Headshot kills
+	Headshots *int32 `json:"headshots,omitempty"`
+
+	// Kills Kills
+	Kills int32 `json:"kills"`
+
+	// Map The map's English name
+	//
+	// Example: Villa
+	Map string `json:"map"`
+
+	// Operator The operator played most rounds, a key of `operators` in `GET /v2/config`
+	//
+	// Example: ace
+	Operator OperatorSlug `json:"operator"`
+
+	// Outcome A match's result for the player
+	Outcome WrappedOutcome `json:"outcome"`
+
+	// Score Rounds won by each team, the player's first
+	Score []int32 `json:"score"`
+}
+
+// WrappedMonth defines model for WrappedMonth.
+type WrappedMonth struct {
+	// Hours Hours played in the month, to one decimal
+	Hours float64 `json:"hours"`
+
+	// Matches Matches started in the month
+	Matches int32 `json:"matches"`
+
+	// Month The month as `YYYY-MM` in UTC. A month with no matches is left out
+	//
+	// Example: 2026-03
+	Month string `json:"month"`
+}
+
+// WrappedOpening defines model for WrappedOpening.
+type WrappedOpening struct {
+	// DaysPlayed Days with a match, in UTC
+	DaysPlayed int32 `json:"days_played"`
+
+	// FirstMatchAt The first match's start in UTC, as `YYYY-MM-DD HH:MM:SS.mmm`
+	//
+	// Example: 2025-12-02 18:22:45.759
+	FirstMatchAt string `json:"first_match_at"`
+
+	// HourOfDayUtc Matches started in each UTC hour, 24 entries
+	HourOfDayUtc []int32 `json:"hour_of_day_utc"`
+
+	// Hours Hours played, to one decimal
+	Hours float64 `json:"hours"`
+
+	// HoursPercentile Percentile of hours among every player of the year, 0 to 100
+	HoursPercentile *float64 `json:"hours_percentile,omitempty"`
+
+	// LongestDayStreak The most days in a row with a match
+	LongestDayStreak int32 `json:"longest_day_streak"`
+
+	// Losses Matches lost or surrendered
+	Losses      int32       `json:"losses"`
+	MarathonDay *WrappedDay `json:"marathon_day,omitempty"`
+
+	// Matches Every match, cancels included
+	Matches int32 `json:"matches"`
+
+	// MatchesPlayed Matches won, lost, abandoned, surrendered or drawn
+	MatchesPlayed int32 `json:"matches_played"`
+
+	// Months Each month with a match, in order
+	Months []WrappedMonth `json:"months"`
+
+	// Rounds Rounds played
+	Rounds int32 `json:"rounds"`
+
+	// WinRate Wins over wins and losses, 0 to 1
+	WinRate float64 `json:"win_rate"`
+
+	// Wins Matches won
+	Wins int32 `json:"wins"`
+}
+
+// WrappedOperator defines model for WrappedOperator.
+type WrappedOperator struct {
+	// Color The operator's color as a hex code
+	//
+	// Example: #419291
+	Color string `json:"color"`
+
+	// Display The operator's English name
+	//
+	// Example: Ela
+	Display string `json:"display"`
+
+	// HeadshotRate Headshots per kill, 0 to 1
+	HeadshotRate float64 `json:"headshot_rate"`
+
+	// Kd Kills per death, to two decimals
+	Kd float64 `json:"kd"`
+
+	// Kills Kills
+	Kills int32 `json:"kills"`
+
+	// Rounds Rounds played
+	Rounds int32 `json:"rounds"`
+
+	// Side The side an operator plays
+	Side WrappedSide `json:"side"`
+
+	// Slug A key of `operators` in `GET /v2/config`
+	//
+	// Example: ela
+	Slug OperatorSlug `json:"slug"`
+
+	// WinRate Rounds won over rounds played, 0 to 1
+	WinRate float64 `json:"win_rate"`
+}
+
+// WrappedOperatorPercentile defines model for WrappedOperatorPercentile.
+type WrappedOperatorPercentile struct {
+	// Operator The operator, a key of `operators` in `GET /v2/config`
+	//
+	// Example: ela
+	Operator OperatorSlug `json:"operator"`
+
+	// Percentile Percentile among the operator's players, 0 to 100
+	Percentile *float64 `json:"percentile,omitempty"`
+
+	// Players Players of the operator compared against
+	Players *int32 `json:"players,omitempty"`
+
+	// Stat The stat compared
+	//
+	// Example: kills
+	Stat string `json:"stat"`
+
+	// Value The player's value of it
+	Value float64 `json:"value"`
+}
+
+// WrappedOperators defines model for WrappedOperators.
+type WrappedOperators struct {
+	// AttackRounds Rounds on attack
+	AttackRounds int32            `json:"attack_rounds"`
+	BestWinRate  *WrappedOperator `json:"best_win_rate,omitempty"`
+
+	// DefenseRounds Rounds on defense
+	DefenseRounds int32 `json:"defense_rounds"`
+
+	// Played Operators played at least once
+	Played int32 `json:"played"`
+
+	// Roster Operators in the game
+	Roster int32 `json:"roster"`
+
+	// Top Up to five operators by rounds played
+	Top           []WrappedOperator          `json:"top"`
+	TopPercentile *WrappedOperatorPercentile `json:"top_percentile,omitempty"`
+}
+
+// WrappedOutcome A match's result for the player
+type WrappedOutcome string
+
+// WrappedPercentileKey A stat the percentiles cover
+type WrappedPercentileKey string
+
+// WrappedPercentiles Percentiles against every player with 10 or more matches on the standard modes, 0 to 100. Hours
+// compare against every player of the year. A key is absent when the stat has no distribution
+type WrappedPercentiles struct {
+	// Aces Aces
+	Aces *float64 `json:"aces,omitempty"`
+
+	// AssistsPerRound Assists per round
+	AssistsPerRound *float64 `json:"assists_per_round,omitempty"`
+
+	// ClutchWinsPer100Rounds Clutches won per 100 rounds
+	ClutchWinsPer100Rounds *float64 `json:"clutch_wins_per_100_rounds,omitempty"`
+
+	// HeadshotRate Headshots per kill
+	HeadshotRate *float64 `json:"headshot_rate,omitempty"`
+
+	// Hours Hours played
+	Hours *float64 `json:"hours,omitempty"`
+
+	// Kd Kills per death
+	Kd *float64 `json:"kd,omitempty"`
+
+	// Kills Kills
+	Kills *float64 `json:"kills,omitempty"`
+
+	// OpeningKillsPerRound Opening kills per round
+	OpeningKillsPerRound *float64 `json:"opening_kills_per_round,omitempty"`
+
+	// SurvivalRate Rounds survived per round
+	SurvivalRate *float64 `json:"survival_rate,omitempty"`
+}
+
+// WrappedPersona defines model for WrappedPersona.
+type WrappedPersona struct {
+	// Key A playstyle
+	Key WrappedPersonaKey `json:"key"`
+
+	// Scores Each persona's score, the percentile of the stat behind it. A persona with no score is absent
+	Scores WrappedPersonaScores `json:"scores"`
+}
+
+// WrappedPersonaKey A playstyle
+type WrappedPersonaKey string
+
+// WrappedPersonaScores Each persona's score, the percentile of the stat behind it. A persona with no score is absent
+type WrappedPersonaScores struct {
+	// Anchor Rounds survived per round
+	Anchor *float64 `json:"anchor,omitempty"`
+
+	// ClutchArtist Clutches won per 100 rounds
+	ClutchArtist *float64 `json:"clutch_artist,omitempty"`
+
+	// EntryFragger Opening kills per round
+	EntryFragger *float64 `json:"entry_fragger,omitempty"`
+
+	// Grinder Hours played
+	Grinder *float64 `json:"grinder,omitempty"`
+
+	// Headhunter Headshots per kill
+	Headhunter *float64 `json:"headhunter,omitempty"`
+
+	// Lurker Closing kills per round
+	Lurker *float64 `json:"lurker,omitempty"`
+
+	// Support Assists per round
+	Support *float64 `json:"support,omitempty"`
+}
+
+// WrappedPlayer defines model for WrappedPlayer.
+type WrappedPlayer struct {
+	// Platform The platform family of the profile, a key of `platform_families` in `GET /v2/config`
+	//
+	// Example: pc
+	Platform PlatformFamilySlug `json:"platform"`
+
+	// ProfileID The Ubisoft profile id
+	//
+	// Example: 00000000-0000-4000-8000-000000000000
+	ProfileID string `json:"profile_id"`
+
+	// Username The username in their latest match of the year
+	Username string `json:"username"`
+}
+
+// WrappedPlaylistValuesF64 A value per playlist group. A group the player never played is absent
+type WrappedPlaylistValuesF64 struct {
+	ArcadeEvents *float64 `json:"arcade_events,omitempty"`
+	QuickMatch   *float64 `json:"quick_match,omitempty"`
+	Ranked       *float64 `json:"ranked,omitempty"`
+	Unranked     *float64 `json:"unranked,omitempty"`
+}
+
+// WrappedPlaylistValuesU32 A value per playlist group. A group the player never played is absent
+type WrappedPlaylistValuesU32 struct {
+	ArcadeEvents *int32 `json:"arcade_events,omitempty"`
+	QuickMatch   *int32 `json:"quick_match,omitempty"`
+	Ranked       *int32 `json:"ranked,omitempty"`
+	Unranked     *int32 `json:"unranked,omitempty"`
+}
+
+// WrappedPlaylists defines model for WrappedPlaylists.
+type WrappedPlaylists struct {
+	// Matches A value per playlist group. A group the player never played is absent
+	Matches WrappedPlaylistValuesU32 `json:"matches"`
+
+	// Mix A value per playlist group. A group the player never played is absent
+	Mix WrappedPlaylistValuesF64 `json:"mix"`
+
+	// Style The style the mix gives: `ranked_grinder`, `arcade_explorer`, `quick_match_regular` or `casual`
+	//
+	// Example: ranked_grinder
+	Style string `json:"style"`
+}
+
+// WrappedRank defines model for WrappedRank.
+type WrappedRank struct {
+	// Display The rank's English name
+	//
+	// Example: Diamond III
+	Display string `json:"display"`
+
+	// Slug A key of `ranks` in `GET /v2/config`
+	//
+	// Example: v7-diamond-iii
+	Slug RankSlug `json:"slug"`
+}
+
+// WrappedRankPoints defines model for WrappedRankPoints.
+type WrappedRankPoints struct {
+	// Gained Rank points won in matches whose change is known
+	Gained int64 `json:"gained"`
+
+	// Lost Rank points lost in those matches, as a positive number
+	Lost int64 `json:"lost"`
+
+	// MatchesCounted Ranked matches whose change is known
+	MatchesCounted int32 `json:"matches_counted"`
+
+	// Net Gained less lost
+	Net int64 `json:"net"`
+}
+
+// WrappedRankPointsDay defines model for WrappedRankPointsDay.
+type WrappedRankPointsDay struct {
+	// Date The day as `YYYY-MM-DD` in UTC
+	//
+	// Example: 2026-03-04
+	Date string `json:"date"`
+
+	// Rp Rank points the day's matches moved
+	Rp int64 `json:"rp"`
+}
+
+// WrappedRanked defines model for WrappedRanked.
+type WrappedRanked struct {
+	BestDay *WrappedRankPointsDay `json:"best_day,omitempty"`
+
+	// LongestLossStreak The most ranked losses in a row
+	LongestLossStreak int32 `json:"longest_loss_streak"`
+
+	// LongestWinStreak The most ranked wins in a row
+	LongestWinStreak int32 `json:"longest_win_streak"`
+
+	// RankedMatches Ranked matches played
+	RankedMatches int32             `json:"ranked_matches"`
+	Rollbacks     WrappedRollbacks  `json:"rollbacks"`
+	Rp            WrappedRankPoints `json:"rp"`
+
+	// Seasons Each season with a ranked record, in order
+	Seasons  []WrappedRankedSeason `json:"seasons"`
+	WorstDay *WrappedRankPointsDay `json:"worst_day,omitempty"`
+}
+
+// WrappedRankedSeason defines model for WrappedRankedSeason.
+type WrappedRankedSeason struct {
+	FinalRank WrappedRank `json:"final_rank"`
+
+	// FinalRp Rank points at the season's end
+	FinalRp int32 `json:"final_rp"`
+
+	// Losses Ranked losses in the season, as Ubisoft counts them
+	Losses   int32       `json:"losses"`
+	PeakRank WrappedRank `json:"peak_rank"`
+
+	// PeakRp The most rank points held
+	PeakRp int32 `json:"peak_rp"`
+
+	// Rollbacks Rollbacks in the season
+	Rollbacks int32 `json:"rollbacks"`
+
+	// RpNet Rank points the season's matches moved, rollbacks left out
+	RpNet int64 `json:"rp_net"`
+
+	// Season One season of the year, with the art the site shows for it
+	Season WrappedSeason `json:"season"`
+
+	// Wins Ranked wins in the season, as Ubisoft counts them
+	Wins int32 `json:"wins"`
+}
+
+// WrappedRival defines model for WrappedRival.
+type WrappedRival struct {
+	// Hidden Whether the player is hidden, shown masked with no avatar
+	Hidden bool `json:"hidden"`
+
+	// KilledYou Times they killed the player
+	KilledYou int32 `json:"killed_you"`
+
+	// ProfileID Their profile id, null when hidden
+	ProfileID *string `json:"profile_id,omitempty"`
+
+	// UserID The Ubisoft user id behind their avatar, null when hidden or unknown
+	UserID *string `json:"user_id,omitempty"`
+
+	// Username Their latest username, or the stand-in for a hidden player
+	Username string `json:"username"`
+
+	// YouKilledThem Times the player killed them
+	YouKilledThem int32 `json:"you_killed_them"`
+}
+
+// WrappedRollbacks defines model for WrappedRollbacks.
+type WrappedRollbacks struct {
+	// BiggestRefund The largest single refund, 0 with none
+	BiggestRefund int64 `json:"biggest_refund"`
+
+	// Count Rank point changes with no match behind them
+	Count int32 `json:"count"`
+
+	// Net Refunded less taken back
+	Net int64 `json:"net"`
+
+	// Refunded Rank points given back, summed
+	Refunded int64 `json:"refunded"`
+
+	// RefundedCount Rollbacks that gave rank points back
+	RefundedCount int32 `json:"refunded_count"`
+
+	// TakenBack Rank points taken back, as a positive number
+	TakenBack int64 `json:"taken_back"`
+
+	// TakenBackCount Rollbacks that took rank points back
+	TakenBackCount int32 `json:"taken_back_count"`
+}
+
+// WrappedSeason One season of the year, with the art the site shows for it
+type WrappedSeason struct {
+	// Code The year and season code
+	//
+	// Example: Y11S3
+	Code string `json:"code"`
+
+	// Color The season's primary color as a hex code
+	//
+	// Example: #ffd161
+	Color string `json:"color"`
+
+	// Display The season's English name
+	//
+	// Example: Split Fire
+	Display string `json:"display"`
+
+	// Slug A key of `seasons` in `GET /v2/config`
+	//
+	// Example: split-fire
+	Slug SeasonSlug `json:"slug"`
+}
+
+// WrappedShame defines model for WrappedShame.
+type WrappedShame struct {
+	// Abandons Matches left before the end
+	Abandons int32 `json:"abandons"`
+
+	// LongestLossStreakAnyMode The most losses in a row, every mode counted
+	LongestLossStreakAnyMode int32 `json:"longest_loss_streak_any_mode"`
+
+	// OpeningDeaths Rounds in which they died first
+	OpeningDeaths int32 `json:"opening_deaths"`
+
+	// Suicides Deaths by their own hand
+	Suicides int32 `json:"suicides"`
+
+	// TeamKills Teammates killed
+	TeamKills  int32         `json:"team_kills"`
+	WorstMatch *WrappedMatch `json:"worst_match,omitempty"`
+}
+
+// WrappedSide The side an operator plays
+type WrappedSide string
+
+// WrappedSignatureStat defines model for WrappedSignatureStat.
+type WrappedSignatureStat struct {
+	// Key A stat the percentiles cover
+	Key WrappedPercentileKey `json:"key"`
+
+	// Percentile Its percentile, 0 to 100
+	Percentile float64 `json:"percentile"`
+}
+
+// WrappedSquad defines model for WrappedSquad.
+type WrappedSquad struct {
+	BestDuo *WrappedSquadmate `json:"best_duo,omitempty"`
+
+	// PlayersMet Different players met in any match
+	PlayersMet int32 `json:"players_met"`
+
+	// Top Up to seven teammates by matches together
+	Top []WrappedSquadmate `json:"top"`
+}
+
+// WrappedSquadmate defines model for WrappedSquadmate.
+type WrappedSquadmate struct {
+	// Hidden Whether the player is hidden, shown masked with no avatar
+	Hidden bool `json:"hidden"`
+
+	// Matches Matches on the same team
+	Matches int32 `json:"matches"`
+
+	// ProfileID Their profile id, null when hidden
+	ProfileID *string `json:"profile_id,omitempty"`
+
+	// UserID The Ubisoft user id behind their avatar, null when hidden or unknown
+	UserID *string `json:"user_id,omitempty"`
+
+	// Username Their latest username, or the stand-in for a hidden player
+	Username string `json:"username"`
+
+	// WinRate Those matches won over those played, 0 to 1
+	WinRate float64 `json:"win_rate"`
+}
+
+// WrappedWhen defines model for WrappedWhen.
+type WrappedWhen struct {
+	// Basis What the hours are measured in, as the card words it
+	Basis string `json:"basis"`
+
+	// HourOfDayLocal Matches started in each hour, 0 to 23, in the local time of each match's datacenter
+	HourOfDayLocal []int32 `json:"hour_of_day_local"`
+
+	// Label When a player plays: a night owl starts a quarter of their matches from 22:00 to 04:00, an early
+	// bird a fifth from 05:00 to 10:00, and anyone else plays in prime time
+	Label WrappedWhenLabel `json:"label"`
+
+	// MorningShare Share of matches started from 05:00 to 10:00 local time, 0 to 1
+	MorningShare float64 `json:"morning_share"`
+
+	// NightShare Share of matches started from 22:00 to 04:00 local time, 0 to 1
+	NightShare float64 `json:"night_share"`
+
+	// PeakHour The local hour with the most matches
+	PeakHour int32 `json:"peak_hour"`
+}
+
+// WrappedWhenLabel When a player plays: a night owl starts a quarter of their matches from 22:00 to 04:00, an early
+// bird a fifth from 05:00 to 10:00, and anyone else plays in prime time
+type WrappedWhenLabel string
+
+// WrappedWinsDay defines model for WrappedWinsDay.
+type WrappedWinsDay struct {
+	// Date The day as `YYYY-MM-DD` in UTC
+	Date string `json:"date"`
+
+	// Wins Matches won that day
+	Wins int32 `json:"wins"`
+}
+
+// WrappedYear defines model for WrappedYear.
+type WrappedYear struct {
+	// From The first season's start, RFC 3339
+	//
+	// Example: 2025-12-02T14:00:00Z
+	From string `json:"from"`
+
+	// Label The year's name on the cards
+	//
+	// Example: 2026
+	Label string `json:"label"`
+
+	// Seasons The seasons in order
+	Seasons []WrappedSeason `json:"seasons"`
+
+	// To The last season's end, RFC 3339
+	//
+	// Example: 2026-12-01T13:00:00Z
+	To string `json:"to"`
+}
+
 // GetBanTimelineParams defines parameters for GetBanTimeline.
 type GetBanTimelineParams struct {
 	// Interval `day` counts every ban ever recorded per UTC day, and `minute` counts the last 24 hours per
@@ -2950,6 +3958,11 @@ type GetRankDistributionParams struct {
 	// Platform `pc` or `console` to count one platform family, or `all` to count every platform together.
 	// Defaults to `all`
 	Platform PlatformFamilySlug `form:"platform,omitempty" json:"platform,omitempty"`
+
+	// Playlist Playlist slug whose rank board to count, as listed under `playlists` in the config
+	// endpoint: `ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist
+	// whose matches move neither rank answers an empty list of ranks
+	Playlist PlaylistSlug `form:"playlist,omitempty" json:"playlist,omitempty"`
 }
 
 // SearchItemsParams defines parameters for SearchItems.
@@ -3194,6 +4207,14 @@ type GetProfileOperatorsParams struct {
 	Map MapSlug `form:"map,omitempty" json:"map,omitempty"`
 }
 
+// GetProfileSessionsParams defines parameters for GetProfileSessions.
+type GetProfileSessionsParams struct {
+	// Playlist Playlist slug whose rank board to read, as listed under `playlists` in the config endpoint:
+	// `ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist whose
+	// matches move neither rank answers an empty list
+	Playlist PlaylistSlug `form:"playlist,omitempty" json:"playlist,omitempty"`
+}
+
 // GetProfileSummaryParams defines parameters for GetProfileSummary.
 type GetProfileSummaryParams struct {
 	// Playlist Playlist slug to scope to, as listed under `playlists` in the config endpoint. Defaults
@@ -3246,6 +4267,9 @@ func (p *GetRankDistributionParams) query() url.Values {
 	}
 	if p.Platform != "" {
 		query.Set("platform", string(p.Platform))
+	}
+	if p.Playlist != "" {
+		query.Set("playlist", string(p.Playlist))
 	}
 	return query
 }
@@ -3512,6 +4536,17 @@ func (p *GetProfileOperatorsParams) query() url.Values {
 	}
 	if p.Map != "" {
 		query.Set("map", string(p.Map))
+	}
+	return query
+}
+
+func (p *GetProfileSessionsParams) query() url.Values {
+	query := url.Values{}
+	if p == nil {
+		return query
+	}
+	if p.Playlist != "" {
+		query.Set("playlist", string(p.Playlist))
 	}
 	return query
 }

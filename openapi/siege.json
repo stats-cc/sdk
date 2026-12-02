@@ -184,6 +184,13 @@
       "BaseProfileEntity": {
         "description": "The identity and headline stats every profile response carries",
         "properties": {
+          "hidden": {
+            "description": "True for a player a match shows hidden at their request, absent otherwise. Their `id` and\n`user_id` are then stand-ins valid only within that match, their `username` a placeholder\nand their level 0, so a client links them to no profile",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "hs": {
             "description": "Lifetime headshot percentage, 0 to 100, and 0 when not yet known",
             "example": 58.1,
@@ -286,6 +293,17 @@
                     "type": "null"
                   }
                 ]
+              },
+              "ranked_solo_session": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RankedSeasonSessionEntity",
+                    "description": "The Ranked Solo/Duo session the match counted toward, absent when the match moves no Ranked\nSolo/Duo rank or no session covers it. A Ranked Flex match can move it for a duo queued for\nSolo/Duo"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -361,6 +379,28 @@
                     "type": "null"
                   }
                 ]
+              },
+              "ranked_solo_season_mode_record": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/BaseSeasonModeRecordEntity",
+                    "description": "The profile's Ranked Solo/Duo bomb record in that season, on a search row or a Ranked\nSolo/Duo leaderboard row. Absent on other rows and when it has none"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ranked_solo_season_record": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RankedSeasonRecordEntity",
+                    "description": "The profile's Ranked Solo/Duo standing in the current season on a search row, or in the\nleaderboard's season on a Ranked Solo/Duo leaderboard row, which carries it in place of the\nranked standing. Absent on other rows and when it has not played Ranked Solo/Duo that\nseason"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -382,10 +422,13 @@
             "type": "integer"
           },
           "assists": {
-            "description": "Assists, 0 where only the ranked record is known",
+            "description": "Assists. 0 where only Ubisoft's ranked record is known, and null where the season serves\nthat record whole, which counts none",
             "format": "int32",
             "minimum": 0,
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "deaths": {
             "description": "Deaths, by any cause",
@@ -400,16 +443,22 @@
             "type": "integer"
           },
           "headshots": {
-            "description": "Headshot kills, 0 where only the ranked record is known",
+            "description": "Headshot kills, 0 or null as `assists` is",
             "format": "int32",
             "minimum": 0,
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "hs": {
-            "description": "Headshot percentage of kills, 0 to 100, and 0 where only the ranked record is known",
+            "description": "Headshot percentage of kills, 0 to 100. Where the season serves Ubisoft's ranked record, the\nrate over the matches stats.cc recorded, and null or 0 with none recorded",
             "example": 48.1,
             "format": "float",
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "kd": {
             "description": "Kills per death, or the kills when there are no deaths",
@@ -418,10 +467,13 @@
             "type": "number"
           },
           "kda": {
-            "description": "Kills plus assists per death, or that sum when there are no deaths",
+            "description": "Kills plus assists per death, or that sum when there are no deaths. Where the season serves\nUbisoft's ranked record, the rate over the matches stats.cc recorded, and null or 0 with none\nrecorded",
             "example": 1.48,
             "format": "float",
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "kills": {
             "description": "Kills of opponents",
@@ -850,11 +902,22 @@
               "type": "string"
             },
             "type": "object"
+          },
+          "upcoming_seasons": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SeasonEntity"
+            },
+            "description": "Every announced season that has not started yet. A season moves into `seasons` the moment\nit starts",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           }
         },
         "required": [
           "constants",
           "seasons",
+          "upcoming_seasons",
           "rank_tiers",
           "ranks",
           "ctus",
@@ -970,6 +1033,14 @@
             "example": "finished",
             "type": "string"
           },
+          "next_season": {
+            "description": "Key into `upcoming_seasons` for the season that starts next, absent until one is announced.\nIts `started_at` is when the current season ends",
+            "example": "vital-signal",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "quick_match_playlist": {
             "description": "Key into `playlists` for quick match",
             "example": "quick-match",
@@ -989,6 +1060,11 @@
             "description": "Key into `ranks` for the placeholder rank of a profile that has not placed yet this season",
             "example": "v7-unranked",
             "type": "string"
+          },
+          "voided_end_game_reason": {
+            "description": "Key into `end_game_reasons` for a match the game voided in progress because it banned a\nplayer in it",
+            "example": "invalid",
+            "type": "string"
           }
         },
         "required": [
@@ -1000,6 +1076,7 @@
           "champion_rank",
           "canceled_end_game_reason",
           "finished_end_game_reason",
+          "voided_end_game_reason",
           "cheating_game_ban_reasons",
           "cheating_external_ban_reasons"
         ],
@@ -1419,7 +1496,7 @@
                 ]
               },
               "leaderboard_position": {
-                "description": "Global leaderboard position, present only for a Champion-ranked profile",
+                "description": "Position on the current season's Ranked leaderboard for the profile's platform family,\nabsent when the profile is not on it",
                 "example": 42,
                 "format": "int32",
                 "minimum": 0,
@@ -1453,7 +1530,7 @@
                 ]
               },
               "max_rank_season": {
-                "description": "Key into `seasons` for the season in which the profile reached its highest rank, absent\nwhen it has no ranked record",
+                "description": "Key into `seasons` for the season in which the profile reached its highest Ranked rank,\nabsent when it has no Ranked record",
                 "example": "system-override",
                 "type": [
                   "string",
@@ -1480,6 +1557,34 @@
                   "$ref": "#/components/schemas/RankedSeasonRecordEntity"
                 },
                 "description": "Ranked record per season, keyed by the season's key in `seasons` in `GET /v2/config`",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "ranked_solo_leaderboard_position": {
+                "description": "Position on the current season's Ranked Solo/Duo leaderboard for the profile's platform\nfamily, absent when the profile is not on it",
+                "example": 17,
+                "format": "int32",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "ranked_solo_max_rank_season": {
+                "description": "Key into `seasons` for the season in which the profile reached its highest Ranked Solo/Duo\nrank, absent when it has no Ranked Solo/Duo record",
+                "example": "vital-signal",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ranked_solo_season_records": {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/RankedSeasonRecordEntity"
+                },
+                "description": "Ranked Solo/Duo record per season, keyed by the season's key in `seasons` in\n`GET /v2/config`, on ranked's ranks. Empty for a profile that never played Ranked Solo/Duo",
                 "propertyNames": {
                   "type": "string"
                 },
@@ -1544,6 +1649,15 @@
                 "$ref": "#/components/schemas/TopOperatorsEntity",
                 "description": "Always empty"
               },
+              "username_first_seen_at": {
+                "description": "When stats.cc first saw the current username in any case, shown even while the owner hides\nthe history. Absent when the name predates the oldest recorded change",
+                "example": "2024-03-02T10:00:00Z",
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "vanity": {
                 "description": "The owner's vanity name, lowercase, which the site serves the profile at as\n`stats.cc/siege/@<name>`. Absent when none is set or the profile does not hold\n`customization`",
                 "example": "rook",
@@ -1556,6 +1670,7 @@
             "required": [
               "settings",
               "ranked_season_records",
+              "ranked_solo_season_records",
               "legend_season_records",
               "season_mode_records",
               "season_datacenter_records",
@@ -2321,6 +2436,13 @@
             "format": "int32",
             "minimum": 0,
             "type": "integer"
+          },
+          "hidden": {
+            "description": "True for a player hidden at their request, absent otherwise. Their `profile_id` is then a\nstand-in valid only within this match, used throughout its rounds, and their `username` a\nplaceholder",
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "kills": {
             "description": "Kills of opponents",
@@ -3635,6 +3757,17 @@
                     "type": "null"
                   }
                 ]
+              },
+              "ranked_solo_session": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RankedSeasonSessionEntity",
+                    "description": "The Ranked Solo/Duo session the match counted toward, absent when the match moves no Ranked\nSolo/Duo rank or no session covers it. A Ranked Flex match can move it for a duo queued for\nSolo/Duo"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -3911,14 +4044,24 @@
             "description": "True when the owner has hidden every past username",
             "type": "boolean"
           },
+          "avatar_frame_hidden": {
+            "description": "True when the owner turned off the frame a premium profile shows around its avatar",
+            "type": "boolean"
+          },
           "username_aliases": {
             "$ref": "#/components/schemas/UsernameAliasSettingsEntity",
             "description": "How much of the username history the owner has hidden"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/ProfileVisibilityEntity",
+            "description": "Who can find the profile, set by staff at the owner's request"
           }
         },
         "required": [
           "all_aliases_hidden",
-          "username_aliases"
+          "username_aliases",
+          "avatar_frame_hidden",
+          "visibility"
         ],
         "type": "object"
       },
@@ -4044,6 +4187,15 @@
           "priority_min_interval_seconds"
         ],
         "type": "object"
+      },
+      "ProfileVisibilityEntity": {
+        "description": "Who can find a profile",
+        "enum": [
+          "public",
+          "unlisted",
+          "private_link"
+        ],
+        "type": "string"
       },
       "RankDistributionEntity": {
         "description": "How one season's ranked players are spread across the ranks",
@@ -4432,7 +4584,7 @@
             "description": "Season name in the request's locale"
           },
           "ended_at": {
-            "description": "When the season ended, absent while it is the current season",
+            "description": "When the season ended, 1 ms before the next season started. Absent until the season is\nover, so for the current season and every upcoming one",
             "example": "2025-09-02T13:00:00Z",
             "format": "date-time",
             "type": [
@@ -4885,6 +5037,1871 @@
           "removed"
         ],
         "type": "object"
+      },
+      "Wrapped": {
+        "description": "A profile's year in review. A card whose minimum the player did not meet is null, never zero",
+        "properties": {
+          "best_match": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedMatch",
+                "description": "The match with the most kills on the standard modes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "casual": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedCasual",
+                "description": "Quick Match, unranked, arcade and events"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cheaters": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedCheaters",
+                "description": "Opponents banned for cheating after a match against them, every mode counted, null when none"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "combat": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedCombat",
+                "description": "Combat totals over the standard modes, null below 10 such matches"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comeback": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedComeback",
+                "description": "The biggest round deficit overturned in a won standard match, null when no win came from behind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favorite_victim": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedRival",
+                "description": "The opponent they killed most, the nemesis left out"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maps": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedMaps",
+                "description": "Maps played on the standard modes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nemesis": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedRival",
+                "description": "The opponent who killed them most, every mode counted"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opening": {
+            "$ref": "#/components/schemas/WrappedOpening",
+            "description": "Time played, every mode counted"
+          },
+          "operators": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedOperators",
+                "description": "Operators played on the standard modes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "persona": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedPersona",
+                "description": "The playstyle the percentiles point to, null with no combat card"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "player": {
+            "$ref": "#/components/schemas/WrappedPlayer",
+            "description": "Who the Wrapped is for"
+          },
+          "playlists": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedPlaylists",
+                "description": "Their matches by playlist, every mode counted"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ranked": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedRanked",
+                "description": "The ranked chapter, null below 10 ranked matches"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shame": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedShame",
+                "description": "The opt-in hall of shame"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signature_stat": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedSignatureStat",
+                "description": "The percentile where the player ranks highest, null with no combat card"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "squad": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedSquad",
+                "description": "The players they played with most, every mode counted"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "when": {
+            "$ref": "#/components/schemas/WrappedWhen",
+            "description": "When in the day they play, every mode counted"
+          },
+          "year": {
+            "$ref": "#/components/schemas/WrappedYear",
+            "description": "The seasons the year spans"
+          }
+        },
+        "required": [
+          "year",
+          "player",
+          "opening",
+          "when"
+        ],
+        "type": "object"
+      },
+      "WrappedArcade": {
+        "properties": {
+          "best": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedArcadeBest",
+                "description": "The best win rate among modes of five or more matches"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favorite": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedArcadeMode",
+                "description": "The mode played most"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "matches": {
+            "description": "Arcade and event matches played",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "modes_tried": {
+            "description": "Different arcade and event modes played",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "modes_tried",
+          "matches"
+        ],
+        "type": "object"
+      },
+      "WrappedArcadeBest": {
+        "properties": {
+          "mode": {
+            "description": "The mode's English name",
+            "type": "string"
+          },
+          "win_rate": {
+            "description": "Matches won over matches played, 0 to 1",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mode",
+          "win_rate"
+        ],
+        "type": "object"
+      },
+      "WrappedArcadeMode": {
+        "properties": {
+          "matches": {
+            "description": "Matches played",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "mode": {
+            "description": "The mode's English name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "matches"
+        ],
+        "type": "object"
+      },
+      "WrappedCasual": {
+        "properties": {
+          "arcade": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedArcade",
+                "description": "Arcade and events, null when none were played"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "best_day": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedWinsDay",
+                "description": "The day with the most wins, every mode counted"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "casual_matches": {
+            "description": "Quick Match and unranked matches played",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "longest_win_streak_any_mode": {
+            "description": "The most wins in a row, every mode counted",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "losses": {
+            "description": "Those matches lost or surrendered",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "most_played_mode": {
+            "description": "The objective played most in those matches, in English",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "win_rate": {
+            "description": "Wins over wins and losses, 0 to 1",
+            "format": "double",
+            "type": "number"
+          },
+          "wins": {
+            "description": "Those matches won",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "casual_matches",
+          "wins",
+          "losses",
+          "win_rate",
+          "longest_win_streak_any_mode"
+        ],
+        "type": "object"
+      },
+      "WrappedCheaters": {
+        "properties": {
+          "faced": {
+            "description": "Opponents banned for cheating after a match against them",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "losses": {
+            "description": "Those matches lost",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "matches": {
+            "description": "Matches against one of them",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "wins": {
+            "description": "Those matches won",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "faced",
+          "matches",
+          "wins",
+          "losses"
+        ],
+        "type": "object"
+      },
+      "WrappedCombat": {
+        "properties": {
+          "aces": {
+            "description": "Rounds with five kills",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "assists": {
+            "description": "Assists",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "clutch_1v3_plus_wins": {
+            "description": "Clutches won against three or more",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "clutch_wins": {
+            "description": "Clutches won",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "deaths": {
+            "description": "Deaths",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "headshot_rate": {
+            "description": "Headshots per kill, 0 to 1",
+            "format": "double",
+            "type": "number"
+          },
+          "headshots": {
+            "description": "Headshot kills",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kd": {
+            "description": "Kills per death, to two decimals",
+            "format": "double",
+            "type": "number"
+          },
+          "kills": {
+            "description": "Kills",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kills_3k": {
+            "description": "Rounds with three kills",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kills_4k": {
+            "description": "Rounds with four kills",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "opening_kills": {
+            "description": "Opening kills",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "percentiles": {
+            "$ref": "#/components/schemas/WrappedPercentiles",
+            "description": "Where the player ranks"
+          },
+          "suicides": {
+            "description": "Deaths by their own hand",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "team_kills": {
+            "description": "Teammates killed",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "trades": {
+            "description": "Trade kills",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kills",
+          "deaths",
+          "kd",
+          "headshots",
+          "headshot_rate",
+          "assists",
+          "aces",
+          "kills_4k",
+          "kills_3k",
+          "clutch_wins",
+          "clutch_1v3_plus_wins",
+          "opening_kills",
+          "trades",
+          "team_kills",
+          "suicides",
+          "percentiles"
+        ],
+        "type": "object"
+      },
+      "WrappedComeback": {
+        "properties": {
+          "deficit": {
+            "description": "The most rounds the player's team trailed by before winning",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "map": {
+            "description": "The map's English name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deficit",
+          "map"
+        ],
+        "type": "object"
+      },
+      "WrappedDay": {
+        "properties": {
+          "date": {
+            "description": "The day as `YYYY-MM-DD` in UTC",
+            "example": "2025-12-18",
+            "type": "string"
+          },
+          "hours": {
+            "description": "Hours played on the day, to one decimal",
+            "format": "double",
+            "type": "number"
+          },
+          "matches": {
+            "description": "Matches started on the day",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "matches",
+          "hours"
+        ],
+        "type": "object"
+      },
+      "WrappedMap": {
+        "properties": {
+          "display": {
+            "description": "The map's English name",
+            "example": "Club House",
+            "type": "string"
+          },
+          "matches": {
+            "description": "Matches played",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "slug": {
+            "description": "A key of `maps` in `GET /v2/config`",
+            "example": "club-house",
+            "type": "string"
+          },
+          "win_rate": {
+            "description": "Matches won over matches played, 0 to 1",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "slug",
+          "display",
+          "matches",
+          "win_rate"
+        ],
+        "type": "object"
+      },
+      "WrappedMaps": {
+        "properties": {
+          "best": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedMap",
+                "description": "The best win rate among maps with enough matches"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "played": {
+            "description": "Maps played at least once",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "top": {
+            "description": "Up to five maps by matches played",
+            "items": {
+              "$ref": "#/components/schemas/WrappedMap"
+            },
+            "type": "array"
+          },
+          "worst": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedMap",
+                "description": "The worst win rate among maps with enough matches"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "top",
+          "played"
+        ],
+        "type": "object"
+      },
+      "WrappedMatch": {
+        "properties": {
+          "date": {
+            "description": "The day as `YYYY-MM-DD` in UTC",
+            "example": "2025-12-25",
+            "type": "string"
+          },
+          "deaths": {
+            "description": "Deaths",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "headshots": {
+            "description": "Headshot kills",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "kills": {
+            "description": "Kills",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "map": {
+            "description": "The map's English name",
+            "example": "Villa",
+            "type": "string"
+          },
+          "operator": {
+            "description": "The operator played most rounds, a key of `operators` in `GET /v2/config`",
+            "example": "ace",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/WrappedOutcome",
+            "description": "The result"
+          },
+          "score": {
+            "description": "Rounds won by each team, the player's first",
+            "items": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "map",
+          "operator",
+          "kills",
+          "deaths",
+          "outcome",
+          "score"
+        ],
+        "type": "object"
+      },
+      "WrappedMonth": {
+        "properties": {
+          "hours": {
+            "description": "Hours played in the month, to one decimal",
+            "format": "double",
+            "type": "number"
+          },
+          "matches": {
+            "description": "Matches started in the month",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "month": {
+            "description": "The month as `YYYY-MM` in UTC. A month with no matches is left out",
+            "example": "2026-03",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "matches",
+          "hours"
+        ],
+        "type": "object"
+      },
+      "WrappedOpening": {
+        "properties": {
+          "days_played": {
+            "description": "Days with a match, in UTC",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "first_match_at": {
+            "description": "The first match's start in UTC, as `YYYY-MM-DD HH:MM:SS.mmm`",
+            "example": "2025-12-02 18:22:45.759",
+            "type": "string"
+          },
+          "hour_of_day_utc": {
+            "description": "Matches started in each UTC hour, 24 entries",
+            "items": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "hours": {
+            "description": "Hours played, to one decimal",
+            "format": "double",
+            "type": "number"
+          },
+          "hours_percentile": {
+            "description": "Percentile of hours among every player of the year, 0 to 100",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "longest_day_streak": {
+            "description": "The most days in a row with a match",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "losses": {
+            "description": "Matches lost or surrendered",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "marathon_day": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedDay",
+                "description": "The day with the most matches, hours breaking a tie"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "matches": {
+            "description": "Every match, cancels included",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "matches_played": {
+            "description": "Matches won, lost, abandoned, surrendered or drawn",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "months": {
+            "description": "Each month with a match, in order",
+            "items": {
+              "$ref": "#/components/schemas/WrappedMonth"
+            },
+            "type": "array"
+          },
+          "rounds": {
+            "description": "Rounds played",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "win_rate": {
+            "description": "Wins over wins and losses, 0 to 1",
+            "format": "double",
+            "type": "number"
+          },
+          "wins": {
+            "description": "Matches won",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hours",
+          "matches",
+          "matches_played",
+          "wins",
+          "losses",
+          "win_rate",
+          "rounds",
+          "days_played",
+          "longest_day_streak",
+          "first_match_at",
+          "months",
+          "hour_of_day_utc"
+        ],
+        "type": "object"
+      },
+      "WrappedOperator": {
+        "properties": {
+          "color": {
+            "description": "The operator's color as a hex code",
+            "example": "#419291",
+            "type": "string"
+          },
+          "display": {
+            "description": "The operator's English name",
+            "example": "Ela",
+            "type": "string"
+          },
+          "headshot_rate": {
+            "description": "Headshots per kill, 0 to 1",
+            "format": "double",
+            "type": "number"
+          },
+          "kd": {
+            "description": "Kills per death, to two decimals",
+            "format": "double",
+            "type": "number"
+          },
+          "kills": {
+            "description": "Kills",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rounds": {
+            "description": "Rounds played",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "side": {
+            "$ref": "#/components/schemas/WrappedSide",
+            "description": "The side the operator plays"
+          },
+          "slug": {
+            "description": "A key of `operators` in `GET /v2/config`",
+            "example": "ela",
+            "type": "string"
+          },
+          "win_rate": {
+            "description": "Rounds won over rounds played, 0 to 1",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "slug",
+          "display",
+          "side",
+          "color",
+          "rounds",
+          "win_rate",
+          "kills",
+          "kd",
+          "headshot_rate"
+        ],
+        "type": "object"
+      },
+      "WrappedOperatorPercentile": {
+        "properties": {
+          "operator": {
+            "description": "The operator, a key of `operators` in `GET /v2/config`",
+            "example": "ela",
+            "type": "string"
+          },
+          "percentile": {
+            "description": "Percentile among the operator's players, 0 to 100",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "players": {
+            "description": "Players of the operator compared against",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "stat": {
+            "description": "The stat compared",
+            "example": "kills",
+            "type": "string"
+          },
+          "value": {
+            "description": "The player's value of it",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "operator",
+          "stat",
+          "value"
+        ],
+        "type": "object"
+      },
+      "WrappedOperators": {
+        "properties": {
+          "attack_rounds": {
+            "description": "Rounds on attack",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "best_win_rate": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedOperator",
+                "description": "The best win rate among operators with enough rounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "defense_rounds": {
+            "description": "Rounds on defense",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "played": {
+            "description": "Operators played at least once",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "roster": {
+            "description": "Operators in the game",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "top": {
+            "description": "Up to five operators by rounds played",
+            "items": {
+              "$ref": "#/components/schemas/WrappedOperator"
+            },
+            "type": "array"
+          },
+          "top_percentile": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedOperatorPercentile",
+                "description": "How the top operator's kills compare with its other players"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "top",
+          "played",
+          "roster",
+          "attack_rounds",
+          "defense_rounds"
+        ],
+        "type": "object"
+      },
+      "WrappedOutcome": {
+        "description": "A match's result for the player",
+        "enum": [
+          "win",
+          "loss",
+          "draw"
+        ],
+        "type": "string"
+      },
+      "WrappedPercentileKey": {
+        "description": "A stat the percentiles cover",
+        "enum": [
+          "hours",
+          "kills",
+          "kd",
+          "headshot_rate",
+          "opening_kills_per_round",
+          "survival_rate",
+          "clutch_wins_per_100_rounds",
+          "assists_per_round",
+          "aces"
+        ],
+        "type": "string"
+      },
+      "WrappedPercentiles": {
+        "description": "Percentiles against every player with 10 or more matches on the standard modes, 0 to 100. Hours\ncompare against every player of the year. A key is absent when the stat has no distribution",
+        "properties": {
+          "aces": {
+            "description": "Aces",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "assists_per_round": {
+            "description": "Assists per round",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "clutch_wins_per_100_rounds": {
+            "description": "Clutches won per 100 rounds",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "headshot_rate": {
+            "description": "Headshots per kill",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hours": {
+            "description": "Hours played",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "kd": {
+            "description": "Kills per death",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "kills": {
+            "description": "Kills",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "opening_kills_per_round": {
+            "description": "Opening kills per round",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "survival_rate": {
+            "description": "Rounds survived per round",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WrappedPersona": {
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/WrappedPersonaKey",
+            "description": "The persona whose score is highest, grinder when none stands out"
+          },
+          "scores": {
+            "$ref": "#/components/schemas/WrappedPersonaScores",
+            "description": "Every persona's score"
+          }
+        },
+        "required": [
+          "key",
+          "scores"
+        ],
+        "type": "object"
+      },
+      "WrappedPersonaKey": {
+        "description": "A playstyle",
+        "enum": [
+          "entry_fragger",
+          "anchor",
+          "clutch_artist",
+          "headhunter",
+          "support",
+          "lurker",
+          "grinder"
+        ],
+        "type": "string"
+      },
+      "WrappedPersonaScores": {
+        "description": "Each persona's score, the percentile of the stat behind it. A persona with no score is absent",
+        "properties": {
+          "anchor": {
+            "description": "Rounds survived per round",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "clutch_artist": {
+            "description": "Clutches won per 100 rounds",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "entry_fragger": {
+            "description": "Opening kills per round",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "grinder": {
+            "description": "Hours played",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "headhunter": {
+            "description": "Headshots per kill",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lurker": {
+            "description": "Closing kills per round",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "support": {
+            "description": "Assists per round",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WrappedPlayer": {
+        "properties": {
+          "platform": {
+            "description": "The platform family of the profile, a key of `platform_families` in `GET /v2/config`",
+            "example": "pc",
+            "type": "string"
+          },
+          "profile_id": {
+            "description": "The Ubisoft profile id",
+            "example": "00000000-0000-4000-8000-000000000000",
+            "type": "string"
+          },
+          "username": {
+            "description": "The username in their latest match of the year",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "platform",
+          "profile_id"
+        ],
+        "type": "object"
+      },
+      "WrappedPlaylistValues_f64": {
+        "description": "A value per playlist group. A group the player never played is absent",
+        "properties": {
+          "arcade_events": {
+            "format": "double",
+            "type": "number"
+          },
+          "quick_match": {
+            "format": "double",
+            "type": "number"
+          },
+          "ranked": {
+            "format": "double",
+            "type": "number"
+          },
+          "unranked": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "WrappedPlaylistValues_u32": {
+        "description": "A value per playlist group. A group the player never played is absent",
+        "properties": {
+          "arcade_events": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "quick_match": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ranked": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "unranked": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "WrappedPlaylists": {
+        "properties": {
+          "matches": {
+            "$ref": "#/components/schemas/WrappedPlaylistValues_u32",
+            "description": "Each group's matches"
+          },
+          "mix": {
+            "$ref": "#/components/schemas/WrappedPlaylistValues_f64",
+            "description": "Each group's share of matches, 0 to 1"
+          },
+          "style": {
+            "description": "The style the mix gives: `ranked_grinder`, `arcade_explorer`, `quick_match_regular` or `casual`",
+            "example": "ranked_grinder",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mix",
+          "matches",
+          "style"
+        ],
+        "type": "object"
+      },
+      "WrappedRank": {
+        "properties": {
+          "display": {
+            "description": "The rank's English name",
+            "example": "Diamond III",
+            "type": "string"
+          },
+          "slug": {
+            "description": "A key of `ranks` in `GET /v2/config`",
+            "example": "v7-diamond-iii",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "display"
+        ],
+        "type": "object"
+      },
+      "WrappedRankPoints": {
+        "properties": {
+          "gained": {
+            "description": "Rank points won in matches whose change is known",
+            "format": "int64",
+            "type": "integer"
+          },
+          "lost": {
+            "description": "Rank points lost in those matches, as a positive number",
+            "format": "int64",
+            "type": "integer"
+          },
+          "matches_counted": {
+            "description": "Ranked matches whose change is known",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "net": {
+            "description": "Gained less lost",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gained",
+          "lost",
+          "net",
+          "matches_counted"
+        ],
+        "type": "object"
+      },
+      "WrappedRankPointsDay": {
+        "properties": {
+          "date": {
+            "description": "The day as `YYYY-MM-DD` in UTC",
+            "example": "2026-03-04",
+            "type": "string"
+          },
+          "rp": {
+            "description": "Rank points the day's matches moved",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "rp"
+        ],
+        "type": "object"
+      },
+      "WrappedRanked": {
+        "properties": {
+          "best_day": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedRankPointsDay",
+                "description": "The day with the most rank points won"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longest_loss_streak": {
+            "description": "The most ranked losses in a row",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "longest_win_streak": {
+            "description": "The most ranked wins in a row",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ranked_matches": {
+            "description": "Ranked matches played",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rollbacks": {
+            "$ref": "#/components/schemas/WrappedRollbacks",
+            "description": "Rollbacks over the year"
+          },
+          "rp": {
+            "$ref": "#/components/schemas/WrappedRankPoints",
+            "description": "Rank points over the year"
+          },
+          "seasons": {
+            "description": "Each season with a ranked record, in order",
+            "items": {
+              "$ref": "#/components/schemas/WrappedRankedSeason"
+            },
+            "type": "array"
+          },
+          "worst_day": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedRankPointsDay",
+                "description": "The day with the most rank points lost"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seasons",
+          "rp",
+          "rollbacks",
+          "ranked_matches",
+          "longest_win_streak",
+          "longest_loss_streak"
+        ],
+        "type": "object"
+      },
+      "WrappedRankedSeason": {
+        "properties": {
+          "final_rank": {
+            "$ref": "#/components/schemas/WrappedRank",
+            "description": "The rank at the season's end"
+          },
+          "final_rp": {
+            "description": "Rank points at the season's end",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "losses": {
+            "description": "Ranked losses in the season, as Ubisoft counts them",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "peak_rank": {
+            "$ref": "#/components/schemas/WrappedRank",
+            "description": "The highest rank reached"
+          },
+          "peak_rp": {
+            "description": "The most rank points held",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rollbacks": {
+            "description": "Rollbacks in the season",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rp_net": {
+            "description": "Rank points the season's matches moved, rollbacks left out",
+            "format": "int64",
+            "type": "integer"
+          },
+          "season": {
+            "$ref": "#/components/schemas/WrappedSeason",
+            "description": "The season"
+          },
+          "wins": {
+            "description": "Ranked wins in the season, as Ubisoft counts them",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "season",
+          "peak_rank",
+          "peak_rp",
+          "final_rank",
+          "final_rp",
+          "wins",
+          "losses",
+          "rp_net",
+          "rollbacks"
+        ],
+        "type": "object"
+      },
+      "WrappedRival": {
+        "properties": {
+          "hidden": {
+            "description": "Whether the player is hidden, shown masked with no avatar",
+            "type": "boolean"
+          },
+          "killed_you": {
+            "description": "Times they killed the player",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "profile_id": {
+            "description": "Their profile id, null when hidden",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user_id": {
+            "description": "The Ubisoft user id behind their avatar, null when hidden or unknown",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "username": {
+            "description": "Their latest username, or the stand-in for a hidden player",
+            "type": "string"
+          },
+          "you_killed_them": {
+            "description": "Times the player killed them",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "username",
+          "hidden",
+          "killed_you",
+          "you_killed_them"
+        ],
+        "type": "object"
+      },
+      "WrappedRollbacks": {
+        "properties": {
+          "biggest_refund": {
+            "description": "The largest single refund, 0 with none",
+            "format": "int64",
+            "type": "integer"
+          },
+          "count": {
+            "description": "Rank point changes with no match behind them",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "net": {
+            "description": "Refunded less taken back",
+            "format": "int64",
+            "type": "integer"
+          },
+          "refunded": {
+            "description": "Rank points given back, summed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "refunded_count": {
+            "description": "Rollbacks that gave rank points back",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "taken_back": {
+            "description": "Rank points taken back, as a positive number",
+            "format": "int64",
+            "type": "integer"
+          },
+          "taken_back_count": {
+            "description": "Rollbacks that took rank points back",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "refunded",
+          "refunded_count",
+          "taken_back",
+          "taken_back_count",
+          "net",
+          "biggest_refund"
+        ],
+        "type": "object"
+      },
+      "WrappedSeason": {
+        "description": "One season of the year, with the art the site shows for it",
+        "properties": {
+          "code": {
+            "description": "The year and season code",
+            "example": "Y11S3",
+            "type": "string"
+          },
+          "color": {
+            "description": "The season's primary color as a hex code",
+            "example": "#ffd161",
+            "type": "string"
+          },
+          "display": {
+            "description": "The season's English name",
+            "example": "Split Fire",
+            "type": "string"
+          },
+          "slug": {
+            "description": "A key of `seasons` in `GET /v2/config`",
+            "example": "split-fire",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "display",
+          "code",
+          "color"
+        ],
+        "type": "object"
+      },
+      "WrappedShame": {
+        "properties": {
+          "abandons": {
+            "description": "Matches left before the end",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "longest_loss_streak_any_mode": {
+            "description": "The most losses in a row, every mode counted",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "opening_deaths": {
+            "description": "Rounds in which they died first",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "suicides": {
+            "description": "Deaths by their own hand",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "team_kills": {
+            "description": "Teammates killed",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "worst_match": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedMatch",
+                "description": "The standard match with the worst kills less deaths"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "team_kills",
+          "suicides",
+          "opening_deaths",
+          "abandons",
+          "longest_loss_streak_any_mode"
+        ],
+        "type": "object"
+      },
+      "WrappedSide": {
+        "description": "The side an operator plays",
+        "enum": [
+          "attacker",
+          "defender"
+        ],
+        "type": "string"
+      },
+      "WrappedSignatureStat": {
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/WrappedPercentileKey",
+            "description": "The stat"
+          },
+          "percentile": {
+            "description": "Its percentile, 0 to 100",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "percentile"
+        ],
+        "type": "object"
+      },
+      "WrappedSquad": {
+        "properties": {
+          "best_duo": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrappedSquadmate",
+                "description": "The best win rate among teammates of 20 or more matches"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "players_met": {
+            "description": "Different players met in any match",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "top": {
+            "description": "Up to seven teammates by matches together",
+            "items": {
+              "$ref": "#/components/schemas/WrappedSquadmate"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "top",
+          "players_met"
+        ],
+        "type": "object"
+      },
+      "WrappedSquadmate": {
+        "properties": {
+          "hidden": {
+            "description": "Whether the player is hidden, shown masked with no avatar",
+            "type": "boolean"
+          },
+          "matches": {
+            "description": "Matches on the same team",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "profile_id": {
+            "description": "Their profile id, null when hidden",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user_id": {
+            "description": "The Ubisoft user id behind their avatar, null when hidden or unknown",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "username": {
+            "description": "Their latest username, or the stand-in for a hidden player",
+            "type": "string"
+          },
+          "win_rate": {
+            "description": "Those matches won over those played, 0 to 1",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "username",
+          "hidden",
+          "matches",
+          "win_rate"
+        ],
+        "type": "object"
+      },
+      "WrappedWhen": {
+        "properties": {
+          "basis": {
+            "description": "What the hours are measured in, as the card words it",
+            "type": "string"
+          },
+          "hour_of_day_local": {
+            "description": "Matches started in each hour, 0 to 23, in the local time of each match's datacenter",
+            "items": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "label": {
+            "$ref": "#/components/schemas/WrappedWhenLabel",
+            "description": "The label the shares give"
+          },
+          "morning_share": {
+            "description": "Share of matches started from 05:00 to 10:00 local time, 0 to 1",
+            "format": "double",
+            "type": "number"
+          },
+          "night_share": {
+            "description": "Share of matches started from 22:00 to 04:00 local time, 0 to 1",
+            "format": "double",
+            "type": "number"
+          },
+          "peak_hour": {
+            "description": "The local hour with the most matches",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "basis",
+          "hour_of_day_local",
+          "peak_hour",
+          "night_share",
+          "morning_share",
+          "label"
+        ],
+        "type": "object"
+      },
+      "WrappedWhenLabel": {
+        "description": "When a player plays: a night owl starts a quarter of their matches from 22:00 to 04:00, an early\nbird a fifth from 05:00 to 10:00, and anyone else plays in prime time",
+        "enum": [
+          "night_owl",
+          "early_bird",
+          "prime_time"
+        ],
+        "type": "string"
+      },
+      "WrappedWinsDay": {
+        "properties": {
+          "date": {
+            "description": "The day as `YYYY-MM-DD` in UTC",
+            "type": "string"
+          },
+          "wins": {
+            "description": "Matches won that day",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "wins"
+        ],
+        "type": "object"
+      },
+      "WrappedYear": {
+        "properties": {
+          "from": {
+            "description": "The first season's start, RFC 3339",
+            "example": "2025-12-02T14:00:00Z",
+            "type": "string"
+          },
+          "label": {
+            "description": "The year's name on the cards",
+            "example": "2026",
+            "type": "string"
+          },
+          "seasons": {
+            "description": "The seasons in order",
+            "items": {
+              "$ref": "#/components/schemas/WrappedSeason"
+            },
+            "type": "array"
+          },
+          "to": {
+            "description": "The last season's end, RFC 3339",
+            "example": "2026-12-01T13:00:00Z",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "from",
+          "to",
+          "seasons"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -4897,12 +6914,12 @@
     }
   },
   "info": {
-    "description": "Public API for Rainbow Six Siege statistics. Served from `https://api.stats.cc/siege`. `https://r6.stats.cc` serves the same routes and stays up.\n\nSend your application's API key in the `x-api-key` header. A key belongs to an application, and the application's scopes decide which routes the key may call: `profiles` for the profile routes, `matches` as well for a profile's matches and encounters and for every match route, `profiles:update` as well to queue a profile update, `leaderboards` for Leaderboards and Distributions, `bans` for Bans, `items` for Items, and `webhooks` for the webhook subscription routes. A request without a key answers 401, and a key without a scope a route lists answers 403 `missing_scope`. Config takes a key with any scopes and never counts against the quota.\n\nEvery route but `GET /v2/config` is rate limited. A request with a key draws on its application's bucket, which the `RateLimit-*` headers disclose. An application's daily and monthly quota is charged one per request, a batch included whatever its size, except a request answered with a 5xx, a 403 or a 429. The Webhooks routes never count against it. The `x-quota-*` headers give the window closest to running out, and a used up quota answers 429 `quota_exceeded` with `Retry-After`.\n\nA publishable key is for browsers. It works only from an origin it lists, only on read-only routes, and draws on a per-address bucket on top of its application's. A secret key may list the addresses it may be used from. An application restricted to certain profiles answers 403 `profile_not_allowed` for any other.\n\nEvery response carries `x-request-id`, and an error body carries the same id as `request_id`. Quote it when asking about a request.\n\nResponses refer to game concepts (seasons, ranks, operators, maps, modes, platforms) by slug. Resolve those slugs against `GET /v2/config`.",
+    "description": "Public API for Rainbow Six Siege statistics. Served from `https://api.stats.cc/siege`. `https://r6.stats.cc` serves the same routes and stays up.\n\nSend your application's API key in the `x-api-key` header. A key belongs to an application, and the application's scopes decide which routes the key may call: `profiles` for the profile routes, `matches` as well for a profile's matches and encounters and for every match route, `profiles:update` as well to queue a profile update, `leaderboards` for Leaderboards and Distributions, `bans` for Bans, `items` for Items, and `webhooks` for the webhook subscription routes. A key that is unknown, revoked, deleted, expired or suspended answers 401 `unauthorized` on every route but `GET /v2/config`, and a key without a scope a route lists answers 403 `missing_scope`. Send a key on every request. A request without one is limited per address, with no quota and none of an application's limits, and will answer 401 once keys are required. Config takes a key with any scopes and never counts against the quota.\n\nEvery route but `GET /v2/config` is rate limited. A request with a key draws on its application's bucket, which the `RateLimit-*` headers disclose. An application's daily and monthly quota is charged one per request, a batch included whatever its size, except a request answered with a 5xx, a 403, a 405, a 413 or a 429. The Webhooks routes never count against it. The `x-quota-*` headers give the window closest to running out, and a used up quota answers 429 `quota_exceeded` with `Retry-After`.\n\nA publishable key is for browsers. It works only from an origin it lists, only on read-only routes, and each visitor address draws on a bucket of its own for the application, on top of the application's, config included. A secret key may list the addresses it may be used from. An application restricted to certain profiles answers 403 `profile_not_allowed` for any other.\n\nEvery response carries `x-request-id`, and an error body carries the same id as `request_id`. Quote it when asking about a request.\n\nResponses refer to game concepts (seasons, ranks, operators, maps, modes, platforms) by slug. Resolve those slugs against `GET /v2/config`.",
     "license": {
       "name": ""
     },
     "title": "stats.cc Siege API",
-    "version": "3.29.0"
+    "version": "3.39.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5061,7 +7078,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -5387,6 +7404,28 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "unauthorized",
+                  "message": "Unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request sent a key that is unknown, revoked, deleted, expired or suspended (`unauthorized`). The route answers without a key",
+            "headers": {
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
           "403": {
             "content": {
               "application/json": {
@@ -5399,7 +7438,7 @@
                 }
               }
             },
-            "description": "The request sent a key that may not be used. Its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`). The route answers without a key",
+            "description": "The request sent a key that may not be used. Its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`). The route answers without a key",
             "headers": {
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
@@ -5521,7 +7560,7 @@
     },
     "/v2/distributions/ranks": {
       "get": {
-        "description": "Returns how many ranked players hold each rank in one season, lowest rank first, with the\nseason's total, counted on one platform family or across every platform. Players who have not\nplaced are left out. A season with no counts answers an empty list of ranks\n\nThe counts are recomputed periodically rather than live, and `last_updated` says when",
+        "description": "Returns how many ranked players hold each rank in one season, lowest rank first, with the\nseason's total, counted on one platform family or across every platform. Ranked Flex by\ndefault, and Ranked Solo/Duo with `playlist=ranked-solo`. Players who have not placed are left\nout. A season with no counts answers an empty list of ranks\n\nThe counts are recomputed periodically rather than live, and `last_updated` says when",
         "operationId": "get_rank_distribution",
         "parameters": [
           {
@@ -5539,6 +7578,16 @@
             "example": "pc",
             "in": "query",
             "name": "platform",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Playlist slug whose rank board to count, as listed under `playlists` in the config\nendpoint: `ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist\nwhose matches move neither rank answers an empty list of ranks",
+            "example": "ranked-solo",
+            "in": "query",
+            "name": "playlist",
             "required": false,
             "schema": {
               "type": "string"
@@ -5674,7 +7723,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -5714,7 +7763,7 @@
                 }
               }
             },
-            "description": "The season is not one the config lists (`unknown_season`)",
+            "description": "The season is not one the config lists (`unknown_season`), or the playlist is not one it lists (`unknown_playlist`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -6142,7 +8191,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -6492,7 +8541,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -6906,7 +8955,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -7356,7 +9405,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -7816,7 +9865,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -8256,7 +10305,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -8696,7 +10745,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -10565,7 +12614,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -10995,7 +13044,7 @@
                 }
               }
             },
-            "description": "No profile is served at this name (`unknown_profile`), or it is hidden at its owner's request (`hidden_profile`)",
+            "description": "No profile is served at this name (`unknown_profile`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -11395,7 +13444,7 @@
                 }
               }
             },
-            "description": "The platform is not one the config lists (`unknown_platform`), no profile on it has this username (`unknown_profile`), or the profile is hidden at its owner's request (`hidden_profile`)",
+            "description": "The platform is not one the config lists (`unknown_platform`), or no profile on it is found by this username (`unknown_profile`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -11595,7 +13644,7 @@
         "operationId": "get_profile",
         "parameters": [
           {
-            "description": "UUID of the profile",
+            "description": "UUID of the profile, or the private id a private link serves it at",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -11796,7 +13845,7 @@
                 }
               }
             },
-            "description": "No profile has this id (`unknown_profile`), or it is hidden at its owner's request (`hidden_profile`)",
+            "description": "No profile is served at this id (`unknown_profile`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -11996,7 +14045,7 @@
         "operationId": "get_profile_datacenters",
         "parameters": [
           {
-            "description": "UUID of the profile",
+            "description": "UUID of the profile, or the private id a private link serves it at",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -12200,7 +14249,7 @@
                 }
               }
             },
-            "description": "No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the season is not one the config lists (`unknown_season`)",
+            "description": "No profile is served at this id (`unknown_profile`), or the season is not one the config lists (`unknown_season`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -12400,7 +14449,7 @@
         "operationId": "get_profile_encounters",
         "parameters": [
           {
-            "description": "UUID of the profile",
+            "description": "UUID of the profile, or the private id a private link serves it at",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -12637,7 +14686,7 @@
                 }
               }
             },
-            "description": "No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the season (`unknown_season`) or playlist (`unknown_playlist`) is not one the config lists",
+            "description": "No profile is served at this id (`unknown_profile`), or the season (`unknown_season`) or playlist (`unknown_playlist`) is not one the config lists",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -12838,7 +14887,7 @@
         "operationId": "get_profile_maps",
         "parameters": [
           {
-            "description": "UUID of the profile",
+            "description": "UUID of the profile, or the private id a private link serves it at",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -13052,7 +15101,7 @@
                 }
               }
             },
-            "description": "No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the season (`unknown_season`) or playlist (`unknown_playlist`, also for one that holds no mode) is not one the config lists",
+            "description": "No profile is served at this id (`unknown_profile`), or the season (`unknown_season`) or playlist (`unknown_playlist`, also for one that holds no mode) is not one the config lists",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -13252,7 +15301,7 @@
         "operationId": "get_profile_matches",
         "parameters": [
           {
-            "description": "UUID of the profile",
+            "description": "UUID of the profile, or the private id a private link serves it at",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -13521,7 +15570,7 @@
                 }
               }
             },
-            "description": "No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), no match has the `before` or `after` id (`unknown_match`), or the season (`unknown_season`), playlist (`unknown_playlist`, also for one that holds no mode), map (`unknown_map`) or datacenter (`unknown_datacenter`) is not one the config lists",
+            "description": "No profile is served at this id (`unknown_profile`), no match has the `before` or `after` id (`unknown_match`), or the season (`unknown_season`), playlist (`unknown_playlist`, also for one that holds no mode), map (`unknown_map`) or datacenter (`unknown_datacenter`) is not one the config lists",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -13722,7 +15771,7 @@
         "operationId": "get_profile_operators",
         "parameters": [
           {
-            "description": "UUID of the profile",
+            "description": "UUID of the profile, or the private id a private link serves it at",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -13946,7 +15995,7 @@
                 }
               }
             },
-            "description": "No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the season (`unknown_season`), playlist (`unknown_playlist`, also for one that holds no mode) or map (`unknown_map`) is not one the config lists",
+            "description": "No profile is served at this id (`unknown_profile`), or the season (`unknown_season`), playlist (`unknown_playlist`, also for one that holds no mode) or map (`unknown_map`) is not one the config lists",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -14142,17 +16191,27 @@
     },
     "/v2/profiles/{profile_id}/sessions": {
       "get": {
-        "description": "Returns the current season's ranked play grouped into sessions, with the rank points gained or\nlost across each one",
+        "description": "Returns the current season's ranked play grouped into sessions, with the rank points gained or\nlost across each one. Ranked Flex by default, and Ranked Solo/Duo with `playlist=ranked-solo`",
         "operationId": "get_profile_sessions",
         "parameters": [
           {
-            "description": "UUID of the profile",
+            "description": "UUID of the profile, or the private id a private link serves it at",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
             "required": true,
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Playlist slug whose rank board to read, as listed under `playlists` in the config endpoint:\n`ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist whose\nmatches move neither rank answers an empty list",
+            "example": "ranked-solo",
+            "in": "query",
+            "name": "playlist",
+            "required": false,
+            "schema": {
               "type": "string"
             }
           }
@@ -14340,7 +16399,7 @@
                 }
               }
             },
-            "description": "No profile has this id (`unknown_profile`), or it is hidden at its owner's request (`hidden_profile`)",
+            "description": "No profile is served at this id (`unknown_profile`), or the playlist is not one the config lists (`unknown_playlist`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -14540,7 +16599,7 @@
         "operationId": "get_profile_summary",
         "parameters": [
           {
-            "description": "UUID of the profile",
+            "description": "UUID of the profile, or the private id a private link serves it at",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -14753,7 +16812,7 @@
                 }
               }
             },
-            "description": "No profile has this id (`unknown_profile`), it is hidden at its owner's request (`hidden_profile`), or the playlist is not one the config lists or holds no mode (`unknown_playlist`)",
+            "description": "No profile is served at this id (`unknown_profile`), or the playlist is not one the config lists or holds no mode (`unknown_playlist`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -14953,7 +17012,7 @@
         "operationId": "update_profile",
         "parameters": [
           {
-            "description": "UUID of the profile",
+            "description": "UUID of the profile, or the private id a private link serves it at",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -15137,7 +17196,7 @@
                 }
               }
             },
-            "description": "No profile has this id (`unknown_profile`), or it is hidden at its owner's request (`hidden_profile`)",
+            "description": "No profile is served at this id (`unknown_profile`)",
             "headers": {
               "x-quota-limit": {
                 "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
@@ -15372,6 +17431,402 @@
         ]
       }
     },
+    "/v2/profiles/{profile_id}/wrapped": {
+      "get": {
+        "description": "Returns the profile's stats.cc Wrapped, its Siege year in review: time played, ranked\nseasons, combat, operators, maps, the players it queued with and its rivals, each card null\nwhen the player did not reach its minimum. The year is frozen once it ends, so the figures never\nchange, while the players on the cards are shown as they stand now: a player hidden at their\nrequest or banned for cheating is shown as a hidden player\n\nOnly a listed profile's Wrapped is public. An unlisted, private or removed profile's is served\nonly to its owner, signed in on stats.cc, and answers 404 `unknown_profile` to everyone else",
+        "operationId": "get_profile_wrapped",
+        "parameters": [
+          {
+            "description": "UUID of the profile, or the private id a private link serves it at",
+            "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wrapped"
+                }
+              }
+            },
+            "description": "The profile's Wrapped",
+            "headers": {
+              "Cache-Control": {
+                "description": "`public, max-age=3600` for a listed profile, and `private, no-store` for a Wrapped served only to its signed-in owner",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "issues": [
+                    {
+                      "kind": "invalid_uuid",
+                      "message": "Value must be a valid UUID",
+                      "path": [
+                        "path",
+                        "profile_id"
+                      ]
+                    }
+                  ],
+                  "kind": "validation_failure",
+                  "message": "Validation failure"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEntity"
+                }
+              }
+            },
+            "description": "A parameter failed validation (`validation_failure`). `issues` names each rejected parameter and why",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "unauthorized",
+                  "message": "Unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request carries no credential the API accepts (`unauthorized`)",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "missing_scope",
+                  "message": "API key lacks the scope this route needs"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "unknown_wrapped",
+                  "message": "Wrapped not found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "No profile is served at this id (`unknown_profile`), or the profile has no Wrapped, since it played no match in the year (`unknown_wrapped`)",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "rate_limited",
+                  "message": "Too many requests"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The caller exceeded its request rate (`rate_limited`), or the application's daily or monthly quota is used up (`quota_exceeded`). Wait before retrying. `Retry-After` gives the seconds to wait, until the bucket refills or the quota window resets. The rate headers are sent only to a caller whose limit is disclosed, such as an API key",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests the quota allows in a full bucket",
+                "schema": {
+                  "format": "int64",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the quota",
+                "schema": {
+                  "format": "int64",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the quota is full again",
+                "schema": {
+                  "format": "int64",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "format": "int64",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "internal",
+                  "message": "Internal server error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "An unexpected error on the server (`internal`)",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "kind": "timeout",
+                  "message": "Request timed out"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEntity"
+                }
+              }
+            },
+            "description": "The request ran past the server's deadline (`timeout`), or the server shed it while too\nmany requests were in flight (`overloaded`). Retry after a short wait",
+            "headers": {
+              "x-quota-limit": {
+                "description": "Requests the application's quota window closest to running out allows. Sent to a key whose application has a daily or monthly quota",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-remaining": {
+                "description": "Requests left in that window",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-quota-reset": {
+                "description": "When that window resets, in Unix seconds",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": [
+              "profiles"
+            ]
+          }
+        ],
+        "summary": "Get a profile's Wrapped",
+        "tags": [
+          "Profiles"
+        ]
+      }
+    },
     "/v2/webhooks": {
       "get": {
         "description": "Returns the application's webhook endpoints, the oldest first, each with how many profiles it\nreceives events for. Endpoints are created and configured in the developer dashboard. Takes a\nsecret key",
@@ -15432,7 +17887,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
@@ -15651,7 +18106,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",
@@ -15923,7 +18378,7 @@
                 }
               }
             },
-            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
+            "description": "The key may not make this request. It lacks a scope this route lists (`missing_scope`), its application is revoked (`application_revoked`), the request comes from an address outside the key's allowlist or a publishable key's request carries no client address (`ip_not_allowed`), or a publishable key's `Origin` is missing or not listed (`origin_not_allowed`)",
             "headers": {
               "x-request-id": {
                 "description": "The id the request was answered under, `req_` and a ULID. Quote it when asking about a request",

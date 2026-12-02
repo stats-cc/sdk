@@ -20,6 +20,9 @@ One type per config collection, 23 in all, named in `openapi/slugs.json` under `
   value itself (`value`), the elements of an array (`items`), the keys of a map (`keys`), and the keys of a map's inner
   maps (`values.keys`). That includes `ConfigEntity`'s own maps, so `ranks` is a map keyed by `RankSlug`, and the
   hand-written webhook event types, for the paths listed under `webhook_fields`
+- `upcoming_seasons` is keyed by `SeasonSlug`, and `next_season` is one, because a season keeps its slug when it moves
+  into `seasons`. It has no slug type or lookup of its own, so `config.season(next_season)` finds nothing until the
+  season starts, and `config.data.upcoming_seasons` is read directly
 - Nothing converts one kind into another. Rust implements no `Borrow<str>`, so a map keyed by `RankSlug` cannot be read
   with a bare `&str`
 - An SDK never checks a slug's value. An unknown slug is sent as given, and a lookup of one returns nothing

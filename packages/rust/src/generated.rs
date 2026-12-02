@@ -126,6 +126,11 @@ pub struct BaseMatchEntity {
 ///The identity and headline stats every profile response carries
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct BaseProfileEntity {
+    /**True for a player a match shows hidden at their request, absent otherwise. Their `id` and
+`user_id` are then stand-ins valid only within that match, their `username` a placeholder
+and their level 0, so a client links them to no profile*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub hidden: ::std::option::Option<bool>,
     ///Lifetime headshot percentage, 0 to 100, and 0 when not yet known
     pub hs: f32,
     ///Ubisoft profile id, and the id every `/profiles/{profile_id}` route takes
@@ -153,6 +158,11 @@ pub struct BaseProfileWithRankedSessionEntity {
     pub bans: ::std::vec::Vec<BanEntity>,
     ///Bans third-party providers report against the profile
     pub external_bans: ::std::vec::Vec<ExternalBanEntity>,
+    /**True for a player a match shows hidden at their request, absent otherwise. Their `id` and
+`user_id` are then stand-ins valid only within that match, their `username` a placeholder
+and their level 0, so a client links them to no profile*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub hidden: ::std::option::Option<bool>,
     ///Lifetime headshot percentage, 0 to 100, and 0 when not yet known
     pub hs: f32,
     ///Ubisoft profile id, and the id every `/profiles/{profile_id}` route takes
@@ -171,6 +181,8 @@ pub struct BaseProfileWithRankedSessionEntity {
     pub platform: ::std::string::String,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub ranked_session: ::std::option::Option<RankedSeasonSessionEntity>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub ranked_solo_session: ::std::option::Option<RankedSeasonSessionEntity>,
     /**Ubisoft account id behind the profile. The same as `id` on PC, and different for a console
 profile*/
     pub user_id: ::std::string::String,
@@ -184,6 +196,11 @@ pub struct BaseProfileWithRankedSummaryEntity {
     pub bans: ::std::vec::Vec<BanEntity>,
     ///Bans third-party providers report against the profile
     pub external_bans: ::std::vec::Vec<ExternalBanEntity>,
+    /**True for a player a match shows hidden at their request, absent otherwise. Their `id` and
+`user_id` are then stand-ins valid only within that match, their `username` a placeholder
+and their level 0, so a client links them to no profile*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub hidden: ::std::option::Option<bool>,
     ///Lifetime headshot percentage, 0 to 100, and 0 when not yet known
     pub hs: f32,
     ///Ubisoft profile id, and the id every `/profiles/{profile_id}` route takes
@@ -206,6 +223,12 @@ pub struct BaseProfileWithRankedSummaryEntity {
     pub ranked_season_mode_record: ::std::option::Option<BaseSeasonModeRecordEntity>,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub ranked_season_record: ::std::option::Option<RankedSeasonRecordEntity>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub ranked_solo_season_mode_record: ::std::option::Option<
+        BaseSeasonModeRecordEntity,
+    >,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub ranked_solo_season_record: ::std::option::Option<RankedSeasonRecordEntity>,
     /**Ubisoft account id behind the profile. The same as `id` on PC, and different for a console
 profile*/
     pub user_id: ::std::string::String,
@@ -217,20 +240,28 @@ profile*/
 pub struct BaseSeasonModeRecordEntity {
     ///Matches abandoned
     pub abandons: i32,
-    ///Assists, 0 where only the ranked record is known
-    pub assists: i32,
+    /**Assists. 0 where only Ubisoft's ranked record is known, and null where the season serves
+that record whole, which counts none*/
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub assists: ::std::option::Option<i32>,
     ///Deaths, by any cause
     pub deaths: i32,
     ///Team matches no team won, neither won nor lost
     pub draws: i32,
-    ///Headshot kills, 0 where only the ranked record is known
-    pub headshots: i32,
-    ///Headshot percentage of kills, 0 to 100, and 0 where only the ranked record is known
-    pub hs: f32,
+    ///Headshot kills, 0 or null as `assists` is
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub headshots: ::std::option::Option<i32>,
+    /**Headshot percentage of kills, 0 to 100. Where the season serves Ubisoft's ranked record, the
+rate over the matches stats.cc recorded, and null or 0 with none recorded*/
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub hs: ::std::option::Option<f32>,
     ///Kills per death, or the kills when there are no deaths
     pub kd: f32,
-    ///Kills plus assists per death, or that sum when there are no deaths
-    pub kda: f32,
+    /**Kills plus assists per death, or that sum when there are no deaths. Where the season serves
+Ubisoft's ranked record, the rate over the matches stats.cc recorded, and null or 0 with none
+recorded*/
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub kda: ::std::option::Option<f32>,
     ///Kills of opponents
     pub kills: i32,
     ///Kills per match
@@ -371,6 +402,9 @@ pub struct ConfigEntity {
     >,
     ///The current and every past season
     pub seasons: ::std::collections::HashMap<SeasonSlug, SeasonEntity>,
+    /**Every announced season that has not started yet. A season moves into `seasons` the moment
+it starts*/
+    pub upcoming_seasons: ::std::collections::HashMap<SeasonSlug, SeasonEntity>,
 }
 /**The game objects other payloads refer to by numeric game id, each keyed by that id and
 localized to the request's `x-locale` header*/
@@ -398,6 +432,10 @@ season has none*/
     pub current_season: SeasonSlug,
     ///Key into `end_game_reasons` for a match played to the end
     pub finished_end_game_reason: EndGameReasonSlug,
+    /**Key into `upcoming_seasons` for the season that starts next, absent until one is announced.
+Its `started_at` is when the current season ends*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub next_season: ::std::option::Option<SeasonSlug>,
     ///Key into `playlists` for quick match
     pub quick_match_playlist: PlaylistSlug,
     ///Key into `modes` for ranked bomb, the mode leaderboards default to
@@ -406,6 +444,9 @@ season has none*/
     pub ranked_playlist: PlaylistSlug,
     ///Key into `ranks` for the placeholder rank of a profile that has not placed yet this season
     pub unranked_rank: RankSlug,
+    /**Key into `end_game_reasons` for a match the game voided in progress because it banned a
+player in it*/
+    pub voided_end_game_reason: EndGameReasonSlug,
 }
 ///A counter-terrorist unit that operators belong to
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -638,6 +679,11 @@ other by when each was granted, the undated last*/
     pub external_bans: ::std::vec::Vec<ExternalBanEntity>,
     ///When stats.cc last pulled this profile from Ubisoft
     pub fetched_at: ::std::string::String,
+    /**True for a player a match shows hidden at their request, absent otherwise. Their `id` and
+`user_id` are then stand-ins valid only within that match, their `username` a placeholder
+and their level 0, so a client links them to no profile*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub hidden: ::std::option::Option<bool>,
     ///Lifetime headshot percentage, 0 to 100, and 0 when not yet known
     pub hs: f32,
     ///Ubisoft profile id, and the id every `/profiles/{profile_id}` route takes
@@ -667,7 +713,8 @@ otherwise*/
     ///When the profile last played a tracked match, null when it has played none
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub last_played_at: ::std::option::Option<::std::string::String>,
-    ///Global leaderboard position, present only for a Champion-ranked profile
+    /**Position on the current season's Ranked leaderboard for the profile's platform family,
+absent when the profile is not on it*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub leaderboard_position: ::std::option::Option<i32>,
     /**Legend Division record per season, keyed by the season's key in `seasons` in
@@ -684,8 +731,8 @@ otherwise*/
     pub linked_profile_ids: ::std::option::Option<
         ::std::vec::Vec<::std::string::String>,
     >,
-    /**Key into `seasons` for the season in which the profile reached its highest rank, absent
-when it has no ranked record*/
+    /**Key into `seasons` for the season in which the profile reached its highest Ranked rank,
+absent when it has no Ranked record*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub max_rank_season: ::std::option::Option<SeasonSlug>,
     /**The badge the owner pinned beside the profile's name, absent when none is pinned, the pinned
@@ -698,6 +745,20 @@ badge is hidden, or the profile holds no premium seat*/
     pub platform_profiles: ::std::vec::Vec<BaseProfileEntity>,
     ///Ranked record per season, keyed by the season's key in `seasons` in `GET /v2/config`
     pub ranked_season_records: ::std::collections::HashMap<
+        SeasonSlug,
+        RankedSeasonRecordEntity,
+    >,
+    /**Position on the current season's Ranked Solo/Duo leaderboard for the profile's platform
+family, absent when the profile is not on it*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub ranked_solo_leaderboard_position: ::std::option::Option<i32>,
+    /**Key into `seasons` for the season in which the profile reached its highest Ranked Solo/Duo
+rank, absent when it has no Ranked Solo/Duo record*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub ranked_solo_max_rank_season: ::std::option::Option<SeasonSlug>,
+    /**Ranked Solo/Duo record per season, keyed by the season's key in `seasons` in
+`GET /v2/config`, on ranked's ranks. Empty for a profile that never played Ranked Solo/Duo*/
+    pub ranked_solo_season_records: ::std::collections::HashMap<
         SeasonSlug,
         RankedSeasonRecordEntity,
     >,
@@ -729,6 +790,10 @@ profile*/
     pub user_id: ::std::string::String,
     ///Current username on the platform. Changes over time, so key your own storage on `id`
     pub username: ::std::string::String,
+    /**When stats.cc first saw the current username in any case, shown even while the owner hides
+the history. Absent when the name predates the oldest recorded change*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub username_first_seen_at: ::std::option::Option<::std::string::String>,
     ///Past usernames, without any the owner has hidden
     pub username_history: ::std::vec::Vec<UsernameHistoryEntryEntity>,
     /**The owner's vanity name, lowercase, which the site serves the profile at as
@@ -929,6 +994,15 @@ pub struct GetProfileQuery {
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub increment_views: ::std::option::Option<bool>,
 }
+///Query parameters of `GET /v2/profiles/{profile_id}/sessions` (`get_profile_sessions`)
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+pub struct GetProfileSessionsQuery {
+    /**Playlist slug whose rank board to read, as listed under `playlists` in the config endpoint:
+`ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist whose
+matches move neither rank answers an empty list*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub playlist: ::std::option::Option<PlaylistSlug>,
+}
 ///Query parameters of `GET /v2/profiles/{profile_id}/summary` (`get_profile_summary`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileSummaryQuery {
@@ -952,6 +1026,11 @@ pub struct GetRankDistributionQuery {
 Defaults to `all`*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub platform: ::std::option::Option<PlatformFamilySlug>,
+    /**Playlist slug whose rank board to count, as listed under `playlists` in the config
+endpoint: `ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist
+whose matches move neither rank answers an empty list of ranks*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub playlist: ::std::option::Option<PlaylistSlug>,
     ///Season slug, a key of `seasons` in `GET /v2/config`. Defaults to the current season
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub season: ::std::option::Option<SeasonSlug>,
@@ -1353,6 +1432,11 @@ pub struct MatchPlayerSummaryEntity {
     pub headshot_only_rounds: i32,
     ///Headshot kills
     pub headshots: i32,
+    /**True for a player hidden at their request, absent otherwise. Their `profile_id` is then a
+stand-in valid only within this match, used throughout its rounds, and their `username` a
+placeholder*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub hidden: ::std::option::Option<bool>,
     ///Kills of opponents
     pub kills: i32,
     ///Rounds with exactly two kills
@@ -1649,6 +1733,11 @@ pub struct ProfileBioEntity {
 pub struct ProfileEntity {
     ///When stats.cc last pulled this profile from Ubisoft
     pub fetched_at: ::std::string::String,
+    /**True for a player a match shows hidden at their request, absent otherwise. Their `id` and
+`user_id` are then stand-ins valid only within that match, their `username` a placeholder
+and their level 0, so a client links them to no profile*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub hidden: ::std::option::Option<bool>,
     ///Lifetime headshot percentage, 0 to 100, and 0 when not yet known
     pub hs: f32,
     ///Ubisoft profile id, and the id every `/profiles/{profile_id}` route takes
@@ -1816,6 +1905,8 @@ pub struct ProfileMatchEntity {
     pub playlist: ::std::string::String,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub ranked_session: ::std::option::Option<RankedSeasonSessionEntity>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub ranked_solo_session: ::std::option::Option<RankedSeasonSessionEntity>,
     ///Each team's final score, indexed by team, so a player's `team` picks its own
     pub scores: ::std::vec::Vec<i32>,
     ///When the match started
@@ -1906,8 +1997,12 @@ feed cannot tell*/
 pub struct ProfileSettingsEntity {
     ///True when the owner has hidden every past username
     pub all_aliases_hidden: bool,
+    ///True when the owner turned off the frame a premium profile shows around its avatar
+    pub avatar_frame_hidden: bool,
     ///How much of the username history the owner has hidden
     pub username_aliases: UsernameAliasSettingsEntity,
+    ///Who can find the profile, set by staff at the owner's request
+    pub visibility: ProfileVisibilityEntity,
 }
 ///A profile's totals over a time window, forfeited matches left out
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -1953,6 +2048,73 @@ pub struct ProfileUpdateConstants {
     /**The shorter wait, in seconds, for a profile that holds the `priority-refresh` entitlement or
 is in the top 100 of the leaderboard*/
     pub priority_min_interval_seconds: i64,
+}
+///Who can find a profile
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum ProfileVisibilityEntity {
+    Public,
+    Unlisted,
+    PrivateLink,
+    /// A value this version of the SDK does not know, as the API sent it
+    Unknown(::std::string::String),
+}
+impl ProfileVisibilityEntity {
+    /// The value as the API sends it
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Public => "public",
+            Self::Unlisted => "unlisted",
+            Self::PrivateLink => "private_link",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+impl ::std::fmt::Display for ProfileVisibilityEntity {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl ::std::convert::From<&str> for ProfileVisibilityEntity {
+    fn from(value: &str) -> Self {
+        match value {
+            "public" => Self::Public,
+            "unlisted" => Self::Unlisted,
+            "private_link" => Self::PrivateLink,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for ProfileVisibilityEntity {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "public" => Self::Public,
+            "unlisted" => Self::Unlisted,
+            "private_link" => Self::PrivateLink,
+            _ => Self::Unknown(value),
+        }
+    }
+}
+impl ::std::str::FromStr for ProfileVisibilityEntity {
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
+    }
+}
+impl ::serde::Serialize for ProfileVisibilityEntity {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for ProfileVisibilityEntity {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
+    }
 }
 ///How one season's ranked players are spread across the ranks
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -2381,7 +2543,8 @@ impl<'de> ::serde::Deserialize<'de> for SearchResultType {
 pub struct SeasonEntity {
     ///Season name in the request's locale
     pub display: LocalizedString,
-    ///When the season ended, absent while it is the current season
+    /**When the season ended, 1 ms before the next season started. Absent until the season is
+over, so for the current season and every upcoming one*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub ended_at: ::std::option::Option<::std::string::String>,
     ///Whether to offer this season in season filters
@@ -2742,6 +2905,994 @@ pub struct WebhookProfilesPageEntity {
 pub struct WebhookProfilesRemovedEntity {
     ///Profiles the endpoint was subscribed to and no longer is
     pub removed: i64,
+}
+///A profile's year in review. A card whose minimum the player did not meet is null, never zero
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct Wrapped {
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub best_match: ::std::option::Option<WrappedMatch>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub casual: ::std::option::Option<WrappedCasual>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub cheaters: ::std::option::Option<WrappedCheaters>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub combat: ::std::option::Option<WrappedCombat>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub comeback: ::std::option::Option<WrappedComeback>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub favorite_victim: ::std::option::Option<WrappedRival>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub maps: ::std::option::Option<WrappedMaps>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub nemesis: ::std::option::Option<WrappedRival>,
+    ///Time played, every mode counted
+    pub opening: WrappedOpening,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub operators: ::std::option::Option<WrappedOperators>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub persona: ::std::option::Option<WrappedPersona>,
+    ///Who the Wrapped is for
+    pub player: WrappedPlayer,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub playlists: ::std::option::Option<WrappedPlaylists>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub ranked: ::std::option::Option<WrappedRanked>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub shame: ::std::option::Option<WrappedShame>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub signature_stat: ::std::option::Option<WrappedSignatureStat>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub squad: ::std::option::Option<WrappedSquad>,
+    ///When in the day they play, every mode counted
+    pub when: WrappedWhen,
+    ///The seasons the year spans
+    pub year: WrappedYear,
+}
+///`WrappedArcade`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedArcade {
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub best: ::std::option::Option<WrappedArcadeBest>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub favorite: ::std::option::Option<WrappedArcadeMode>,
+    ///Arcade and event matches played
+    pub matches: i32,
+    ///Different arcade and event modes played
+    pub modes_tried: i32,
+}
+///`WrappedArcadeBest`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedArcadeBest {
+    ///The mode's English name
+    pub mode: ::std::string::String,
+    ///Matches won over matches played, 0 to 1
+    pub win_rate: f64,
+}
+///`WrappedArcadeMode`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedArcadeMode {
+    ///Matches played
+    pub matches: i32,
+    ///The mode's English name
+    pub mode: ::std::string::String,
+}
+///`WrappedCasual`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCasual {
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub arcade: ::std::option::Option<WrappedArcade>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub best_day: ::std::option::Option<WrappedWinsDay>,
+    ///Quick Match and unranked matches played
+    pub casual_matches: i32,
+    ///The most wins in a row, every mode counted
+    pub longest_win_streak_any_mode: i32,
+    ///Those matches lost or surrendered
+    pub losses: i32,
+    ///The objective played most in those matches, in English
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub most_played_mode: ::std::option::Option<::std::string::String>,
+    ///Wins over wins and losses, 0 to 1
+    pub win_rate: f64,
+    ///Those matches won
+    pub wins: i32,
+}
+///`WrappedCheaters`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCheaters {
+    ///Opponents banned for cheating after a match against them
+    pub faced: i32,
+    ///Those matches lost
+    pub losses: i32,
+    ///Matches against one of them
+    pub matches: i32,
+    ///Those matches won
+    pub wins: i32,
+}
+///`WrappedCombat`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCombat {
+    ///Rounds with five kills
+    pub aces: i32,
+    ///Assists
+    pub assists: i32,
+    ///Clutches won against three or more
+    pub clutch_1v3_plus_wins: i32,
+    ///Clutches won
+    pub clutch_wins: i32,
+    ///Deaths
+    pub deaths: i32,
+    ///Headshots per kill, 0 to 1
+    pub headshot_rate: f64,
+    ///Headshot kills
+    pub headshots: i32,
+    ///Kills per death, to two decimals
+    pub kd: f64,
+    ///Kills
+    pub kills: i32,
+    ///Rounds with three kills
+    pub kills_3k: i32,
+    ///Rounds with four kills
+    pub kills_4k: i32,
+    ///Opening kills
+    pub opening_kills: i32,
+    ///Where the player ranks
+    pub percentiles: WrappedPercentiles,
+    ///Deaths by their own hand
+    pub suicides: i32,
+    ///Teammates killed
+    pub team_kills: i32,
+    ///Trade kills
+    pub trades: i32,
+}
+///`WrappedComeback`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedComeback {
+    ///The most rounds the player's team trailed by before winning
+    pub deficit: i32,
+    ///The map's English name
+    pub map: ::std::string::String,
+}
+///`WrappedDay`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedDay {
+    ///The day as `YYYY-MM-DD` in UTC
+    pub date: ::std::string::String,
+    ///Hours played on the day, to one decimal
+    pub hours: f64,
+    ///Matches started on the day
+    pub matches: i32,
+}
+///`WrappedMap`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedMap {
+    ///The map's English name
+    pub display: ::std::string::String,
+    ///Matches played
+    pub matches: i32,
+    ///A key of `maps` in `GET /v2/config`
+    pub slug: MapSlug,
+    ///Matches won over matches played, 0 to 1
+    pub win_rate: f64,
+}
+///`WrappedMaps`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedMaps {
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub best: ::std::option::Option<WrappedMap>,
+    ///Maps played at least once
+    pub played: i32,
+    ///Up to five maps by matches played
+    pub top: ::std::vec::Vec<WrappedMap>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub worst: ::std::option::Option<WrappedMap>,
+}
+///`WrappedMatch`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedMatch {
+    ///The day as `YYYY-MM-DD` in UTC
+    pub date: ::std::string::String,
+    ///Deaths
+    pub deaths: i32,
+    ///Headshot kills
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub headshots: ::std::option::Option<i32>,
+    ///Kills
+    pub kills: i32,
+    ///The map's English name
+    pub map: ::std::string::String,
+    ///The operator played most rounds, a key of `operators` in `GET /v2/config`
+    pub operator: OperatorSlug,
+    ///The result
+    pub outcome: WrappedOutcome,
+    ///Rounds won by each team, the player's first
+    pub score: ::std::vec::Vec<i32>,
+}
+///`WrappedMonth`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedMonth {
+    ///Hours played in the month, to one decimal
+    pub hours: f64,
+    ///Matches started in the month
+    pub matches: i32,
+    ///The month as `YYYY-MM` in UTC. A month with no matches is left out
+    pub month: ::std::string::String,
+}
+///`WrappedOpening`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedOpening {
+    ///Days with a match, in UTC
+    pub days_played: i32,
+    ///The first match's start in UTC, as `YYYY-MM-DD HH:MM:SS.mmm`
+    pub first_match_at: ::std::string::String,
+    ///Matches started in each UTC hour, 24 entries
+    pub hour_of_day_utc: ::std::vec::Vec<i32>,
+    ///Hours played, to one decimal
+    pub hours: f64,
+    ///Percentile of hours among every player of the year, 0 to 100
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub hours_percentile: ::std::option::Option<f64>,
+    ///The most days in a row with a match
+    pub longest_day_streak: i32,
+    ///Matches lost or surrendered
+    pub losses: i32,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub marathon_day: ::std::option::Option<WrappedDay>,
+    ///Every match, cancels included
+    pub matches: i32,
+    ///Matches won, lost, abandoned, surrendered or drawn
+    pub matches_played: i32,
+    ///Each month with a match, in order
+    pub months: ::std::vec::Vec<WrappedMonth>,
+    ///Rounds played
+    pub rounds: i32,
+    ///Wins over wins and losses, 0 to 1
+    pub win_rate: f64,
+    ///Matches won
+    pub wins: i32,
+}
+///`WrappedOperator`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedOperator {
+    ///The operator's color as a hex code
+    pub color: ::std::string::String,
+    ///The operator's English name
+    pub display: ::std::string::String,
+    ///Headshots per kill, 0 to 1
+    pub headshot_rate: f64,
+    ///Kills per death, to two decimals
+    pub kd: f64,
+    ///Kills
+    pub kills: i32,
+    ///Rounds played
+    pub rounds: i32,
+    ///The side the operator plays
+    pub side: WrappedSide,
+    ///A key of `operators` in `GET /v2/config`
+    pub slug: OperatorSlug,
+    ///Rounds won over rounds played, 0 to 1
+    pub win_rate: f64,
+}
+///`WrappedOperatorPercentile`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedOperatorPercentile {
+    ///The operator, a key of `operators` in `GET /v2/config`
+    pub operator: OperatorSlug,
+    ///Percentile among the operator's players, 0 to 100
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub percentile: ::std::option::Option<f64>,
+    ///Players of the operator compared against
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub players: ::std::option::Option<i32>,
+    ///The stat compared
+    pub stat: ::std::string::String,
+    ///The player's value of it
+    pub value: f64,
+}
+///`WrappedOperators`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedOperators {
+    ///Rounds on attack
+    pub attack_rounds: i32,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub best_win_rate: ::std::option::Option<WrappedOperator>,
+    ///Rounds on defense
+    pub defense_rounds: i32,
+    ///Operators played at least once
+    pub played: i32,
+    ///Operators in the game
+    pub roster: i32,
+    ///Up to five operators by rounds played
+    pub top: ::std::vec::Vec<WrappedOperator>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub top_percentile: ::std::option::Option<WrappedOperatorPercentile>,
+}
+///A match's result for the player
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum WrappedOutcome {
+    Win,
+    Loss,
+    Draw,
+    /// A value this version of the SDK does not know, as the API sent it
+    Unknown(::std::string::String),
+}
+impl WrappedOutcome {
+    /// The value as the API sends it
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Win => "win",
+            Self::Loss => "loss",
+            Self::Draw => "draw",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+impl ::std::fmt::Display for WrappedOutcome {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl ::std::convert::From<&str> for WrappedOutcome {
+    fn from(value: &str) -> Self {
+        match value {
+            "win" => Self::Win,
+            "loss" => Self::Loss,
+            "draw" => Self::Draw,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for WrappedOutcome {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "win" => Self::Win,
+            "loss" => Self::Loss,
+            "draw" => Self::Draw,
+            _ => Self::Unknown(value),
+        }
+    }
+}
+impl ::std::str::FromStr for WrappedOutcome {
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
+    }
+}
+impl ::serde::Serialize for WrappedOutcome {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for WrappedOutcome {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
+    }
+}
+///A stat the percentiles cover
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum WrappedPercentileKey {
+    Hours,
+    Kills,
+    Kd,
+    HeadshotRate,
+    OpeningKillsPerRound,
+    SurvivalRate,
+    ClutchWinsPer100Rounds,
+    AssistsPerRound,
+    Aces,
+    /// A value this version of the SDK does not know, as the API sent it
+    Unknown(::std::string::String),
+}
+impl WrappedPercentileKey {
+    /// The value as the API sends it
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Hours => "hours",
+            Self::Kills => "kills",
+            Self::Kd => "kd",
+            Self::HeadshotRate => "headshot_rate",
+            Self::OpeningKillsPerRound => "opening_kills_per_round",
+            Self::SurvivalRate => "survival_rate",
+            Self::ClutchWinsPer100Rounds => "clutch_wins_per_100_rounds",
+            Self::AssistsPerRound => "assists_per_round",
+            Self::Aces => "aces",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+impl ::std::fmt::Display for WrappedPercentileKey {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl ::std::convert::From<&str> for WrappedPercentileKey {
+    fn from(value: &str) -> Self {
+        match value {
+            "hours" => Self::Hours,
+            "kills" => Self::Kills,
+            "kd" => Self::Kd,
+            "headshot_rate" => Self::HeadshotRate,
+            "opening_kills_per_round" => Self::OpeningKillsPerRound,
+            "survival_rate" => Self::SurvivalRate,
+            "clutch_wins_per_100_rounds" => Self::ClutchWinsPer100Rounds,
+            "assists_per_round" => Self::AssistsPerRound,
+            "aces" => Self::Aces,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for WrappedPercentileKey {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "hours" => Self::Hours,
+            "kills" => Self::Kills,
+            "kd" => Self::Kd,
+            "headshot_rate" => Self::HeadshotRate,
+            "opening_kills_per_round" => Self::OpeningKillsPerRound,
+            "survival_rate" => Self::SurvivalRate,
+            "clutch_wins_per_100_rounds" => Self::ClutchWinsPer100Rounds,
+            "assists_per_round" => Self::AssistsPerRound,
+            "aces" => Self::Aces,
+            _ => Self::Unknown(value),
+        }
+    }
+}
+impl ::std::str::FromStr for WrappedPercentileKey {
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
+    }
+}
+impl ::serde::Serialize for WrappedPercentileKey {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for WrappedPercentileKey {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
+    }
+}
+/**Percentiles against every player with 10 or more matches on the standard modes, 0 to 100. Hours
+compare against every player of the year. A key is absent when the stat has no distribution*/
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+pub struct WrappedPercentiles {
+    ///Aces
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub aces: ::std::option::Option<f64>,
+    ///Assists per round
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub assists_per_round: ::std::option::Option<f64>,
+    ///Clutches won per 100 rounds
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub clutch_wins_per_100_rounds: ::std::option::Option<f64>,
+    ///Headshots per kill
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub headshot_rate: ::std::option::Option<f64>,
+    ///Hours played
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub hours: ::std::option::Option<f64>,
+    ///Kills per death
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub kd: ::std::option::Option<f64>,
+    ///Kills
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub kills: ::std::option::Option<f64>,
+    ///Opening kills per round
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub opening_kills_per_round: ::std::option::Option<f64>,
+    ///Rounds survived per round
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub survival_rate: ::std::option::Option<f64>,
+}
+///`WrappedPersona`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedPersona {
+    ///The persona whose score is highest, grinder when none stands out
+    pub key: WrappedPersonaKey,
+    ///Every persona's score
+    pub scores: WrappedPersonaScores,
+}
+///A playstyle
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum WrappedPersonaKey {
+    EntryFragger,
+    Anchor,
+    ClutchArtist,
+    Headhunter,
+    Support,
+    Lurker,
+    Grinder,
+    /// A value this version of the SDK does not know, as the API sent it
+    Unknown(::std::string::String),
+}
+impl WrappedPersonaKey {
+    /// The value as the API sends it
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::EntryFragger => "entry_fragger",
+            Self::Anchor => "anchor",
+            Self::ClutchArtist => "clutch_artist",
+            Self::Headhunter => "headhunter",
+            Self::Support => "support",
+            Self::Lurker => "lurker",
+            Self::Grinder => "grinder",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+impl ::std::fmt::Display for WrappedPersonaKey {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl ::std::convert::From<&str> for WrappedPersonaKey {
+    fn from(value: &str) -> Self {
+        match value {
+            "entry_fragger" => Self::EntryFragger,
+            "anchor" => Self::Anchor,
+            "clutch_artist" => Self::ClutchArtist,
+            "headhunter" => Self::Headhunter,
+            "support" => Self::Support,
+            "lurker" => Self::Lurker,
+            "grinder" => Self::Grinder,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for WrappedPersonaKey {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "entry_fragger" => Self::EntryFragger,
+            "anchor" => Self::Anchor,
+            "clutch_artist" => Self::ClutchArtist,
+            "headhunter" => Self::Headhunter,
+            "support" => Self::Support,
+            "lurker" => Self::Lurker,
+            "grinder" => Self::Grinder,
+            _ => Self::Unknown(value),
+        }
+    }
+}
+impl ::std::str::FromStr for WrappedPersonaKey {
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
+    }
+}
+impl ::serde::Serialize for WrappedPersonaKey {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for WrappedPersonaKey {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
+    }
+}
+///Each persona's score, the percentile of the stat behind it. A persona with no score is absent
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+pub struct WrappedPersonaScores {
+    ///Rounds survived per round
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub anchor: ::std::option::Option<f64>,
+    ///Clutches won per 100 rounds
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub clutch_artist: ::std::option::Option<f64>,
+    ///Opening kills per round
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub entry_fragger: ::std::option::Option<f64>,
+    ///Hours played
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub grinder: ::std::option::Option<f64>,
+    ///Headshots per kill
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub headhunter: ::std::option::Option<f64>,
+    ///Closing kills per round
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub lurker: ::std::option::Option<f64>,
+    ///Assists per round
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub support: ::std::option::Option<f64>,
+}
+///`WrappedPlayer`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedPlayer {
+    ///The platform family of the profile, a key of `platform_families` in `GET /v2/config`
+    pub platform: PlatformFamilySlug,
+    ///The Ubisoft profile id
+    pub profile_id: ::std::string::String,
+    ///The username in their latest match of the year
+    pub username: ::std::string::String,
+}
+///A value per playlist group. A group the player never played is absent
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+pub struct WrappedPlaylistValuesF64 {
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub arcade_events: ::std::option::Option<f64>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub quick_match: ::std::option::Option<f64>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub ranked: ::std::option::Option<f64>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub unranked: ::std::option::Option<f64>,
+}
+///A value per playlist group. A group the player never played is absent
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+pub struct WrappedPlaylistValuesU32 {
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub arcade_events: ::std::option::Option<i32>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub quick_match: ::std::option::Option<i32>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub ranked: ::std::option::Option<i32>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub unranked: ::std::option::Option<i32>,
+}
+///`WrappedPlaylists`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedPlaylists {
+    ///Each group's matches
+    pub matches: WrappedPlaylistValuesU32,
+    ///Each group's share of matches, 0 to 1
+    pub mix: WrappedPlaylistValuesF64,
+    ///The style the mix gives: `ranked_grinder`, `arcade_explorer`, `quick_match_regular` or `casual`
+    pub style: ::std::string::String,
+}
+///`WrappedRank`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedRank {
+    ///The rank's English name
+    pub display: ::std::string::String,
+    ///A key of `ranks` in `GET /v2/config`
+    pub slug: RankSlug,
+}
+///`WrappedRankPoints`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedRankPoints {
+    ///Rank points won in matches whose change is known
+    pub gained: i64,
+    ///Rank points lost in those matches, as a positive number
+    pub lost: i64,
+    ///Ranked matches whose change is known
+    pub matches_counted: i32,
+    ///Gained less lost
+    pub net: i64,
+}
+///`WrappedRankPointsDay`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedRankPointsDay {
+    ///The day as `YYYY-MM-DD` in UTC
+    pub date: ::std::string::String,
+    ///Rank points the day's matches moved
+    pub rp: i64,
+}
+///`WrappedRanked`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedRanked {
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub best_day: ::std::option::Option<WrappedRankPointsDay>,
+    ///The most ranked losses in a row
+    pub longest_loss_streak: i32,
+    ///The most ranked wins in a row
+    pub longest_win_streak: i32,
+    ///Ranked matches played
+    pub ranked_matches: i32,
+    ///Rollbacks over the year
+    pub rollbacks: WrappedRollbacks,
+    ///Rank points over the year
+    pub rp: WrappedRankPoints,
+    ///Each season with a ranked record, in order
+    pub seasons: ::std::vec::Vec<WrappedRankedSeason>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub worst_day: ::std::option::Option<WrappedRankPointsDay>,
+}
+///`WrappedRankedSeason`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedRankedSeason {
+    ///The rank at the season's end
+    pub final_rank: WrappedRank,
+    ///Rank points at the season's end
+    pub final_rp: i32,
+    ///Ranked losses in the season, as Ubisoft counts them
+    pub losses: i32,
+    ///The highest rank reached
+    pub peak_rank: WrappedRank,
+    ///The most rank points held
+    pub peak_rp: i32,
+    ///Rollbacks in the season
+    pub rollbacks: i32,
+    ///Rank points the season's matches moved, rollbacks left out
+    pub rp_net: i64,
+    ///The season
+    pub season: WrappedSeason,
+    ///Ranked wins in the season, as Ubisoft counts them
+    pub wins: i32,
+}
+///`WrappedRival`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedRival {
+    ///Whether the player is hidden, shown masked with no avatar
+    pub hidden: bool,
+    ///Times they killed the player
+    pub killed_you: i32,
+    ///Their profile id, null when hidden
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub profile_id: ::std::option::Option<::std::string::String>,
+    ///The Ubisoft user id behind their avatar, null when hidden or unknown
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub user_id: ::std::option::Option<::std::string::String>,
+    ///Their latest username, or the stand-in for a hidden player
+    pub username: ::std::string::String,
+    ///Times the player killed them
+    pub you_killed_them: i32,
+}
+///`WrappedRollbacks`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedRollbacks {
+    ///The largest single refund, 0 with none
+    pub biggest_refund: i64,
+    ///Rank point changes with no match behind them
+    pub count: i32,
+    ///Refunded less taken back
+    pub net: i64,
+    ///Rank points given back, summed
+    pub refunded: i64,
+    ///Rollbacks that gave rank points back
+    pub refunded_count: i32,
+    ///Rank points taken back, as a positive number
+    pub taken_back: i64,
+    ///Rollbacks that took rank points back
+    pub taken_back_count: i32,
+}
+///One season of the year, with the art the site shows for it
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedSeason {
+    ///The year and season code
+    pub code: ::std::string::String,
+    ///The season's primary color as a hex code
+    pub color: ::std::string::String,
+    ///The season's English name
+    pub display: ::std::string::String,
+    ///A key of `seasons` in `GET /v2/config`
+    pub slug: SeasonSlug,
+}
+///`WrappedShame`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedShame {
+    ///Matches left before the end
+    pub abandons: i32,
+    ///The most losses in a row, every mode counted
+    pub longest_loss_streak_any_mode: i32,
+    ///Rounds in which they died first
+    pub opening_deaths: i32,
+    ///Deaths by their own hand
+    pub suicides: i32,
+    ///Teammates killed
+    pub team_kills: i32,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub worst_match: ::std::option::Option<WrappedMatch>,
+}
+///The side an operator plays
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum WrappedSide {
+    Attacker,
+    Defender,
+    /// A value this version of the SDK does not know, as the API sent it
+    Unknown(::std::string::String),
+}
+impl WrappedSide {
+    /// The value as the API sends it
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Attacker => "attacker",
+            Self::Defender => "defender",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+impl ::std::fmt::Display for WrappedSide {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl ::std::convert::From<&str> for WrappedSide {
+    fn from(value: &str) -> Self {
+        match value {
+            "attacker" => Self::Attacker,
+            "defender" => Self::Defender,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for WrappedSide {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "attacker" => Self::Attacker,
+            "defender" => Self::Defender,
+            _ => Self::Unknown(value),
+        }
+    }
+}
+impl ::std::str::FromStr for WrappedSide {
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
+    }
+}
+impl ::serde::Serialize for WrappedSide {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for WrappedSide {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
+    }
+}
+///`WrappedSignatureStat`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedSignatureStat {
+    ///The stat
+    pub key: WrappedPercentileKey,
+    ///Its percentile, 0 to 100
+    pub percentile: f64,
+}
+///`WrappedSquad`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedSquad {
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub best_duo: ::std::option::Option<WrappedSquadmate>,
+    ///Different players met in any match
+    pub players_met: i32,
+    ///Up to seven teammates by matches together
+    pub top: ::std::vec::Vec<WrappedSquadmate>,
+}
+///`WrappedSquadmate`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedSquadmate {
+    ///Whether the player is hidden, shown masked with no avatar
+    pub hidden: bool,
+    ///Matches on the same team
+    pub matches: i32,
+    ///Their profile id, null when hidden
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub profile_id: ::std::option::Option<::std::string::String>,
+    ///The Ubisoft user id behind their avatar, null when hidden or unknown
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub user_id: ::std::option::Option<::std::string::String>,
+    ///Their latest username, or the stand-in for a hidden player
+    pub username: ::std::string::String,
+    ///Those matches won over those played, 0 to 1
+    pub win_rate: f64,
+}
+///`WrappedWhen`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedWhen {
+    ///What the hours are measured in, as the card words it
+    pub basis: ::std::string::String,
+    ///Matches started in each hour, 0 to 23, in the local time of each match's datacenter
+    pub hour_of_day_local: ::std::vec::Vec<i32>,
+    ///The label the shares give
+    pub label: WrappedWhenLabel,
+    ///Share of matches started from 05:00 to 10:00 local time, 0 to 1
+    pub morning_share: f64,
+    ///Share of matches started from 22:00 to 04:00 local time, 0 to 1
+    pub night_share: f64,
+    ///The local hour with the most matches
+    pub peak_hour: i32,
+}
+/**When a player plays: a night owl starts a quarter of their matches from 22:00 to 04:00, an early
+bird a fifth from 05:00 to 10:00, and anyone else plays in prime time*/
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum WrappedWhenLabel {
+    NightOwl,
+    EarlyBird,
+    PrimeTime,
+    /// A value this version of the SDK does not know, as the API sent it
+    Unknown(::std::string::String),
+}
+impl WrappedWhenLabel {
+    /// The value as the API sends it
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::NightOwl => "night_owl",
+            Self::EarlyBird => "early_bird",
+            Self::PrimeTime => "prime_time",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+impl ::std::fmt::Display for WrappedWhenLabel {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl ::std::convert::From<&str> for WrappedWhenLabel {
+    fn from(value: &str) -> Self {
+        match value {
+            "night_owl" => Self::NightOwl,
+            "early_bird" => Self::EarlyBird,
+            "prime_time" => Self::PrimeTime,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for WrappedWhenLabel {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "night_owl" => Self::NightOwl,
+            "early_bird" => Self::EarlyBird,
+            "prime_time" => Self::PrimeTime,
+            _ => Self::Unknown(value),
+        }
+    }
+}
+impl ::std::str::FromStr for WrappedWhenLabel {
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
+    }
+}
+impl ::serde::Serialize for WrappedWhenLabel {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for WrappedWhenLabel {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
+    }
+}
+///`WrappedWinsDay`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedWinsDay {
+    ///The day as `YYYY-MM-DD` in UTC
+    pub date: ::std::string::String,
+    ///Matches won that day
+    pub wins: i32,
+}
+///`WrappedYear`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedYear {
+    ///The first season's start, RFC 3339
+    pub from: ::std::string::String,
+    ///The year's name on the cards
+    pub label: ::std::string::String,
+    ///The seasons in order
+    pub seasons: ::std::vec::Vec<WrappedSeason>,
+    ///The last season's end, RFC 3339
+    pub to: ::std::string::String,
 }
 /// Error types.
 pub mod error {

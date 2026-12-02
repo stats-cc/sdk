@@ -28,6 +28,7 @@ __all__ = [
     "GetProfileMatchesParams",
     "GetProfileOperatorsParams",
     "GetProfileParams",
+    "GetProfileSessionsParams",
     "GetProfileSummaryParams",
     "GetRankDistributionParams",
     "GetRankedLeaderboardParams",
@@ -59,6 +60,13 @@ class GetRankDistributionParams(TypedDict, total=False):
     """
     `pc` or `console` to count one platform family, or `all` to count every platform together.
     Defaults to `all`
+    """
+
+    playlist: PlaylistSlug | str
+    """
+    Playlist slug whose rank board to count, as listed under `playlists` in the config
+    endpoint: `ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist
+    whose matches move neither rank answers an empty list of ranks
     """
 
 
@@ -361,6 +369,17 @@ class GetProfileOperatorsParams(TypedDict, total=False):
 
     map: MapSlug | str
     """Map slug to scope to, as listed under `maps` in the config endpoint"""
+
+
+class GetProfileSessionsParams(TypedDict, total=False):
+    """The query parameters of `GET /v2/profiles/{profile_id}/sessions`."""
+
+    playlist: PlaylistSlug | str
+    """
+    Playlist slug whose rank board to read, as listed under `playlists` in the config endpoint:
+    `ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist whose
+    matches move neither rank answers an empty list
+    """
 
 
 class GetProfileSummaryParams(TypedDict, total=False):
