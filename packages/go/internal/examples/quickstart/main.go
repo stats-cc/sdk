@@ -18,7 +18,7 @@ func main() {
 	}
 	fmt.Println(profile.Username, "is level", profile.Level)
 
-	params := &statscc.GetProfileMatchesParams{Playlist: statscc.Ptr("ranked"), Limit: statscc.Ptr[int32](5)}
+	params := &statscc.GetProfileMatchesParams{Playlist: "ranked", Limit: statscc.Ptr[int32](5)}
 	matches, err := client.Profiles.ListMatches(ctx, profile.ID, params)
 	if err != nil {
 		log.Fatal(err)

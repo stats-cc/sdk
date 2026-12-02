@@ -7,21 +7,24 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
+	"maps"
 	"reflect"
 	"strconv"
 	"strings"
 )
 
 // addQueryMethods gives every struct with form tags, the <Operation>Params types, a query method that encodes it as
-// the API's query string, and rewrites the imports to match. A field of a type the method cannot encode fails
-// generation, so a new parameter shape is noticed rather than sent wrong.
-func addQueryMethods(source []byte) ([]byte, error) {
+// the API's query string, and rewrites the imports to match. extraStrings names string types declared in another
+// file, such as the slug types. A field of a type the method cannot encode fails generation, so a new parameter shape
+// is noticed rather than sent wrong.
+func addQueryMethods(source []byte, extraStrings map[string]bool) ([]byte, error) {
 	files := token.NewFileSet()
 	file, err := parser.ParseFile(files, "generated.go", source, parser.ParseComments)
 	if err != nil {
 		return nil, fmt.Errorf("parsing the generated code: %w", err)
 	}
 	stringTypes := namedStringTypes(file)
+	maps.Copy(stringTypes, extraStrings)
 	used := map[string]bool{"net/url": true}
 	var methods bytes.Buffer
 	for _, decl := range file.Decls {
@@ -141,14 +144,21 @@ func encodeField(field queryField, stringTypes map[string]bool) (string, []strin
 		code := fmt.Sprintf("\tfor _, item := range %s {\n\t\tquery.Add(%q, %s)\n\t}\n", value, field.parameter, text)
 		return code, imports, nil
 	default:
-		if field.omitEmpty {
-			return "", nil, fmt.Errorf("%s: an optional field that is not a pointer", field.name)
-		}
 		text, imports, err := scalar(typ, value, stringTypes)
 		if err != nil {
 			return "", nil, fmt.Errorf("%s: %w", field.name, err)
 		}
-		return fmt.Sprintf("\tquery.Set(%q, %s)\n", field.parameter, text), imports, nil
+
+		set := fmt.Sprintf("\tquery.Set(%q, %s)\n", field.parameter, text)
+		if !field.omitEmpty {
+			return set, imports, nil
+		}
+
+		if ident, ok := typ.(*ast.Ident); !ok || !stringTypes[ident.Name] {
+			return "", nil, fmt.Errorf("%s: an optional field that is neither a pointer nor a string type", field.name)
+		}
+
+		return fmt.Sprintf("\tif %s != \"\" {\n\t%s\t}\n", value, set), imports, nil
 	}
 }
 

@@ -23,14 +23,15 @@ func (s *ProfilesService) Get(
 }
 
 // GetByUsername calls GET /v2/profiles/{platform_slug}/{username}: the full profile by its current username on a
-// platform, a slug from platforms in GET /v2/config: pc, xbox or playstation. params may be nil.
+// platform: pc, xbox or playstation. params may be nil.
 func (s *ProfilesService) GetByUsername(
 	ctx context.Context,
-	platform, username string,
+	platform PlatformSlug,
+	username string,
 	params *GetProfileByUsernameParams,
 	opts ...Option,
 ) (*FullProfileEntity, error) {
-	req := get("v2", "profiles", platform, username).withParams(params)
+	req := get("v2", "profiles", string(platform), username).withParams(params)
 	return call[*FullProfileEntity](ctx, s.client, req, opts)
 }
 

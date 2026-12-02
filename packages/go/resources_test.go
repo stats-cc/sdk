@@ -94,7 +94,7 @@ func documentCases() []resourceCase {
 			operation: "get_profile_summary", method: "GET", path: "/v2/profiles/" + testProfile + "/summary",
 			query: map[string][]string{"playlist": {"ranked"}, "start_date": {"2026-11-01T01:00:00+01:00"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				params := &statscc.GetProfileSummaryParams{Playlist: statscc.Ptr("ranked"), StartDate: &start}
+				params := &statscc.GetProfileSummaryParams{Playlist: "ranked", StartDate: &start}
 				return discard(c.Profiles.GetSummary(ctx, testProfile, params))
 			},
 		},
@@ -103,8 +103,8 @@ func documentCases() []resourceCase {
 			query: map[string][]string{"season": {"system-override"}, "playlist": {"ranked"}, "limit": {"5"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
 				params := &statscc.GetProfileMatchesParams{
-					Season:   statscc.Ptr("system-override"),
-					Playlist: statscc.Ptr("ranked"),
+					Season:   "system-override",
+					Playlist: "ranked",
 					Limit:    statscc.Ptr[int32](5),
 				}
 				return discard(c.Profiles.ListMatches(ctx, testProfile, params))
@@ -128,7 +128,7 @@ func documentCases() []resourceCase {
 			operation: "get_profile_operators", method: "GET", path: "/v2/profiles/" + testProfile + "/operators",
 			query: map[string][]string{"map": {"club-house"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				params := &statscc.GetProfileOperatorsParams{Map: statscc.Ptr("club-house")}
+				params := &statscc.GetProfileOperatorsParams{Map: "club-house"}
 				return discard(c.Profiles.ListOperators(ctx, testProfile, params))
 			},
 		},
@@ -169,7 +169,7 @@ func documentCases() []resourceCase {
 			operation: "get_ranked_leaderboard", method: "GET", path: "/v2/leaderboards/ranked",
 			query: map[string][]string{"stat": {"rp"}, "platform": {"pc"}, "season": {"y10s4"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				params := statscc.GetRankedLeaderboardParams{Stat: "rp", Platform: "pc", Season: statscc.Ptr("y10s4")}
+				params := statscc.GetRankedLeaderboardParams{Stat: "rp", Platform: "pc", Season: "y10s4"}
 				return discard(c.Leaderboards.GetRanked(ctx, params))
 			},
 		},
@@ -201,7 +201,7 @@ func documentCases() []resourceCase {
 			operation: "get_playlist_leaderboard", method: "GET", path: "/v2/leaderboards/playlists/legend",
 			query: map[string][]string{"stat": {"rp"}, "platform": {"pc"}, "region": {"emea"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				params := statscc.GetPlaylistLeaderboardParams{Stat: "rp", Platform: "pc", Region: statscc.Ptr("emea")}
+				params := statscc.GetPlaylistLeaderboardParams{Stat: "rp", Platform: "pc", Region: "emea"}
 				return discard(c.Leaderboards.GetPlaylist(ctx, "legend", params))
 			},
 		},
@@ -209,7 +209,7 @@ func documentCases() []resourceCase {
 			operation: "get_rank_distribution", method: "GET", path: "/v2/distributions/ranks",
 			query: map[string][]string{"platform": {"pc"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				params := &statscc.GetRankDistributionParams{Platform: statscc.Ptr("pc")}
+				params := &statscc.GetRankDistributionParams{Platform: "pc"}
 				return discard(c.Distributions.GetRanks(ctx, params))
 			},
 		},

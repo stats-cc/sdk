@@ -35,7 +35,7 @@ func docsQuickstart(ctx context.Context) {
 	// snippet
 
 	// snippet
-	params := &statscc.GetProfileMatchesParams{Playlist: statscc.Ptr("ranked"), Limit: statscc.Ptr[int32](5)}
+	params := &statscc.GetProfileMatchesParams{Playlist: "ranked", Limit: statscc.Ptr[int32](5)}
 	matches, err := client.Profiles.ListMatches(ctx, profile.ID, params)
 	if err != nil {
 		log.Fatal(err)
@@ -123,7 +123,7 @@ func docsSlugs(ctx context.Context, client *statscc.Client) {
 	if err != nil {
 		log.Fatal(err)
 	}
-	name := game.Map
+	name := string(game.Map)
 	if m, ok := config.Maps[game.Map]; ok {
 		name = m.Display
 	}

@@ -74,6 +74,10 @@ func NewClient(apiKey string, opts ...Option) *Client {
 	s.responseInto = nil
 	c := &Client{settings: s}
 	c.Config = &ConfigService{client: c}
+	if s.configCache != nil {
+		c.Config.cache = newConfigCache(c.Config, *s.configCache)
+	}
+
 	c.Profiles = &ProfilesService{client: c}
 	c.Matches = &MatchesService{client: c}
 	c.Leaderboards = &LeaderboardsService{client: c}

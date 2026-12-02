@@ -179,7 +179,7 @@ func matchesPage(t *testing.T, first, count int) response {
 
 func TestWalksMatchHistoryBackThroughBeforeUntilAShortPage(t *testing.T) {
 	s := newServer(t, matchesPage(t, 0, 2), matchesPage(t, 2, 2), matchesPage(t, 4, 1))
-	params := &statscc.GetProfileMatchesParams{Playlist: statscc.Ptr("ranked"), Limit: statscc.Ptr[int32](2)}
+	params := &statscc.GetProfileMatchesParams{Playlist: "ranked", Limit: statscc.Ptr[int32](2)}
 	matches, err := statscc.Collect(s.client().Profiles.ListMatchesAll(context.Background(), testProfile, params), 0)
 	if err != nil || len(matches) != 5 {
 		t.Fatalf("got %d matches and %v", len(matches), err)

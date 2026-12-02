@@ -9,6 +9,19 @@ import (
 	"strings"
 )
 
+const schemaRef = "#/components/schemas/"
+
+// handWritten are the schemas the package defines itself, because a Go type cannot say what they say: a value that is
+// a string or an integer.
+var handWritten = []string{"PathSegment"}
+
+// droppedKeywords constrain values rather than shape them. The API documents them, and a client that enforced them
+// would refuse a response that strays.
+var droppedKeywords = []string{
+	"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength", "minItems",
+	"maxItems", "pattern", "propertyNames", "examples", "const",
+}
+
 // normalize rewrites the 3.1 document into the 3.0 form oapi-codegen reads.
 func normalize(document map[string]any) error {
 	document["openapi"] = "3.0.3"

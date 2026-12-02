@@ -21,6 +21,7 @@ type settings struct {
 	userAgent     string
 	httpClient    *http.Client
 	responseInto  *ResponseMeta
+	configCache   *ConfigCacheOptions
 }
 
 // WithAPIKey sets the API key, secret or publishable, in place of the one given to [NewClient].
@@ -91,6 +92,15 @@ func WithHTTPClient(client *http.Client) Option {
 // returns an [*APIError]. It applies to a call only, and [NewClient] ignores it.
 func WithResponse(meta *ResponseMeta) Option {
 	return func(s *settings) { s.responseInto = meta }
+}
+
+// WithConfigCache turns on the config cache that [ConfigService.Cached], [ConfigService.Refresh] and
+// [ConfigService.StartBackgroundRefresh] use. Pass ConfigCacheOptions{} for the defaults. It applies to a client
+// only, and a call ignores it.
+func WithConfigCache(options ConfigCacheOptions) Option {
+	return func(s *settings) {
+		s.configCache = &options
+	}
 }
 
 // with returns a copy of the settings with opts applied, leaving s untouched.
