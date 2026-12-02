@@ -59,6 +59,11 @@ describe("style check", () => {
 		expect(rules(source)).toEqual([[5, "blank-after-statement"]]);
 	});
 
+	it("flags a class member straight after one of three or more lines, and lets fields sit together", () => {
+		const source = "class A {\n\treadonly b = 1;\n\treadonly c = 2;\n\td() {\n\t\treturn 1;\n\t}\n\te() {}\n}\n";
+		expect(rules(source)).toEqual([[7, "blank-after-statement"]]);
+	});
+
 	it("lets a single line lead into a multi-line statement, and leaves imports together", () => {
 		const source =
 			'import {\n\ta,\n} from "a";\nimport b from "b";\n\nfunction c() {\n\tconst d = 1;\n\tif (d) {\n\t\ta(d);\n\t}\n}\n';

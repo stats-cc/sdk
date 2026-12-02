@@ -22,7 +22,7 @@ export const MESSAGES = {
 	"trailing-period": "comment ends with a period",
 	"plan-reference": "comment refers to a plan or a decision id, state the reason instead",
 	"missing-doc": "exported declaration has no /** */ doc comment",
-	"blank-after-statement": "statement of three or more lines needs a blank line before the next statement",
+	"blank-after-statement": "statement or member of three or more lines needs a blank line before the next one",
 	"blank-around-loop": "loop needs a blank line on both sides",
 };
 
@@ -199,8 +199,8 @@ function checkCommentRun(run) {
 }
 
 /**
- * Flags a statement of three or more lines with another statement straight after it, and a loop without a blank line
- * on either side, within every list of statements in the file
+ * Flags a statement or class member of three or more lines with another straight after it, and a loop without a blank
+ * line on either side, within every list of statements or class members in the file
  *
  * @param {ts.SourceFile} sourceFile
  * @returns {Finding[]}
@@ -212,7 +212,7 @@ function checkBlankLines(sourceFile) {
 	const lineOf = (position) => sourceFile.getLineAndCharacterOfPosition(position).line;
 	/** @param {ts.Node} node */
 	const visit = (node) => {
-		const statements = statementList(node);
+		const statements = siblings(node);
 
 		for (const [index, current] of (statements ?? []).entries()) {
 			const next = statements?.[index + 1];
@@ -235,17 +235,17 @@ function checkBlankLines(sourceFile) {
 }
 
 /**
- * The statements a node holds, when it is a block, a file, a module or a `switch` clause
+ * The statements a block, a file, a module or a `switch` clause holds, or the members of a class
  *
  * @param {ts.Node} node
- * @returns {readonly ts.Statement[] | undefined}
+ * @returns {readonly ts.Node[] | undefined}
  */
-function statementList(node) {
+function siblings(node) {
 	if (ts.isBlock(node) || ts.isSourceFile(node) || ts.isModuleBlock(node) || ts.isCaseOrDefaultClause(node)) {
 		return node.statements;
 	}
 
-	return undefined;
+	return ts.isClassLike(node) ? node.members : undefined;
 }
 
 /**

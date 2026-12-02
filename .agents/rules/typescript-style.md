@@ -17,10 +17,11 @@ are held in code review.
 
 - oxfmt with the root `.oxfmtrc.json`: tabs at width 4, 120 columns, double quotes, trailing commas (**checked** by
   `bun run format:check` at the repo root)
-- A blank line after a statement of three or more lines when another statement follows (**checked**). Single lines sit
-  together, and a single line may lead straight into a multi-line statement such as an `if` or a call with an object
-  argument. Imports and re-exports are exempt
-- A loop, `for` or `while`, gets a blank line on both sides unless it opens or closes its block (**checked**)
+- Blank lines group a function body into steps, the way paragraphs group prose:
+    - A blank line after a statement or class member of three or more lines when another follows (**checked**). Single
+      lines sit together, and a single line may lead straight into a multi-line statement such as an `if` or a call with
+      an object argument. A comment above a statement belongs to it. Imports and re-exports are exempt
+    - A loop, `for` or `while`, gets a blank line on both sides unless it opens or closes its block (**checked**)
 
 ```ts
 // Good
