@@ -121,6 +121,10 @@ func TestReturnsATypedProfileUpdatedEvent(t *testing.T) {
 	if !ok || data.Username != "player-c" || *data.Level != 312 || data.Ranks[0].RankPoints != 4820 {
 		t.Fatalf("got %+v", event.Data)
 	}
+
+	if solo := data.Ranks[1]; solo.Playlist != "ranked-solo" || solo.Rank != "v7-diamond-iii" {
+		t.Errorf("the Ranked Solo/Duo entry decoded as %+v", solo)
+	}
 }
 
 func TestLeavesLevelAndRankPointsChangeUnsetWhenAbsent(t *testing.T) {

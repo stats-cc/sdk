@@ -142,8 +142,16 @@ func documentCases() []resourceCase {
 		},
 		{
 			operation: "get_profile_sessions", method: "GET", path: "/v2/profiles/" + testProfile + "/sessions",
+			query: map[string][]string{"playlist": {"ranked-solo"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				return discard(c.Profiles.ListSessions(ctx, testProfile))
+				params := &statscc.GetProfileSessionsParams{Playlist: "ranked-solo"}
+				return discard(c.Profiles.ListSessions(ctx, testProfile, params))
+			},
+		},
+		{
+			operation: "get_profile_wrapped", method: "GET", path: "/v2/profiles/" + testProfile + "/wrapped",
+			call: func(ctx context.Context, c *statscc.Client) error {
+				return discard(c.Profiles.GetWrapped(ctx, testProfile))
 			},
 		},
 		{
@@ -209,9 +217,9 @@ func documentCases() []resourceCase {
 		},
 		{
 			operation: "get_rank_distribution", method: "GET", path: "/v2/distributions/ranks",
-			query: map[string][]string{"platform": {"pc"}},
+			query: map[string][]string{"platform": {"pc"}, "playlist": {"ranked-solo"}},
 			call: func(ctx context.Context, c *statscc.Client) error {
-				params := &statscc.GetRankDistributionParams{Platform: "pc"}
+				params := &statscc.GetRankDistributionParams{Platform: "pc", Playlist: "ranked-solo"}
 				return discard(c.Distributions.GetRanks(ctx, params))
 			},
 		},
