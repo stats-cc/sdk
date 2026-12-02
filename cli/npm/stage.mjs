@@ -17,7 +17,13 @@ import { fileURLToPath } from "node:url";
 
 const PLATFORMS = [
 	{ name: "linux-x64", os: "linux", cpu: "x64", target: "x86_64-unknown-linux-musl", runner: "ubuntu-latest" },
-	{ name: "linux-arm64", os: "linux", cpu: "arm64", target: "aarch64-unknown-linux-musl", runner: "ubuntu-24.04-arm" },
+	{
+		name: "linux-arm64",
+		os: "linux",
+		cpu: "arm64",
+		target: "aarch64-unknown-linux-musl",
+		runner: "ubuntu-24.04-arm",
+	},
 	{ name: "darwin-x64", os: "darwin", cpu: "x64", target: "x86_64-apple-darwin", runner: "macos-latest" },
 	{ name: "darwin-arm64", os: "darwin", cpu: "arm64", target: "aarch64-apple-darwin", runner: "macos-latest" },
 	{ name: "win32-x64", os: "win32", cpu: "x64", target: "x86_64-pc-windows-msvc", runner: "windows-latest" },

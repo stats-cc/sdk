@@ -135,6 +135,8 @@ jobs:
                       name=$(basename "$directory")
                       tar -czf "archives/$name.tar.gz" -C "$directory" .
                   done
-            - run: gh release create "$GITHUB_REF_NAME" archives/* --repo "$GITHUB_REPOSITORY" --title "stats $GITHUB_REF_NAME" --generate-notes
+            - run:
+                  gh release create "$GITHUB_REF_NAME" archives/* --repo "$GITHUB_REPOSITORY" --title "stats
+                  $GITHUB_REF_NAME" --generate-notes
               env:
                   GH_TOKEN: ${{ github.token }}
