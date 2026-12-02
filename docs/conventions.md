@@ -59,8 +59,8 @@ Plus `APIConnectionError`, `APITimeoutError` (a subclass of it), a user-abort er
 `WebhookVerificationError`. Any other status, such as `413 payload_too_large`, is a plain `APIError`. Rust has one
 `Error` enum whose variants drop the suffix: `Error::NotFound`, `Error::RateLimit`, `Error::Connection`,
 `Error::Timeout`. Go has one `*APIError` with a sentinel per class, matched with `errors.Is` (`statscc.ErrNotFound`), an
-`ErrorKind` constant per documented kind that `errors.Is` matches too, and `*ConnectionError`, `*TimeoutError`,
-`*DecodeError`, `*ConfigError` and `*WebhookVerificationError`.
+`ErrorKind` constant per kind the API answers with, which `errors.Is` matches too, and `*ConnectionError`,
+`*TimeoutError`, `*DecodeError`, `*ConfigError` and `*WebhookVerificationError`.
 
 `403 profile_not_allowed` has no class of its own. Each README's Errors section says what it means: the application is
 restricted to certain profiles and the request reached another. A sandbox application is always restricted, to its test
