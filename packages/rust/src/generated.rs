@@ -178,7 +178,7 @@ and their level 0, so a client links them to no profile*/
     ///Ubisoft clearance level, 0 when not yet known
     pub level: i32,
     ///Key into `platforms` in `GET /v2/config`
-    pub platform: ::std::string::String,
+    pub platform: PlatformSlug,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub ranked_session: ::std::option::Option<RankedSeasonSessionEntity>,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -218,7 +218,7 @@ and their level 0, so a client links them to no profile*/
     ///Ubisoft clearance level, 0 when not yet known
     pub level: i32,
     ///Key into `platforms` in `GET /v2/config`
-    pub platform: ::std::string::String,
+    pub platform: PlatformSlug,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub ranked_season_mode_record: ::std::option::Option<BaseSeasonModeRecordEntity>,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -740,7 +740,7 @@ badge is hidden, or the profile holds no premium seat*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub pinned_badge: ::std::option::Option<::std::string::String>,
     ///Key into `platforms` in `GET /v2/config`
-    pub platform: ::std::string::String,
+    pub platform: PlatformSlug,
     ///The same Ubisoft account's profiles on other platforms, one per platform
     pub platform_profiles: ::std::vec::Vec<BaseProfileEntity>,
     ///Ranked record per season, keyed by the season's key in `seasons` in `GET /v2/config`
@@ -1366,17 +1366,17 @@ pub struct MapEntity {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct MatchDetailsEntity {
     ///Key into `datacenters` in `GET /v2/config`
-    pub datacenter: ::std::string::String,
+    pub datacenter: DatacenterSlug,
     ///Key into `end_game_reasons` in `GET /v2/config`
-    pub end_reason: ::std::string::String,
+    pub end_reason: EndGameReasonSlug,
     ///When the match ended
     pub ended_at: ::std::string::String,
     ///Ubisoft match id, and the id `GET /v2/matches/{match_id}` takes
     pub id: ::std::string::String,
     ///Key into `maps` in `GET /v2/config`
-    pub map: ::std::string::String,
+    pub map: MapSlug,
     ///Key into `modes` in `GET /v2/config`
-    pub mode: ::std::string::String,
+    pub mode: ModeSlug,
     /**Groups of two or more teammates who likely queued together, each listed by profile id in
 `player_summaries` order. Two teammates are linked when they played at least 5 matches on
 one team within 45 days either side of this match, and a party is every teammate linked to
@@ -1385,7 +1385,7 @@ another in it. Empty for a solo queue playlist such as Legend Division*/
     ///Each player's totals over the whole match
     pub player_summaries: ::std::vec::Vec<MatchPlayerSummaryEntity>,
     ///Key into `playlists` in `GET /v2/config`
-    pub playlist: ::std::string::String,
+    pub playlist: PlaylistSlug,
     ///Every participating profile, with the ranked session the match counted toward
     pub profiles: ::std::vec::Vec<BaseProfileWithRankedSessionEntity>,
     ///Every round, in the order played
@@ -1754,7 +1754,7 @@ and their level 0, so a client links them to no profile*/
     ///Ubisoft clearance level, 0 when not yet known
     pub level: i32,
     ///Key into `platforms` in `GET /v2/config`
-    pub platform: ::std::string::String,
+    pub platform: PlatformSlug,
     ///When the profile's aggregated stats were last recomputed, null when they never were
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub updated_at: ::std::option::Option<::std::string::String>,
@@ -1886,9 +1886,9 @@ clutch wins less the five above*/
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct ProfileMatchEntity {
     ///Key into `datacenters` in `GET /v2/config`
-    pub datacenter: ::std::string::String,
+    pub datacenter: DatacenterSlug,
     ///Key into `end_game_reasons` in `GET /v2/config`
-    pub end_reason: ::std::string::String,
+    pub end_reason: EndGameReasonSlug,
     ///When the match ended
     pub ended_at: ::std::string::String,
     ///Ubisoft match id, and the id `GET /v2/matches/{match_id}` takes
@@ -1896,13 +1896,13 @@ pub struct ProfileMatchEntity {
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub legend_session: ::std::option::Option<LegendSessionEntity>,
     ///Key into `maps` in `GET /v2/config`
-    pub map: ::std::string::String,
+    pub map: MapSlug,
     ///Key into `modes` in `GET /v2/config`
-    pub mode: ::std::string::String,
+    pub mode: ModeSlug,
     ///The profile's own totals over the match
     pub player_summary: MatchPlayerSummaryEntity,
     ///Key into `playlists` in `GET /v2/config`
-    pub playlist: ::std::string::String,
+    pub playlist: PlaylistSlug,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub ranked_session: ::std::option::Option<RankedSeasonSessionEntity>,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]

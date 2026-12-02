@@ -7,6 +7,7 @@ use anyhow::{Context, Result, bail};
 use proc_macro2::TokenStream;
 use quote::{ToTokens, format_ident, quote};
 use serde::Deserialize;
+use serde_json::Value;
 use syn::visit_mut::VisitMut;
 
 use crate::enums::{is_string, serde_rename};
@@ -77,9 +78,12 @@ struct ReplaceType {
     to: syn::Type,
 }
 
-/// Retypes every field and query parameter `mapping` lists from `String` to its slug type, and adds the slug types
-pub fn type_slugs(file: &mut syn::File, mapping: &Mapping) -> Result<()> {
+/// Retypes every field and query parameter `mapping` lists from `String` to its slug type, and adds the slug types. A
+/// field listed on a schema is retyped on every schema that includes it through `allOf` too, since typify copies the
+/// fields into each
+pub fn type_slugs(file: &mut syn::File, document: &Value, mapping: &Mapping) -> Result<()> {
     let names = type_names(file);
+    let derived = derived_schemas(document);
     let mut slug_types = BTreeMap::new();
 
     for kind in &mapping.kinds {
@@ -87,11 +91,29 @@ pub fn type_slugs(file: &mut syn::File, mapping: &Mapping) -> Result<()> {
         let mut also = BTreeSet::new();
 
         for field in &kind.fields {
-            let name = names
-                .get(&normalized(&field.schema))
-                .with_context(|| format!("slugs.json names the unknown schema {}", field.schema))?;
+            let schemas = match field.property {
+                Some(_) => derived
+                    .get(&field.schema)
+                    .map(Vec::as_slice)
+                    .unwrap_or_default(),
+                None => &[],
+            };
 
-            retype(file, name, field.property.as_deref(), field.shape, &slug)?;
+            for schema in std::iter::once(&field.schema).chain(schemas) {
+                let name = names
+                    .get(&normalized(schema))
+                    .with_context(|| format!("slugs.json names the unknown schema {schema}"))?;
+
+                retype(file, name, field.property.as_deref(), field.shape, &slug).with_context(
+                    || {
+                        format!(
+                            "{schema}, which slugs.json reaches through {}",
+                            field.schema
+                        )
+                    },
+                )?;
+            }
+
             also.extend(field.also.iter().cloned());
         }
 
@@ -121,6 +143,44 @@ pub fn type_slugs(file: &mut syn::File, mapping: &Mapping) -> Result<()> {
     }
 
     Ok(())
+}
+
+/// Every schema that includes each schema through `allOf`, directly or through another
+fn derived_schemas(document: &Value) -> BTreeMap<String, Vec<String>> {
+    let mut direct = BTreeMap::<String, Vec<String>>::new();
+
+    for (name, schema) in document["components"]["schemas"]
+        .as_object()
+        .into_iter()
+        .flatten()
+    {
+        let parts = schema["allOf"].as_array().into_iter().flatten();
+
+        for base in
+            parts.filter_map(|part| part["$ref"].as_str()?.strip_prefix("#/components/schemas/"))
+        {
+            direct
+                .entry(base.to_owned())
+                .or_default()
+                .push(name.clone());
+        }
+    }
+
+    direct
+        .keys()
+        .map(|base| {
+            let mut found = Vec::new();
+            let mut pending = direct[base].clone();
+
+            while let Some(name) = pending.pop() {
+                pending.extend(direct.get(&name).into_iter().flatten().cloned());
+                found.push(name);
+            }
+
+            found.sort();
+            (base.clone(), found)
+        })
+        .collect()
 }
 
 /// One lookup per collection on `SiegeConfig`, each reading the collection's map by its slug type
@@ -448,5 +508,129 @@ impl VisitMut for ReplaceType {
         } else {
             syn::visit_mut::visit_type_mut(self, ty);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Reads the committed `src/generated.rs` rather than generating, so it checks what the crate ships
+    #[test]
+    fn every_listed_field_holds_its_slug_type_on_every_schema_that_carries_it() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+        let read = |path: &str| std::fs::read_to_string(root.join(path)).unwrap();
+        let document: Value = serde_json::from_str(&read("openapi/siege.json")).unwrap();
+        let mapping: Mapping = serde_json::from_str(&read("openapi/slugs.json")).unwrap();
+        let file = syn::parse_file(&read("packages/rust/src/generated.rs")).unwrap();
+        let schemas = document["components"]["schemas"].as_object().unwrap();
+        let names = type_names(&file);
+        let mut wrong = Vec::new();
+
+        for kind in &mapping.kinds {
+            for field in &kind.fields {
+                let carriers = schemas.keys().filter(|name| {
+                    **name == field.schema
+                        || field.property.is_some() && includes(schemas, name, &field.schema)
+                });
+
+                for schema in carriers {
+                    let types = held_types(
+                        &file,
+                        &names[&normalized(schema)],
+                        field.property.as_deref(),
+                    );
+
+                    let property = field.property.as_deref().unwrap_or_default();
+
+                    for ty in types {
+                        let held = slot(ty, field.shape).map(|ty| ty.to_token_stream().to_string());
+
+                        if held.as_deref() != Some(kind.type_name.rust.as_str()) {
+                            wrong.push(format!(
+                                "{schema}.{property} holds {held:?}, want {}",
+                                kind.type_name.rust
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    /// Whether the schema `name` includes `base` through `allOf`, directly or through another schema
+    fn includes(schemas: &serde_json::Map<String, Value>, name: &str, base: &str) -> bool {
+        schemas[name]["allOf"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|part| part["$ref"].as_str()?.strip_prefix("#/components/schemas/"))
+            .any(|parent| parent == base || includes(schemas, parent, base))
+    }
+
+    /// The types of the fields that hold `property` in the struct or enum `name`, or the newtype's own field
+    fn held_types<'a>(
+        file: &'a syn::File,
+        name: &str,
+        property: Option<&str>,
+    ) -> Vec<&'a syn::Type> {
+        let fields = file.items.iter().flat_map(|item| match item {
+            syn::Item::Struct(item) if item.ident == name => item.fields.iter().collect(),
+            syn::Item::Enum(item) if item.ident == name => item
+                .variants
+                .iter()
+                .flat_map(|variant| variant.fields.iter())
+                .collect(),
+            _ => Vec::new(),
+        });
+
+        let types: Vec<_> = fields
+            .filter(|field| property.is_none_or(|property| is_property(field, property)))
+            .map(|field| &field.ty)
+            .collect();
+
+        assert!(!types.is_empty(), "{name} has no property {property:?}");
+        types
+    }
+
+    /// The type in the place of `ty` that `shape` points at, looking through an `Option`
+    fn slot(ty: &syn::Type, shape: Shape) -> Option<&syn::Type> {
+        if let Some(inner) = generic_arg(ty, "Option", 0) {
+            return slot(inner, shape);
+        }
+
+        match shape {
+            Shape::Value => Some(ty),
+            Shape::Items => generic_arg(ty, "Vec", 0),
+            Shape::Keys => generic_arg(ty, "HashMap", 0),
+            Shape::ValuesKeys => generic_arg(generic_arg(ty, "HashMap", 1)?, "HashMap", 0),
+        }
+    }
+
+    fn generic_arg<'a>(ty: &'a syn::Type, name: &str, index: usize) -> Option<&'a syn::Type> {
+        let syn::Type::Path(path) = ty else {
+            return None;
+        };
+
+        let segment = path
+            .path
+            .segments
+            .last()
+            .filter(|segment| segment.ident == name)?;
+
+        let syn::PathArguments::AngleBracketed(arguments) = &segment.arguments else {
+            return None;
+        };
+
+        arguments
+            .args
+            .iter()
+            .filter_map(|argument| match argument {
+                syn::GenericArgument::Type(ty) => Some(ty),
+                _ => None,
+            })
+            .nth(index)
     }
 }

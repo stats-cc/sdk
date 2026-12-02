@@ -49,7 +49,7 @@ fn run() -> Result<ExitCode> {
     let mut types = schema::generate(&document)?;
     enums::open_enums(&mut types)?;
     enums::add_str_conversions(&mut types);
-    slugs::type_slugs(&mut types, &mapping)?;
+    slugs::type_slugs(&mut types, &document, &mapping)?;
     let lookups = slugs::lookups(&types, &mapping)?;
 
     let outputs = [
