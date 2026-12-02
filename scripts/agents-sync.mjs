@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Mirrors `.agents/rules` and `.agents/skills` into `.claude/`, the copies Claude Code reads.
+// Mirrors `.agents/rules` and `.agents/skills` into `.claude/`, the copies Claude Code reads
 //
 //   node scripts/agents-sync.mjs           copy every changed file and delete every file the source no longer has
 //   node scripts/agents-sync.mjs --check   write nothing, print the drift and exit 1 when there is any
 //
 // `.agents/` is the source. A file edited in `.claude/rules` or `.claude/skills` is overwritten by the next sync, and
-// `--check` is how CI catches one. Runs on Node 20.12+ or Bun with no dependencies.
+// `--check` is how CI catches one. Runs on Node 20.12+ or Bun with no dependencies
 
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
@@ -29,11 +29,11 @@ for (const line of drift) {
 }
 
 if (check && drift.length > 0) {
-	console.error("the .claude copies differ from .agents, run `bun run agents:sync`");
+	console.error("the .claude copies differ from .agents, run `bun moon run repo:agents-sync`");
 	process.exit(1);
 }
 
-/** Brings `target` in line with `source`, returning a line for every file that differed. */
+/** Brings `target` in line with `source`, returning a line for every file that differed */
 async function mirror(source, target) {
 	const wanted = await readTree(join(ROOT, source));
 	const present = await readTree(join(ROOT, target));
@@ -58,7 +58,7 @@ async function mirror(source, target) {
 	return lines;
 }
 
-/** Every file under `dir` keyed by its `/`-separated path relative to `dir`, or none when `dir` is missing. */
+/** Every file under `dir` keyed by its `/`-separated path relative to `dir`, or none when `dir` is missing */
 async function readTree(dir) {
 	const files = new Map();
 	const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch((error) => {

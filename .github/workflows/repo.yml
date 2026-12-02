@@ -12,12 +12,18 @@ concurrency:
     group: repo-${{ github.ref }}
     cancel-in-progress: true
 
+env:
+    # moon ci runs only the tasks the changed files affect, compared with this revision
+    MOON_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
 jobs:
     check:
-        name: format, lint, typos, agent files, workflows, openapi
+        name: format, lint, spelling, agent files, workflows, openapi
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+              with:
+                  fetch-depth: 0
             - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
               with:
                   bun-version: 1.4.2
@@ -25,12 +31,4 @@ jobs:
               with:
                   tool: typos@1.50.2
             - run: bun install --frozen-lockfile
-            - run: bun run format:check
-            - run: bun run lint
-            - run: bun run typos:check
-            - run: bun run agents:check
-            - run: bun run actionlint:check
-            - name: openapi/siege.json is an OpenAPI 3 document
-              run: >-
-                  node -e 'const d = JSON.parse(require("fs").readFileSync("openapi/siege.json", "utf8")); if
-                  (!String(d.openapi).startsWith("3.") || !d.paths) process.exit(1)'
+            - run: bun moon ci repo:check --downstream none

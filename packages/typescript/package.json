@@ -45,18 +45,6 @@
 		"access": "public",
 		"provenance": true
 	},
-	"scripts": {
-		"generate": "node scripts/generate.mjs",
-		"generate:check": "node scripts/generate.mjs --check",
-		"build": "node scripts/clean.mjs && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/postbuild.mjs",
-		"lint": "oxlint --deny-warnings && tsc -p tsconfig.json && tsc -p test/tsconfig.json && node scripts/style-check.mjs",
-		"style-check": "node scripts/style-check.mjs",
-		"test": "vitest run",
-		"test:types": "tsc -p test-d/tsconfig.json",
-		"test:smoke": "node scripts/smoke.mjs && node scripts/smoke.cjs",
-		"test:package": "publint --strict && attw --pack .",
-		"check": "bun run generate:check && bun run lint && bun run test && bun run build && bun run test:types && bun run test:smoke && bun run test:package"
-	},
 	"devDependencies": {
 		"@arethetypeswrong/cli": "0.18.5",
 		"@types/express": "5.0.3",

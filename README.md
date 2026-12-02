@@ -1,7 +1,9 @@
+<!-- Banner: assets/banner.svg goes here once it is approved, as <p align="center"><img src="assets/banner.svg" alt="stats.cc"></p> -->
+
 # stats.cc SDKs
 
-Official SDKs and CLI for the [stats.cc](https://stats.cc) Rainbow Six Siege API. Each one is generated from the API's
-OpenAPI document under a hand-written client, so they cover the same operations with the same names, errors, retries,
+Official SDKs and CLI for the [stats.cc](https://stats.cc) Rainbow Six Siege API. Every SDK is generated from the API's
+OpenAPI document and wrapped in a hand-written client, so they all have the same operations, names, errors, retries,
 pagination and webhook verification.
 
 | Package                           | Install                                      |
@@ -12,7 +14,11 @@ pagination and webhook verification.
 | [Go](packages/go)                 | `go get github.com/stats-cc/sdk/packages/go` |
 | [The `stats` CLI](cli)            | `cargo install statscc-cli`                  |
 
+Each package's README covers its install, configuration, errors, pagination and webhooks.
+
 ## Quickstart
+
+Get an API key from the [developer dashboard](https://developers.stats.cc). Secret and publishable keys both work.
 
 ```ts
 import { StatsCC } from "@stats-cc/sdk";
@@ -43,26 +49,12 @@ stats login
 stats profiles get Nordwind --platform pc
 ```
 
-Get an API key from the [developer dashboard](https://developers.stats.cc). A secret key and a publishable key both go
-in the same place. Every SDK and the CLI read the key from `STATSCC_API_KEY` when none is passed, and the base URL from
-`STATSCC_BASE_URL`.
+When no key is passed, every SDK and the CLI read it from `STATSCC_API_KEY`, and the base URL from `STATSCC_BASE_URL`.
 
-## Layout
+## Contributing
 
-```
-openapi/siege.json        the pinned public document every package is generated from
-packages/typescript       @stats-cc/sdk: Node, browsers, Workers and other fetch runtimes
-packages/python           statscc: sync and async clients
-packages/rust             statscc: async, reqwest
-packages/go               statscc: net/http, standard library only
-cli                       the stats binary, on packages/rust
-scripts/                  repo scripts, such as the OpenAPI refresh
-.agents/                  rules and skills for coding agents, copied into .claude/
-.config/                  the git hooks bun install sets up
-```
-
-Each package is self-contained: its own manifest, lockfile, README, license copy and workflow file in
-`.github/workflows/<package>.yml`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the conventions every SDK shares.
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the repo, generate,
+check and test a package, and what a pull request needs.
 
 ## License
 

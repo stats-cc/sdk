@@ -1,0 +1,44 @@
+# https://moonrepo.dev/docs/config/project
+$schema: "../.moon/cache/schemas/project.json"
+
+language: "rust"
+
+dependsOn: ["rust"]
+
+fileGroups:
+    sources:
+        - "**/*"
+        - "/packages/rust/**/*"
+        - "!/packages/rust/codegen/**/*"
+        - "/.github/workflows/rust.yml"
+        # the root workspace manifest and lockfile, once the crates share one
+        - "/Cargo.{toml,lock}"
+
+tasks:
+    fmt-check:
+        command: "cargo fmt --package statscc-cli --check"
+        inputs: ["group://sources"]
+        options:
+            # rustfmt's output is the same on every platform, so CI checks it once
+            os: "linux"
+
+    clippy:
+        command: "cargo clippy --package statscc-cli --all-targets --locked"
+        inputs: ["group://sources"]
+
+    fix:
+        description: "Format the crate."
+        command: "cargo fmt --package statscc-cli"
+        options:
+            cache: false
+            runInCI: false
+
+    test:
+        command: "cargo test --package statscc-cli --locked"
+        inputs: ["group://sources"]
+
+    check:
+        description: "Every check CI runs on the CLI."
+        command: "noop"
+        deps: ["fmt-check", "clippy", "test"]
+        inputs: ["group://sources"]
