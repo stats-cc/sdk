@@ -1,365 +1,343 @@
 {
-  "status": 200,
-  "headers": {
-    "content-type": "application/json",
-    "x-request-id": "req_01m8vv424d7vw3spj0e4r62zc6"
-  },
-  "body": {
-    "constants": {
-      "slugs": {
-        "current_season": "vital-signal",
-        "ranked_playlist": "ranked",
-        "quick_match_playlist": "quick-match",
-        "ranked_bomb_mode": "ranked-bomb",
-        "unranked_rank": "v7-unranked",
-        "champion_rank": "v7-champion-i",
-        "canceled_end_game_reason": "canceled",
-        "finished_end_game_reason": "finished",
-        "voided_end_game_reason": "invalid",
-        "cheating_game_ban_reasons": [
-          "battleye",
-          "cheating"
-        ],
-        "cheating_external_ban_reasons": [
-          "cheating"
-        ]
-      },
-      "profile_update": {
-        "min_interval_seconds": 900,
-        "priority_min_interval_seconds": 60
-      }
-    },
-    "seasons": {
-      "solar-raid": {
-        "slug": "solar-raid",
-        "display": "Solar Raid",
-        "year": 7,
-        "season": 4,
-        "primary_color": "#c04126",
-        "secondary_color": "#732717",
-        "is_filterable": false,
-        "started_at": "2022-12-06T15:00:00Z",
-        "ended_at": "2023-03-07T14:59:59.999Z",
-        "ranks": []
-      },
-      "vital-signal": {
-        "slug": "vital-signal",
-        "display": "Vital Signal",
-        "year": 11,
-        "season": 4,
-        "primary_color": "#3b6183",
-        "secondary_color": "#4e80ad",
-        "is_filterable": true,
-        "started_at": "2026-12-01T14:00:00Z",
-        "ranks": [
-          "v7-unranked",
-          "v7-gold-ii",
-          "v7-champion-i"
-        ]
-      }
-    },
-    "upcoming_seasons": {},
-    "rank_tiers": {
-      "champion": {
-        "slug": "champion",
-        "display": "Champions",
-        "color": "#e20b6b"
-      },
-      "gold": {
-        "slug": "gold",
-        "display": "Gold",
-        "color": "#ffe14c"
-      },
-      "unranked": {
-        "slug": "unranked",
-        "display": "No Rank",
-        "color": "#575757"
-      }
-    },
-    "ranks": {
-      "v7-champion-i": {
-        "slug": "v7-champion-i",
-        "display": "Champion I",
-        "tier": "champion",
-        "min_points": 4900,
-        "has_position": true,
-        "position_image_slug": "v7-champion-position"
-      },
-      "v7-gold-ii": {
-        "slug": "v7-gold-ii",
-        "display": "Gold II",
-        "tier": "gold",
-        "min_points": 2800,
-        "max_points": 2899,
-        "has_position": false
-      },
-      "v7-unranked": {
-        "slug": "v7-unranked",
-        "display": "No Rank",
-        "tier": "unranked",
-        "max_points": 999,
-        "has_position": false
-      }
-    },
-    "ctus": {
-      "fbi": {
-        "slug": "fbi",
-        "display": "FBI SWAT"
-      },
-      "unaffiliated": {
-        "slug": "unaffiliated",
-        "display": "UNAFFILIATED"
-      }
-    },
-    "difficulty_ratings": {
-      "high": {
-        "slug": "high",
-        "display": "High",
-        "rating": 3
-      },
-      "medium": {
-        "slug": "medium",
-        "display": "Medium",
-        "rating": 2
-      }
-    },
-    "operator_playstyles": {
-      "attacker-breacher": {
-        "slug": "attacker-breacher",
-        "display": "Breach",
-        "is_filterable": true
-      },
-      "attacker-entry-fragger": {
-        "slug": "attacker-entry-fragger",
-        "display": "Front-Line",
-        "is_filterable": true
-      },
-      "defender-entry-denier": {
-        "slug": "defender-entry-denier",
-        "display": "Trapper",
-        "is_filterable": true
-      },
-      "defender-supporter": {
-        "slug": "defender-supporter",
-        "display": "Support",
-        "is_filterable": true
-      }
-    },
-    "operator_positions": {
-      "attacker-flank": {
-        "slug": "attacker-flank",
-        "display": "Flank",
-        "is_filterable": true
-      },
-      "defender-anchor": {
-        "slug": "defender-anchor",
-        "display": "Anchor",
-        "is_filterable": true
-      }
-    },
-    "operator_sides": {
-      "attacker": {
-        "slug": "attacker",
-        "display": "Attacker",
-        "is_filterable": true
-      },
-      "defender": {
-        "slug": "defender",
-        "display": "Defender",
-        "is_filterable": true
-      }
-    },
-    "operators": {
-      "ash": {
-        "slug": "ash",
-        "display": "Ash",
-        "color": "#D75B2A",
-        "ctu": "fbi",
-        "side": "attacker",
-        "position": "attacker-flank",
-        "difficulty": "medium",
-        "playstyles": [
-          "attacker-breacher",
-          "attacker-entry-fragger"
-        ]
-      },
-      "azami": {
-        "slug": "azami",
-        "display": "Azami",
-        "color": "#3C63AD",
-        "ctu": "unaffiliated",
-        "side": "defender",
-        "position": "defender-anchor",
-        "difficulty": "high",
-        "playstyles": [
-          "defender-entry-denier",
-          "defender-supporter"
-        ]
-      }
-    },
-    "datacenter_families": {
-      "south-america": {
-        "slug": "south-america",
-        "display": "South America"
-      },
-      "us-east": {
-        "slug": "us-east",
-        "display": "US East"
-      }
-    },
-    "datacenters": {
-      "sa-east-1": {
-        "slug": "sa-east-1",
-        "display": "sa-east-1",
-        "family": "south-america"
-      },
-      "us-east-2": {
-        "slug": "us-east-2",
-        "display": "us-east-2",
-        "family": "us-east"
-      }
-    },
-    "platform_families": {
-      "console": {
-        "slug": "console",
-        "display": "Console",
-        "icon": "mdi:controller"
-      },
-      "pc": {
-        "slug": "pc",
-        "display": "PC",
-        "icon": "mdi:microsoft-windows"
-      }
-    },
-    "platforms": {
-      "pc": {
-        "slug": "pc",
-        "display": "PC",
-        "family": "pc",
-        "icon": "mdi:microsoft-windows"
-      },
-      "xbox": {
-        "slug": "xbox",
-        "display": "Xbox",
-        "family": "console",
-        "icon": "mdi:microsoft-xbox"
-      }
-    },
-    "regions": {
-      "apac": {
-        "slug": "apac",
-        "display": "Asia-Pacific"
-      },
-      "eumena": {
-        "slug": "eumena",
-        "display": "Europe, Middle East and Africa"
-      }
-    },
-    "playlists": {
-      "quick-match": {
-        "slug": "quick-match",
-        "display": "Quick Match",
-        "is_filterable": true
-      },
-      "ranked": {
-        "slug": "ranked",
-        "display": "Ranked",
-        "is_filterable": true,
-        "leaderboard": {
-          "board": "ranked",
-          "stats": [
-            "rp",
-            "wins",
-            "losses",
-            "abandons",
-            "kills",
-            "deaths"
-          ],
-          "by_region": false
-        }
-      }
-    },
-    "modes": {
-      "ranked-bomb": {
-        "slug": "ranked-bomb",
-        "display": "Bomb",
-        "is_round_based": true,
-        "is_team_based": true,
-        "rounds_per_half": 3,
-        "is_filterable": true,
-        "leaderboard_stats": [],
-        "playlist": "ranked"
-      }
-    },
-    "maps": {
-      "bank": {
-        "slug": "bank",
-        "display": "Bank",
-        "is_filterable": true
-      },
-      "club-house": {
-        "slug": "club-house",
-        "display": "Club House",
-        "is_filterable": true
-      }
-    },
-    "end_game_reasons": {
-      "canceled": {
-        "slug": "canceled",
-        "display": "Cancelled"
-      },
-      "finished": {
-        "slug": "finished",
-        "display": "Finished"
-      },
-      "invalid": {
-        "slug": "invalid",
-        "display": "Invalid"
-      }
-    },
-    "round_end_reasons": {
-      "attackers-surrendered": {
-        "slug": "attackers-surrendered",
-        "display": "Attackers Surrendered",
-        "icon": "mdi:flag"
-      },
-      "objective-captured": {
-        "slug": "objective-captured",
-        "display": "Objective Captured"
-      }
-    },
-    "ban_reasons": {
-      "battleye": {
-        "slug": "battleye",
-        "display": "BattlEye"
-      },
-      "cheating": {
-        "slug": "cheating",
-        "display": "Cheating"
-      }
-    },
-    "external_ban_providers": {
-      "reputation": {
-        "slug": "reputation",
-        "display": "ReputationGG",
-        "site": "https://reputation.gg"
-      }
-    },
-    "external_ban_reasons": {
-      "cheating": {
-        "slug": "cheating",
-        "display": "Cheating"
-      }
-    },
-    "profile_match_outcomes": {
-      "loss": {
-        "slug": "loss",
-        "display": "Loss"
-      },
-      "surrender": {
-        "slug": "surrender",
-        "display": "Surrender"
-      }
-    }
-  }
+	"status": 200,
+	"headers": {
+		"content-type": "application/json",
+		"x-request-id": "req_01m8vv424d7vw3spj0e4r62zc6"
+	},
+	"body": {
+		"constants": {
+			"slugs": {
+				"current_season": "vital-signal",
+				"ranked_playlist": "ranked",
+				"quick_match_playlist": "quick-match",
+				"ranked_bomb_mode": "ranked-bomb",
+				"unranked_rank": "v7-unranked",
+				"champion_rank": "v7-champion-i",
+				"canceled_end_game_reason": "canceled",
+				"finished_end_game_reason": "finished",
+				"voided_end_game_reason": "invalid",
+				"cheating_game_ban_reasons": ["battleye", "cheating"],
+				"cheating_external_ban_reasons": ["cheating"]
+			},
+			"profile_update": {
+				"min_interval_seconds": 900,
+				"priority_min_interval_seconds": 60
+			}
+		},
+		"seasons": {
+			"solar-raid": {
+				"slug": "solar-raid",
+				"display": "Solar Raid",
+				"year": 7,
+				"season": 4,
+				"primary_color": "#c04126",
+				"secondary_color": "#732717",
+				"is_filterable": false,
+				"started_at": "2022-12-06T15:00:00Z",
+				"ended_at": "2023-03-07T14:59:59.999Z",
+				"ranks": []
+			},
+			"vital-signal": {
+				"slug": "vital-signal",
+				"display": "Vital Signal",
+				"year": 11,
+				"season": 4,
+				"primary_color": "#3b6183",
+				"secondary_color": "#4e80ad",
+				"is_filterable": true,
+				"started_at": "2026-12-01T14:00:00Z",
+				"ranks": ["v7-unranked", "v7-gold-ii", "v7-champion-i"]
+			}
+		},
+		"upcoming_seasons": {},
+		"rank_tiers": {
+			"champion": {
+				"slug": "champion",
+				"display": "Champions",
+				"color": "#e20b6b"
+			},
+			"gold": {
+				"slug": "gold",
+				"display": "Gold",
+				"color": "#ffe14c"
+			},
+			"unranked": {
+				"slug": "unranked",
+				"display": "No Rank",
+				"color": "#575757"
+			}
+		},
+		"ranks": {
+			"v7-champion-i": {
+				"slug": "v7-champion-i",
+				"display": "Champion I",
+				"tier": "champion",
+				"min_points": 4900,
+				"has_position": true,
+				"position_image_slug": "v7-champion-position"
+			},
+			"v7-gold-ii": {
+				"slug": "v7-gold-ii",
+				"display": "Gold II",
+				"tier": "gold",
+				"min_points": 2800,
+				"max_points": 2899,
+				"has_position": false
+			},
+			"v7-unranked": {
+				"slug": "v7-unranked",
+				"display": "No Rank",
+				"tier": "unranked",
+				"max_points": 999,
+				"has_position": false
+			}
+		},
+		"ctus": {
+			"fbi": {
+				"slug": "fbi",
+				"display": "FBI SWAT"
+			},
+			"unaffiliated": {
+				"slug": "unaffiliated",
+				"display": "UNAFFILIATED"
+			}
+		},
+		"difficulty_ratings": {
+			"high": {
+				"slug": "high",
+				"display": "High",
+				"rating": 3
+			},
+			"medium": {
+				"slug": "medium",
+				"display": "Medium",
+				"rating": 2
+			}
+		},
+		"operator_playstyles": {
+			"attacker-breacher": {
+				"slug": "attacker-breacher",
+				"display": "Breach",
+				"is_filterable": true
+			},
+			"attacker-entry-fragger": {
+				"slug": "attacker-entry-fragger",
+				"display": "Front-Line",
+				"is_filterable": true
+			},
+			"defender-entry-denier": {
+				"slug": "defender-entry-denier",
+				"display": "Trapper",
+				"is_filterable": true
+			},
+			"defender-supporter": {
+				"slug": "defender-supporter",
+				"display": "Support",
+				"is_filterable": true
+			}
+		},
+		"operator_positions": {
+			"attacker-flank": {
+				"slug": "attacker-flank",
+				"display": "Flank",
+				"is_filterable": true
+			},
+			"defender-anchor": {
+				"slug": "defender-anchor",
+				"display": "Anchor",
+				"is_filterable": true
+			}
+		},
+		"operator_sides": {
+			"attacker": {
+				"slug": "attacker",
+				"display": "Attacker",
+				"is_filterable": true
+			},
+			"defender": {
+				"slug": "defender",
+				"display": "Defender",
+				"is_filterable": true
+			}
+		},
+		"operators": {
+			"ash": {
+				"slug": "ash",
+				"display": "Ash",
+				"color": "#D75B2A",
+				"ctu": "fbi",
+				"side": "attacker",
+				"position": "attacker-flank",
+				"difficulty": "medium",
+				"playstyles": ["attacker-breacher", "attacker-entry-fragger"]
+			},
+			"azami": {
+				"slug": "azami",
+				"display": "Azami",
+				"color": "#3C63AD",
+				"ctu": "unaffiliated",
+				"side": "defender",
+				"position": "defender-anchor",
+				"difficulty": "high",
+				"playstyles": ["defender-entry-denier", "defender-supporter"]
+			}
+		},
+		"datacenter_families": {
+			"south-america": {
+				"slug": "south-america",
+				"display": "South America"
+			},
+			"us-east": {
+				"slug": "us-east",
+				"display": "US East"
+			}
+		},
+		"datacenters": {
+			"sa-east-1": {
+				"slug": "sa-east-1",
+				"display": "sa-east-1",
+				"family": "south-america"
+			},
+			"us-east-2": {
+				"slug": "us-east-2",
+				"display": "us-east-2",
+				"family": "us-east"
+			}
+		},
+		"platform_families": {
+			"console": {
+				"slug": "console",
+				"display": "Console",
+				"icon": "mdi:controller"
+			},
+			"pc": {
+				"slug": "pc",
+				"display": "PC",
+				"icon": "mdi:microsoft-windows"
+			}
+		},
+		"platforms": {
+			"pc": {
+				"slug": "pc",
+				"display": "PC",
+				"family": "pc",
+				"icon": "mdi:microsoft-windows"
+			},
+			"xbox": {
+				"slug": "xbox",
+				"display": "Xbox",
+				"family": "console",
+				"icon": "mdi:microsoft-xbox"
+			}
+		},
+		"regions": {
+			"apac": {
+				"slug": "apac",
+				"display": "Asia-Pacific"
+			},
+			"eumena": {
+				"slug": "eumena",
+				"display": "Europe, Middle East and Africa"
+			}
+		},
+		"playlists": {
+			"quick-match": {
+				"slug": "quick-match",
+				"display": "Quick Match",
+				"is_filterable": true
+			},
+			"ranked": {
+				"slug": "ranked",
+				"display": "Ranked",
+				"is_filterable": true,
+				"leaderboard": {
+					"board": "ranked",
+					"stats": ["rp", "wins", "losses", "abandons", "kills", "deaths"],
+					"by_region": false
+				}
+			}
+		},
+		"modes": {
+			"ranked-bomb": {
+				"slug": "ranked-bomb",
+				"display": "Bomb",
+				"is_round_based": true,
+				"is_team_based": true,
+				"rounds_per_half": 3,
+				"is_filterable": true,
+				"leaderboard_stats": [],
+				"playlist": "ranked"
+			}
+		},
+		"maps": {
+			"bank": {
+				"slug": "bank",
+				"display": "Bank",
+				"is_filterable": true
+			},
+			"club-house": {
+				"slug": "club-house",
+				"display": "Club House",
+				"is_filterable": true
+			}
+		},
+		"end_game_reasons": {
+			"canceled": {
+				"slug": "canceled",
+				"display": "Cancelled"
+			},
+			"finished": {
+				"slug": "finished",
+				"display": "Finished"
+			},
+			"invalid": {
+				"slug": "invalid",
+				"display": "Invalid"
+			}
+		},
+		"round_end_reasons": {
+			"attackers-surrendered": {
+				"slug": "attackers-surrendered",
+				"display": "Attackers Surrendered",
+				"icon": "mdi:flag"
+			},
+			"objective-captured": {
+				"slug": "objective-captured",
+				"display": "Objective Captured"
+			}
+		},
+		"ban_reasons": {
+			"battleye": {
+				"slug": "battleye",
+				"display": "BattlEye"
+			},
+			"cheating": {
+				"slug": "cheating",
+				"display": "Cheating"
+			}
+		},
+		"external_ban_providers": {
+			"reputation": {
+				"slug": "reputation",
+				"display": "ReputationGG",
+				"site": "https://reputation.gg"
+			}
+		},
+		"external_ban_reasons": {
+			"cheating": {
+				"slug": "cheating",
+				"display": "Cheating"
+			}
+		},
+		"profile_match_outcomes": {
+			"loss": {
+				"slug": "loss",
+				"display": "Loss"
+			},
+			"surrender": {
+				"slug": "surrender",
+				"display": "Surrender"
+			}
+		}
+	}
 }

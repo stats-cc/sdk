@@ -7,11 +7,24 @@ paths:
 # Rust style
 
 The Rust in this repo is the `statscc` crate in `packages/rust`, its generator in `packages/rust/codegen`, and the
-`stats` command line in `cli`. They follow the stats.cc backend's Rust style, plus what a published library owes the
-people who depend on it.
+`stats` command line in `cli`. This file is how they are written, and what a published library owes the people who
+depend on it.
 
-Rules marked **checked** fail CI through rustfmt, clippy, rustdoc or the compiler. The rest are held in code review, the
-backend's `cargo xtask style-check` rules among them, since this repo has no such check.
+Rules marked **checked** fail CI through rustfmt, clippy, rustdoc or the compiler. The rest, the blank lines and the
+comment punctuation among them, are held in code review.
+
+## Commands
+
+Run from the repo root. CI runs the same tasks.
+
+| Job                                         | Command                                               |
+| ------------------------------------------- | ----------------------------------------------------- |
+| Regenerate the SDK's types and lookups      | `bun moon run rust:generate`                          |
+| Format                                      | `bun moon run rust:fix cli:fix`                       |
+| Every check CI runs                         | `bun moon run rust:check cli:check`                   |
+| The SDK on its minimum supported Rust, 1.88 | `bun moon run rust:msrv`                              |
+| One test, while iterating                   | `cargo test --package statscc --test config <filter>` |
+| A release build of `stats`                  | `bun moon run cli:release-build`                      |
 
 ## Formatting
 
@@ -66,8 +79,8 @@ for (name, value) in &self.headers {
 
 - One Cargo workspace holds the three crates: `statscc` in `packages/rust`, its generator in `packages/rust/codegen` and
   `statscc-cli` in `cli`. The root `Cargo.toml` is the workspace manifest and nothing else, and the crates share its
-  lockfile, its `target` directory, and the root `clippy.toml` and `rustfmt.toml`. `statscc` and `statscc-cli` are
-  still published on their own
+  lockfile, its `target` directory, and the root `clippy.toml` and `rustfmt.toml`. `statscc` and `statscc-cli` are still
+  published on their own
 - A crate's `Cargo.toml` orders its tables `package`, `lib` or `bin`, `lints`, `features`, `dependencies`,
   `dev-dependencies`
 - Every external crate of the workspace is declared once in its `[workspace.dependencies]` with its version and the
@@ -148,7 +161,7 @@ decision:
 - Never re-export a dependency. The public API names `http::HeaderMap` and `reqwest::Client` where a caller passes one
   in, and a caller depends on those crates itself. A crate's error is boxed rather than exposed, as `Error::Connection`
   boxes reqwest's, so a major release of a dependency is not one of the SDK
-- Generated code is never edited by hand. Change `packages/rust/codegen` and run `cargo generate`
+- Generated code is never edited by hand. Change `packages/rust/codegen` and run `bun moon run rust:generate`
 
 ## Errors and panics
 

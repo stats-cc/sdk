@@ -1,9 +1,8 @@
 # statscc
 
-The Rust SDK for the [stats.cc](https://stats.cc) Rainbow Six Siege API: one async client on `reqwest`, with a method
-per operation, typed errors, automatic retries, pagination as streams and webhook signature verification.
-
-Its types are generated from the API's OpenAPI document, so every parameter and response field matches the API.
+The Rust SDK for the [stats.cc](https://stats.cc) Rainbow Six Siege API. One async client with a method per API call,
+typed errors, retries, pagination, a config cache with typed slugs, and webhook verification. The types are generated
+from the API's OpenAPI document, so they match the API field for field.
 
 ## Install
 
@@ -12,12 +11,8 @@ cargo add statscc
 cargo add tokio --features macros,rt-multi-thread
 ```
 
-The crate needs Rust 1.88 or newer. TLS is rustls with bundled root certificates by default. For the platform's own TLS
-library instead, turn the default off and `native-tls` on:
-
-```sh
-cargo add statscc --no-default-features --features native-tls
-```
+Needs Rust 1.88 or newer. TLS uses rustls by default. For the platform's own TLS library, use
+`cargo add statscc --no-default-features --features native-tls`.
 
 ## Quickstart
 
@@ -42,8 +37,8 @@ async fn main() -> statscc::Result<()> {
 }
 ```
 
-Parameters and response fields use the API's own `snake_case` names, so the [API reference](https://developers.stats.cc)
-reads the same as your code. Game concepts come back as slugs, which `statscc.config().get()` resolves to display names.
+Fields and parameters keep the API's `snake_case` names, so the [API reference](https://developers.stats.cc) reads the
+same as your code.
 
 ## Configuration
 
@@ -52,30 +47,30 @@ use std::time::Duration;
 
 # fn main() -> statscc::Result<()> {
 let statscc = statscc::StatsCC::builder()
-    .api_key("scc_...") // defaults to the STATSCC_API_KEY environment variable
-    .base_url("https://api.stats.cc/siege") // defaults to STATSCC_BASE_URL, then this
-    .timeout(Duration::from_secs(30)) // per attempt, and a timed-out attempt is retried
-    .max_retries(2) // retries of a 429, a 5xx, a timeout or a connection failure
-    .max_retry_delay(Duration::from_secs(60)) // the longest Retry-After worth waiting out
+    .api_key("scc_...") // default: STATSCC_API_KEY
+    .base_url("https://api.stats.cc/siege") // default: STATSCC_BASE_URL, then this
+    .timeout(Duration::from_secs(30)) // per attempt
+    .max_retries(2)
+    .max_retry_delay(Duration::from_secs(60)) // the longest Retry-After worth waiting for
     .header("x-my-header", "value") // sent with every request
     .build()?;
 # Ok(())
 # }
 ```
 
-`StatsCC::new("scc_...")` takes the API key, a secret key or a publishable one (`scc_pub_...`), and leaves every other
-option at its default. `StatsCC::from_env()` reads the key from `STATSCC_API_KEY` instead, and `StatsCC::builder()` sets
-any option, the key included, with the key read from `STATSCC_API_KEY` when `.api_key(...)` is not called.
+- `StatsCC::new(key)` takes a secret or publishable key and leaves the rest at the defaults
+- `StatsCC::from_env()` reads the key from `STATSCC_API_KEY`
+- `.no_api_key()` sends no key, for a client that only verifies webhooks
+- `.http_client(reqwest::Client)` shares a connection pool or sets a proxy
+- `.config_cache(...)` turns on the config cache, as [below](#config-and-slugs)
 
-Every route needs an API key. Webhook verification needs none, so call `.no_api_key()` for a client used only to verify
-webhooks, and it sends none even when `STATSCC_API_KEY` is set. `.http_client(reqwest::Client)` shares a connection pool
-or sets a proxy. A `StatsCC` is cheap to clone, and clones share one connection pool.
+A `StatsCC` is cheap to clone, and clones share one connection pool.
 
 ## Resources
 
-Every public operation is one method, grouped by resource. Path parameters are positional. A required query is the next
-argument, and an optional one goes through `.params(...)`. Query structs are named after the operation, such as
-`GetProfileMatchesQuery`, in `statscc::types`.
+One method per API call, grouped by resource. Path parameters come first. A required query is the next argument, and an
+optional one goes through `.params(...)`. Query structs are named after the call, such as `GetProfileMatchesQuery`, in
+`statscc::types`.
 
 | Method                                           | Route                                         | Scope                 |
 | ------------------------------------------------ | --------------------------------------------- | --------------------- |
@@ -110,45 +105,92 @@ argument, and an optional one goes through `.params(...)`. Query structs are nam
 | `webhooks().profiles().list(webhook_id)`         | `GET /v2/webhooks/{webhook_id}/profiles`      | `webhooks`            |
 | `webhooks().profiles().add(webhook_id, body)`    | `PUT /v2/webhooks/{webhook_id}/profiles`      | `webhooks`            |
 | `webhooks().profiles().remove(webhook_id, body)` | `DELETE /v2/webhooks/{webhook_id}/profiles`   | `webhooks`            |
-| `webhooks().verify(payload, headers, secrets)`   | none, verifies a request you received         |                       |
+| `webhooks().verify(payload, headers, secrets)`   | none: checks a request you received           |                       |
 
-A `Vec` query field, such as `SearchItemsQuery::tags`, is sent once per item, so
-`tags: vec!["Y8S3,Y8S4".into(), "rarity_legendary".into()]` asks for legendary items from either season.
+- A key without the listed scope gets `Error::MissingScope`, and no key at all `Error::Authentication`
+- Config takes a key with any scope and never counts against the quota
+- A `Vec` query field is sent once per item, so `tags: vec!["Y8S3,Y8S4".into(), "rarity_legendary".into()]` asks for
+  legendary items from either season
 
-A request without a key returns `Error::Authentication`, and a key without the listed scope `Error::MissingScope`.
-Config takes a key with any scopes and never counts against the quota, and `config().get()` is not rate limited.
-`config().objects()` is, and a key it may not take, such as a revoked application's or one used outside its allowed
-addresses, returns `Error::PermissionDenied`. Webhook subscriptions need a secret key and never count against the quota.
+## Config and slugs
+
+Responses name game concepts by slug, such as a rank or a map. Each kind of slug has its own type in `statscc::types`:
+`RankSlug`, `MapSlug`, `SeasonSlug` and 20 more, one per collection of `GET /v2/config`. Turn the config cache on, then
+look slugs up in it:
+
+```rust,no_run
+use statscc::types::RankSlug;
+use statscc::{ConfigCacheOptions, StatsCC};
+
+# async fn run(id: &str) -> statscc::Result<()> {
+let statscc = StatsCC::builder().api_key("scc_...").config_cache(ConfigCacheOptions::default()).build()?;
+
+let config = statscc.config().cached().await?;
+let profile = statscc.profiles().get(id).await?;
+let season = &config.data().constants.slugs.current_season;
+
+if let Some(record) = profile.ranked_season_records.get(season)
+    && let Some(rank) = config.rank(&record.rank)
+{
+    println!("{} is {}", profile.username, rank.display);
+}
+
+let gold = config.rank(&RankSlug::from("v7-gold-ii"));
+# Ok(())
+# }
+```
+
+- A lookup takes only its own slug type, so `config.map(&profile.platform)` does not compile
+- A parameter takes a slug type or a plain string: `get_by_username("pc", ...)`, or `platform: "pc".into()` in a query
+- `cached()` fetches once, then answers from the copy until it is older than the refresh interval, an hour by default
+- `refresh()` fetches now. `start_background_refresh()` keeps the copy current from a Tokio task until its handle is
+  stopped or dropped
+- When refreshing a stale copy fails, `cached()` returns the old copy and passes the error to `on_refresh_error`
+- `config().get()` always fetches and never touches the cache. `SiegeConfig::from(entity)` wraps a config you fetched
+
+```rust,no_run
+use std::time::Duration;
+use statscc::ConfigCacheOptions;
+
+# async fn run() -> statscc::Result<()> {
+let options = ConfigCacheOptions::default()
+    .refresh_interval(Duration::from_secs(15 * 60))
+    .locale("fr")
+    .on_refresh_error(|error| eprintln!("config refresh failed: {error}"));
+
+let statscc = statscc::StatsCC::builder().config_cache(options).build()?;
+let refresh = statscc.config().start_background_refresh()?;
+# Ok(())
+# }
+```
 
 ## Per-request options
 
-A method returns a request that does nothing until awaited, so options chain before the `.await`:
+A method returns a request that does nothing until awaited, so options go before the `.await`:
 
 ```rust,no_run
 use std::time::Duration;
 use statscc::types::GetProfileQuery;
 
-# async fn run(statscc: statscc::StatsCC, id: &str, app_version: &str) -> statscc::Result<()> {
+# async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
 let profile = statscc
     .profiles()
     .get(id)
     .params(GetProfileQuery { increment_views: Some(false) })
     .timeout(Duration::from_secs(5))
     .max_retries(0)
-    .header("x-app-version", app_version)
+    .header("x-app-version", "1.4.0")
     .await?;
 # Ok(())
 # }
 ```
 
-Dropping the future cancels the request and any retry still to come, so `tokio::time::timeout` or `tokio::select!` bound
-a whole call, retries included.
+Dropping the future cancels the request and any retry still to come, so `tokio::time::timeout` bounds a whole call.
 
 ## Errors
 
-Every call returns `statscc::Result<T>`. A response outside 2xx is one of the `Error` variants holding an `ApiError`
-with the API's `kind`, `message`, `request_id` and `status`, plus its headers, body, and the rate-limit and quota state
-it disclosed.
+Every call returns `statscc::Result<T>`. A response outside 2xx is an `Error` variant holding an `ApiError` with the
+API's `kind`, `message`, `request_id` and `status`, plus the headers, body, and rate-limit and quota state.
 
 ```rust,no_run
 use statscc::Error;
@@ -156,13 +198,10 @@ use statscc::Error;
 # async fn run(statscc: statscc::StatsCC, id: &str) {
 match statscc.profiles().get(id).await {
     Ok(profile) => println!("{}", profile.username),
-    // kind is unknown_profile or hidden_profile
     Err(Error::NotFound(error)) => println!("not found: {}", error.kind),
     Err(Error::QuotaExceeded(error)) => println!("quota resets in {:?}", error.retry_after),
     Err(Error::RateLimit(error)) => println!("retry in {:?}", error.retry_after),
-    // ask for the scope in the developer dashboard
-    Err(Error::MissingScope(error)) => println!("{}", error.message),
-    Err(error) => eprintln!("{error} (status {:?}, request id {:?})", error.status(), error.request_id()),
+    Err(error) => eprintln!("{error} (request id {:?})", error.request_id()),
 }
 # }
 ```
@@ -176,70 +215,58 @@ match statscc.profiles().get(id).await {
 | `MissingScope`        | 403 `missing_scope`                                                         |
 | `NotFound`            | 404, such as `unknown_profile` or `unknown_webhook`                         |
 | `Conflict`            | 409, such as `profile_update_too_soon` or `subscription_limit_reached`      |
-| `RateLimit`           | 429 `rate_limited`, with `retry_after`, once retries run out                |
-| `QuotaExceeded`       | 429 `quota_exceeded`, with `retry_after` until the window resets            |
-| `InternalServer`      | 5xx, such as `503 timeout`, once retries run out                            |
+| `RateLimit`           | 429 `rate_limited`, once retries run out                                    |
+| `QuotaExceeded`       | 429 `quota_exceeded`, with `retry_after` until the quota resets             |
+| `InternalServer`      | 5xx, once retries run out                                                   |
 | `Api`                 | any other status                                                            |
 | `Connection`          | no response, such as a DNS failure                                          |
 | `Timeout`             | an attempt ran past its `timeout`, once retries run out                     |
 | `Decode`              | a 2xx body that is not the documented JSON                                  |
-| `Config`              | an invalid base URL, header or webhook secret                               |
+| `Config`              | an invalid setting, such as a base URL, or the config cache is off          |
 | `WebhookVerification` | a webhook request failed verification                                       |
 
-A `403 profile_not_allowed` means the application is restricted to certain profiles and the request reached another. A
-sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under any
-such restriction `profiles().search` finds only the listed profiles, and `matches().list_recent` is refused.
+`403 profile_not_allowed` means the application is limited to certain profiles and the request reached another. A
+sandbox application always is: it reads only its test profiles, at most 5, added in the developer dashboard. Under such
+a limit, `profiles().search` finds only those profiles, and `matches().list_recent` is refused.
 
-`error.kind()`, `error.status()` and `error.request_id()` read the same fields from any variant. Quote the request id
-when you contact support. It is `req_` and a ULID, such as `req_01jcq7w8zk5m3n4p6r8t0v2x4z`, the same value the
-response's `x-request-id` header carries.
+`error.kind()`, `error.status()` and `error.request_id()` work on any variant. Quote the request id, `req_` and a ULID,
+when you contact support.
 
 ## Retries
 
-A `429 rate_limited`, a 5xx, a timeout or a connection failure is retried up to `max_retries` times (2 by default). The
-client waits as long as `Retry-After` asks, or backs off from 0.5 s to 8 s with jitter when it is absent. A
-`Retry-After` longer than `max_retry_delay` returns the error at once instead of waiting.
+A `429 rate_limited`, a 5xx, a timeout or a connection failure is retried up to `max_retries` times, 2 by default. The
+client waits as long as `Retry-After` asks, or backs off from 0.5 s to 8 s with jitter. A `Retry-After` longer than
+`max_retry_delay` returns the error at once.
 
-`429 quota_exceeded` is never retried: the quota lasts until its window resets, `error.retry_after` from now.
-
-The API answers `503 timeout` to a request it could not finish in 10 seconds, well inside the client's `timeout`, and
-the client retries it like any 5xx. A request answered with a 5xx or a 429 is not charged against the quota, so a retry
-costs only when it succeeds.
+`429 quota_exceeded` is never retried, since the quota lasts until it resets. A 5xx or 429 is not charged against the
+quota, so a retry costs only when it succeeds. The API answers `503 timeout` to a request it could not finish in 10 s,
+and the client retries it like any 5xx.
 
 ## Rate limits and quota
 
-Responses to a key carry the application's rate bucket and its quota window closest to running out. Read them from the
-latest response, or from one call:
+Each response to a key carries the rate bucket and the quota window closest to running out:
 
 ```rust,no_run
-use std::time::SystemTime;
-
 # async fn run(statscc: statscc::StatsCC, id: &str) -> statscc::Result<()> {
-statscc.profiles().get(id).await?;
+let response = statscc.profiles().get(id).with_response().await?;
 
-if let Some(last) = statscc.last_response() {
-    if let Some(quota) = last.quota {
-        let wait = quota.reset_at.duration_since(SystemTime::now()).unwrap_or_default();
-        println!("{} of {} left, resets in {} s", quota.remaining, quota.limit, wait.as_secs());
-    }
-
-    if let Some(rate) = last.rate_limit {
-        println!("{} requests left in the bucket, full in {} s", rate.remaining, rate.reset);
-    }
+if let Some(quota) = response.response.quota {
+    println!("{} of {} requests left", quota.remaining, quota.limit);
 }
 
-let response = statscc.profiles().get(id).with_response().await?;
-println!("{} {:?}", response.data.username, response.response.quota);
+if let Some(rate) = statscc.last_response().and_then(|last| last.rate_limit) {
+    println!("{} left in the bucket, full in {} s", rate.remaining, rate.reset);
+}
 # Ok(())
 # }
 ```
 
-With calls in flight at once, prefer `with_response()`: `last_response()` is whichever response arrived last.
+`last_response()` is whichever response arrived last, so with calls running at once, use `with_response()`.
 
 ## Pagination
 
-Awaiting a list method gives one page. `.items()` streams every item, fetching the next page as the previous one runs
-out, `.pages()` streams whole pages, and `.to_vec(max_items)` collects items up to a cap.
+Awaiting a list method gives one page. `.items()` streams every item and fetches pages as needed, `.pages()` streams
+whole pages, and `.to_vec(max)` collects up to `max` items.
 
 ```rust,no_run
 use futures::TryStreamExt;
@@ -260,29 +287,23 @@ while let Some(entry) = entries.try_next().await? {
     println!("{} {}", entry.position, entry.profile.username);
 }
 
-let tags = SearchItemsQuery { tags: vec!["rarity_legendary".into()], ..Default::default() };
-let items = statscc.items().search().params(tags).to_vec(250).await?;
-
-// Match history pages backwards through `before`, stopping at a short page
+let legendary = SearchItemsQuery { tags: vec!["rarity_legendary".into()], ..Default::default() };
+let items = statscc.items().search().params(legendary).to_vec(250).await?;
 let recent = statscc.profiles().list_matches(profile_id).to_vec(100).await?;
 # Ok(())
 # }
 ```
 
-Items and leaderboards advance `page` until `pagination.total_pages`. Match history passes the last match's id as
-`before` until a page comes back shorter than `limit`, 20 by default. Webhook subscriptions follow `next_cursor` until
-it is null, sending no `cursor` for the first page.
-
-Each page is a request, and outside the webhook routes counts against the quota, so cap long walks. The streams are
-`Send + 'static`, so they can move into a spawned task.
+Items and leaderboards count pages up to `total_pages`. Match history pages back with `before` until a page is shorter
+than `limit`. Webhook subscriptions follow `next_cursor`. Each page is a request, and outside webhooks counts against
+the quota, so cap long walks.
 
 ## Webhooks
 
 ### Verifying requests
 
 stats.cc signs webhook requests by the [Standard Webhooks](https://www.standardwebhooks.com) specification. `Webhook`
-checks the signature against your endpoint's secret and the timestamp against a tolerance, then returns the typed event.
-Pass the raw body: a parsed and re-serialized one will not verify.
+checks the signature and timestamp, then returns the typed event. Pass the raw body, not a re-serialized one.
 
 ```rust,no_run
 use axum::body::Bytes;
@@ -297,106 +318,76 @@ async fn handle(headers: HeaderMap, body: Bytes) -> StatusCode {
     };
 
     match event.data {
-        WebhookEventData::MatchEnded(data) => println!("{} {:?}", data.match_id, data.profiles),
+        WebhookEventData::MatchEnded(data) => println!("{} on {}", data.match_id, data.map),
         WebhookEventData::ProfileUpdated(data) => println!("{} {:?}", data.username, data.ranks),
-        // an event type this version does not know yet, kept as JSON
-        WebhookEventData::Unknown { event_type, data } => println!("{event_type}: {data}"),
+        WebhookEventData::Unknown { event_type, .. } => println!("{event_type} is new to this version"),
     }
 
     StatusCode::NO_CONTENT
 }
 ```
 
-`statscc.webhooks().verify(payload, headers, [secret])` does the same from a client. `verify` takes headers as an
-`http::HeaderMap` (axum, actix-web, hyper, reqwest), a `HashMap`, a `BTreeMap` or a slice of pairs, read
-case-insensitively. Requests older or newer than 5 minutes are refused, and `.tolerance(Duration)` changes that. Answer
-with a 2xx quickly and do slow work afterwards: a request that fails or takes longer than 10 s is retried, with the same
-`event.id`, so use it to skip duplicates. It is `evt_` and a ULID, such as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`, and the
-`webhook-id` header carries the same value.
+- `verify` reads headers from an `http::HeaderMap`, a `HashMap`, a `BTreeMap` or a slice of pairs
+- A request more than 5 minutes old or early is refused. `.tolerance(Duration)` changes that
+- Answer 2xx quickly. A request that fails or takes over 10 s is sent again with the same `event.id`, so skip duplicates
+  by it
+- `Webhook::with_secrets([new, old])` verifies against both while you roll a secret
+- `statscc.webhooks().verify(payload, headers, [secret])` does the same from a client
 
-**Rolling a secret.** A roll keeps the old secret signing for the grace you choose, none, 1 hour or 24 hours, and until
-then each request carries one signature per valid secret, so a receiver holding either secret keeps verifying. To switch
-over without a gap, pass both:
-
-```rust,no_run
-# use statscc::webhooks::Webhook;
-# fn run(new_secret: &str, old_secret: &str) -> statscc::Result<()> {
-let webhook = Webhook::with_secrets([new_secret, old_secret])?;
-# Ok(())
-# }
-```
-
-To try a handler locally, the [`stats` CLI](../../cli) runs `stats webhooks listen`, which verifies and prints the
-events posted to it.
+To try a handler locally, [`stats webhooks listen`](../../cli#receive-webhooks-locally) verifies and prints the events
+sent to it.
 
 ### Subscribing profiles
 
-An endpoint receives events for the profiles subscribed to it. Subscribe players as your bot meets them, with a secret
-key holding the `webhooks` scope:
+An endpoint gets events for the profiles subscribed to it. With a secret key that has the `webhooks` scope:
 
 ```rust,no_run
 use futures::TryStreamExt;
-use statscc::types::WebhookProfilesBody;
+use statscc::types::{WebhookId, WebhookProfilesBody};
 
 # async fn run(statscc: statscc::StatsCC, profile_id: &str) -> statscc::Result<()> {
-let endpoints = statscc.webhooks().list().await?;
-let endpoint = &endpoints[0];
-
+let endpoint = WebhookId::from("wh_01jcq7w8zk5m3n4p6r8t0v2x4z");
 let body = WebhookProfilesBody { profile_ids: vec![profile_id.to_owned()] };
-let added = statscc.webhooks().profiles().add(&endpoint.id, body.clone()).await?;
+
+let added = statscc.webhooks().profiles().add(&endpoint, body.clone()).await?;
 println!("{} added, {} already subscribed", added.added, added.already_subscribed);
 
-let mut subscriptions = statscc.webhooks().profiles().list(&endpoint.id).items();
-
-while let Some(subscription) = subscriptions.try_next().await? {
-    println!("{} since {}", subscription.profile_id, subscription.created_at);
-}
-
-statscc.webhooks().profiles().remove(&endpoint.id, body).await?;
+let subscriptions: Vec<_> = statscc.webhooks().profiles().list(&endpoint).items().try_collect().await?;
+statscc.webhooks().profiles().remove(&endpoint, body).await?;
 # Ok(())
 # }
 ```
 
-`add` and `remove` take 1 to 100 ids a call. Passing the application's subscription cap returns `Error::Conflict` with
-kind `subscription_limit_reached` and adds none. An endpoint the application does not own returns `Error::NotFound` with
-kind `unknown_webhook`.
-
-An endpoint's id is a `WebhookId`, `wh_` and a ULID such as `wh_01jcq7w8zk5m3n4p6r8t0v2x4z`. Build one you stored with
-`WebhookId::from(id)`. The SDK sends it as given, and anything else returns `Error::Validation` whose issue has kind
-`ValidationKind::InvalidId`.
+`add` and `remove` take 1 to 100 ids. Going past the application's cap returns `Error::Conflict`
+(`subscription_limit_reached`) and adds none. `webhooks().list()` gives each endpoint's `WebhookId`.
 
 ## Types
 
-Every schema of the API is a type in `statscc::types` under its OpenAPI name, such as `FullProfileEntity` and
-`MatchDetailsEntity`, generated by `cargo generate` from [`openapi/siege.json`](../../openapi/siege.json). Ids and
-timestamps are the `String`s the API sends, never parsed.
-
-The ids the developer platform hands out are a prefix and a 26-character ULID. `WebhookId` (`wh_`) and `RequestId`
-(`req_`), which the document names, are newtypes over `String`, so a profile id cannot be passed where an endpoint's
-belongs. Each derefs to its `String` and prints as it. `webhooks::WebhookEventId` (`evt_`) is a `String` alias. Profile
-and match ids are UUIDs, as `String`s.
-
-Every enum is open, so a value the API adds later still decodes. A string enum, such as `SearchResultType`, has an
-`Unknown(String)` variant holding the value sent, and a tagged union, such as `ExternalBanEntity`, an `Unknown` variant.
-None is `#[non_exhaustive]`, so a `match` that names every known variant and `Unknown` stays exhaustive, and the
-compiler points at it when a release adds a variant.
-
-The document describes the API's routes, not the requests stats.cc sends, so the webhook event bodies in
-`statscc::webhooks` are written by hand, to the shape the stats.cc webhooks service sends.
+- Every API schema is a type in `statscc::types` under its OpenAPI name, such as `FullProfileEntity`
+- Ids and timestamps are the `String`s the API sends. `WebhookId` and `RequestId` are their own types, and profile and
+  match ids are plain `String`s
+- Every slug has a type per config collection, as [above](#config-and-slugs)
+- Every enum has an `Unknown` variant, so a value the API adds later still decodes, and a `match` on the known values
+  stays exhaustive
+- The webhook event types in `statscc::webhooks` are written by hand, since the OpenAPI document describes only the
+  API's routes
 
 ## Development
 
-```sh
-cargo generate --check   # the generated types match openapi/siege.json
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked   # unit, integration and doc tests, this README's samples included
-cargo +1.88 check --package statscc --locked   # the minimum supported Rust version
-```
+From the repo root:
 
-After refreshing `openapi/siege.json`, run `cargo generate` and commit the document and `src/generated.rs` together.
-Tests answer from a local server with the document's examples, and with responses captured from the API under
-`tests/fixtures` for what the examples miss. `src/generated.rs` is never edited by hand: change `codegen` instead.
+| Job                              | Command                      |
+| -------------------------------- | ---------------------------- |
+| Regenerate the types and lookups | `bun moon run rust:generate` |
+| Run the tests                    | `bun moon run rust:test`     |
+| Format                           | `bun moon run rust:fix`      |
+| Every check CI runs              | `bun moon run rust:check`    |
+| Build on the oldest Rust, 1.88   | `bun moon run rust:msrv`     |
+
+`rust:generate` writes `src/generated.rs` and `src/config/lookups.rs` from `openapi/siege.json` and
+`openapi/slugs.json`, through the generator in `codegen`. Never edit them by hand. The tests run against a local server
+answering with the document's examples, and with real responses captured under `tests/fixtures`. `rust:test` also
+compiles every sample in this README.
 
 ## License
 
