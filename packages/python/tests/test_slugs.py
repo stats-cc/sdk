@@ -109,6 +109,7 @@ def test_every_listed_field_carries_its_slug_type_on_every_model_that_has_it(fie
 
     for model, prop in carriers(listed):
         slot = get_type_hints(getattr(siege, model))[prop]
+
         for step in {"items": [0], "keys": [0], "values.keys": [1, 0]}.get(listed["shape"], []):
             slot = get_args(unwrap(slot))[step]
 
