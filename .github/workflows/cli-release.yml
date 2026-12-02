@@ -22,7 +22,7 @@ env:
 jobs:
     check:
         name: the tag names the crate's version, and the CLI passes its checks
-        runs-on: ubuntu-latest
+        runs-on: depot-ubuntu-24.04
         outputs:
             matrix: ${{ steps.matrix.outputs.matrix }}
         steps:
@@ -48,6 +48,7 @@ jobs:
     build:
         name: stats for ${{ matrix.name }}
         needs: check
+        # GitHub-hosted, like the npm job: the provenance it publishes vouches for these binaries
         runs-on: ${{ matrix.runner }}
         strategy:
             fail-fast: true
@@ -77,6 +78,7 @@ jobs:
     crates:
         name: statscc-cli on crates.io
         needs: build
+        # trusted publishing is supported from GitHub-hosted runners
         runs-on: ubuntu-latest
         environment: release
         permissions:
@@ -104,6 +106,7 @@ jobs:
     npm:
         name: "@stats-cc/cli on npm"
         needs: build
+        # npm accepts trusted publishing and provenance only from a GitHub-hosted runner
         runs-on: ubuntu-latest
         environment: release
         permissions:

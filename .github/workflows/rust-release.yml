@@ -21,7 +21,7 @@ env:
 jobs:
     check:
         name: the tag names the crate's version, and the crate passes its checks
-        runs-on: ubuntu-latest
+        runs-on: depot-ubuntu-24.04
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
             - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -38,6 +38,7 @@ jobs:
     crates:
         name: statscc on crates.io
         needs: check
+        # trusted publishing is supported from GitHub-hosted runners
         runs-on: ubuntu-latest
         environment: release
         permissions:

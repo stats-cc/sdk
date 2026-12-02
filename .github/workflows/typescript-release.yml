@@ -17,6 +17,8 @@ concurrency:
 jobs:
     check:
         name: the tag names the package's version, and the package passes its checks
+        # npm accepts trusted publishing and provenance only from a GitHub-hosted runner, and the provenance vouches for
+        # the package this job packs, so this job stays on one too
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -41,6 +43,7 @@ jobs:
     npm:
         name: "@stats-cc/sdk on npm"
         needs: check
+        # npm accepts trusted publishing and provenance only from a GitHub-hosted runner
         runs-on: ubuntu-latest
         environment: release
         permissions:
