@@ -1,3 +1,4 @@
+import type { ConfigCacheOptions } from "./config/cache.js";
 import type { Transport } from "./core/request.js";
 import type { ResponseMeta } from "./core/response.js";
 import { Bans } from "./resources/bans.js";
@@ -29,6 +30,11 @@ export interface ClientOptions {
 	maxRetryDelay?: number | undefined;
 	/** Headers sent with every request */
 	headers?: Record<string, string> | undefined;
+	/**
+	 * Keeps a copy of `GET /v2/config` for `client.config.cached()`, which a lookup such as `config.rank(slug)` reads.
+	 * Off by default. `true` turns it on with the defaults, and options tune it
+	 */
+	configCache?: boolean | ConfigCacheOptions | undefined;
 }
 
 /**
@@ -76,7 +82,7 @@ export class StatsCC {
 			},
 		};
 
-		this.config = new Config(transport);
+		this.config = new Config(transport, options.configCache);
 		this.profiles = new Profiles(transport);
 		this.matches = new Matches(transport);
 		this.leaderboards = new Leaderboards(transport);

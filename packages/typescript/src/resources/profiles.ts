@@ -2,6 +2,7 @@ import type { APIPromise } from "../core/api-promise.js";
 import { PagePromise } from "../core/pagination.js";
 import type { RequestOptions } from "../core/request.js";
 import type { ProfileMatchEntity } from "../generated/siege.js";
+import type { PlatformSlug, SlugParam } from "../generated/slugs.js";
 import { APIResource, segment } from "./resource.js";
 import type { BodyOf, QueryOf, ResponseOf } from "./types.js";
 
@@ -23,11 +24,11 @@ export class Profiles extends APIResource {
 	}
 
 	/**
-	 * `GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform, a slug
-	 * from `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`
+	 * `GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform, a key into
+	 * `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`
 	 */
 	getByUsername(
-		platform: string,
+		platform: SlugParam<PlatformSlug>,
 		username: string,
 		params?: QueryOf<"get_profile_by_username">,
 		options?: RequestOptions,

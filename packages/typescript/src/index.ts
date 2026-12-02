@@ -1,4 +1,5 @@
 export { StatsCC, DEFAULT_BASE_URL, type ClientOptions } from "./client.js";
+export type { BackgroundRefresh, ConfigCacheOptions } from "./config/cache.js";
 export { VERSION } from "./version.js";
 
 export { APIPromise } from "./core/api-promise.js";
@@ -54,4 +55,6 @@ export type {
 	WebhookEventType,
 } from "./webhooks/events.js";
 
+export { SiegeConfig } from "./generated/siege-config.js";
 export type * from "./generated/siege.js";
+export * from "./generated/slugs.js";

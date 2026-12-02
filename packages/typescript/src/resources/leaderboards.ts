@@ -1,6 +1,7 @@
 import { nextPageNumber, PagePromise } from "../core/pagination.js";
 import type { RequestOptions } from "../core/request.js";
 import type { LeaderboardEntryEntity, PaginationEntity } from "../generated/siege.js";
+import type { ModeSlug, PlaylistSlug, SlugParam } from "../generated/slugs.js";
 import { APIResource, segment } from "./resource.js";
 import type { QueryOf, ResponseOf } from "./types.js";
 
@@ -52,7 +53,7 @@ export class Leaderboards extends APIResource {
 
 	/** `GET /v2/leaderboards/modes/{mode}`: a mode's board for a stat, platform and season */
 	getMode(
-		mode: string,
+		mode: SlugParam<ModeSlug>,
 		params: QueryOf<"get_mode_leaderboard">,
 		options?: RequestOptions,
 	): LeaderboardPagePromise<"get_mode_leaderboard"> {
@@ -61,7 +62,7 @@ export class Leaderboards extends APIResource {
 
 	/** `GET /v2/leaderboards/playlists/{playlist}`: a playlist's board for a stat, platform, region and season */
 	getPlaylist(
-		playlist: string,
+		playlist: SlugParam<PlaylistSlug>,
 		params: QueryOf<"get_playlist_leaderboard">,
 		options?: RequestOptions,
 	): LeaderboardPagePromise<"get_playlist_leaderboard"> {
