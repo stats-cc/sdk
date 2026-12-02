@@ -1,3 +1,5 @@
+"""Fixtures every test module shares."""
+
 from __future__ import annotations
 
 import asyncio

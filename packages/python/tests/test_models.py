@@ -1,3 +1,5 @@
+"""Building models from JSON, and keeping a value the document does not list rather than refusing it."""
+
 from __future__ import annotations
 
 from typing import Any

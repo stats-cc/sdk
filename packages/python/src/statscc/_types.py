@@ -1,3 +1,5 @@
+"""The option types every request takes, and `NOT_GIVEN` for an argument left out."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping

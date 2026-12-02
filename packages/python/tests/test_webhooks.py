@@ -1,3 +1,5 @@
+"""Webhook verification against captured deliveries and the Standard Webhooks rules."""
+
 from __future__ import annotations
 
 import base64
@@ -81,6 +83,7 @@ def test_passes_the_standard_webhooks_reference_vector() -> None:
         "webhook-timestamp": "1614265330",
         "webhook-signature": "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=",
     }
+
     secret = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
     assert verify_signature(payload, vector, secret, now=1614265330) == payload.encode()
     assert isinstance(verify_webhook(payload, vector, secret, now=1614265330), UnknownWebhookEvent)
@@ -242,6 +245,7 @@ def test_leaves_rank_points_change_unset_in_a_captured_match_outside_ranked() ->
     event = verify_webhook(
         sent["body"], sent["headers"], sent["secret"], now=float(sent["headers"]["webhook-timestamp"])
     )
+
     assert isinstance(event, MatchEndedEvent)
     assert event.data.mode == "unranked-bomb"
     assert [profile.rank_points_change for profile in event.data.profiles] == [None, None]

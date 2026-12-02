@@ -36,13 +36,6 @@ def retry_wait(
     return retry_after if retry_after <= max_retry_delay else None
 
 
-def _is_retryable_status(status: int, kind: str) -> bool:
-    """Whether a failed response is worth retrying: a 429 other than `quota_exceeded`, or any 5xx."""
-    if status == 429:
-        return kind != "quota_exceeded"
-    return status >= 500
-
-
 def backoff(retry: int, rand: Callable[[], float] = random.random) -> float:
     """Seconds to wait before retry number `retry`, from 1: 0.5 s doubling up to 8 s, jittered down by up to a quarter.
 
@@ -50,3 +43,10 @@ def backoff(retry: int, rand: Callable[[], float] = random.random) -> float:
     """
     delay = min(_INITIAL_BACKOFF * 2.0 ** (retry - 1), _MAX_BACKOFF)
     return delay * (1 - rand() * 0.25)
+
+
+def _is_retryable_status(status: int, kind: str) -> bool:
+    """Whether a failed response is worth retrying: a 429 other than `quota_exceeded`, or any 5xx."""
+    if status == 429:
+        return kind != "quota_exceeded"
+    return status >= 500

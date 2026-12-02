@@ -90,6 +90,7 @@ class SyncTransport:
         """Send a request, retrying a 429, a 5xx, a timeout or a connection failure."""
         prepared = _prepare(self._settings, spec, options)
         attempt = 0
+
         while True:
             error: APIError | APIConnectionError
             try:
@@ -112,6 +113,7 @@ class SyncTransport:
             wait = retry_wait(
                 error, attempt, max_retries=prepared.max_retries, max_retry_delay=self._settings.max_retry_delay
             )
+
             if wait is None:
                 raise error
             time.sleep(wait)
@@ -130,6 +132,7 @@ class AsyncTransport:
         """Send a request, retrying a 429, a 5xx, a timeout or a connection failure."""
         prepared = _prepare(self._settings, spec, options)
         attempt = 0
+
         while True:
             error: APIError | APIConnectionError
             try:
@@ -152,6 +155,7 @@ class AsyncTransport:
             wait = retry_wait(
                 error, attempt, max_retries=prepared.max_retries, max_retry_delay=self._settings.max_retry_delay
             )
+
             if wait is None:
                 raise error
             await asyncio.sleep(wait)
@@ -182,12 +186,14 @@ def _prepare(settings: Settings, spec: RequestSpec, options: RequestOptions | No
         headers["x-api-key"] = settings.api_key
     if spec.has_body:
         headers["content-type"] = "application/json"
+
     for source in (settings.headers, spec.headers or {}, options.get("headers") or {}):
         for key, value in source.items():
             if value is None:
                 headers.pop(key.lower(), None)
             else:
                 headers[key.lower()] = value
+
     timeout = options.get("timeout", settings.timeout)
     return _Prepared(
         method=spec.method,
@@ -203,9 +209,11 @@ def _prepare(settings: Settings, spec: RequestSpec, options: RequestOptions | No
 def _query(query: Mapping[str, object] | None) -> list[tuple[str, str | int | float | bool | None]]:
     """Query pairs: `None` left out, booleans as `true` and `false`, and a list or tuple sent once per value."""
     pairs: list[tuple[str, str | int | float | bool | None]] = []
+
     for key, value in (query or {}).items():
         values: list[object] = list(value) if isinstance(value, list | tuple) else [value]  # pyright: ignore[reportUnknownArgumentType]
         pairs.extend((key, _scalar(item)) for item in values if item is not None)
+
     return pairs
 
 
@@ -223,6 +231,7 @@ def _connection_error(failure: httpx.TransportError) -> APIConnectionError:
         error = APITimeoutError("Request timed out")
     else:
         error = APIConnectionError("Connection to the API failed")
+
     error.__cause__ = failure
     return error
 
@@ -236,10 +245,12 @@ def _read_response(response: httpx.Response, state: ResponseState) -> RawRespons
         if captured is not None:
             captured.append(meta)
         return RawResponse(data=_read_body(response), meta=meta)
+
     try:
         body = _read_body(response)
     except StatsCCError:
         body = None
+
     return make_api_error(response.status_code, response.headers, body, meta.rate_limit, meta.quota)
 
 

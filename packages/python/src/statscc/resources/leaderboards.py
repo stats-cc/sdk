@@ -17,6 +17,7 @@ from ..types.params import (
     GetStandardLeaderboardParams,
 )
 from ..types.siege import LeaderboardEntity, LeaderboardEntryEntity
+from ..types.slugs import ModeSlug, PlaylistSlug
 
 __all__ = ["AsyncLeaderboards", "LeaderboardPage", "Leaderboards"]
 
@@ -53,13 +54,17 @@ class Leaderboards(SyncAPIResource):
         return self._page("/v2/leaderboards/level", params, _RULES, options)
 
     def get_mode(
-        self, mode: str, *, options: RequestOptions | None = None, **params: Unpack[GetModeLeaderboardParams]
+        self, mode: ModeSlug | str, *, options: RequestOptions | None = None, **params: Unpack[GetModeLeaderboardParams]
     ) -> LeaderboardPage:
         """`GET /v2/leaderboards/modes/{mode}`: a mode's board for a stat, platform and season."""
         return self._page(f"/v2/leaderboards/modes/{segment(mode)}", params, _RULES, options)
 
     def get_playlist(
-        self, playlist: str, *, options: RequestOptions | None = None, **params: Unpack[GetPlaylistLeaderboardParams]
+        self,
+        playlist: PlaylistSlug | str,
+        *,
+        options: RequestOptions | None = None,
+        **params: Unpack[GetPlaylistLeaderboardParams],
     ) -> LeaderboardPage:
         """`GET /v2/leaderboards/playlists/{playlist}`: a playlist's board for a stat, platform, region and season."""
         return self._page(f"/v2/leaderboards/playlists/{segment(playlist)}", params, _RULES, options)
@@ -90,13 +95,17 @@ class AsyncLeaderboards(AsyncAPIResource):
         return self._paginator("/v2/leaderboards/level", params, _RULES, options)
 
     def get_mode(
-        self, mode: str, *, options: RequestOptions | None = None, **params: Unpack[GetModeLeaderboardParams]
+        self, mode: ModeSlug | str, *, options: RequestOptions | None = None, **params: Unpack[GetModeLeaderboardParams]
     ) -> AsyncPaginator[LeaderboardEntity, LeaderboardEntryEntity]:
         """`GET /v2/leaderboards/modes/{mode}`: a mode's board for a stat, platform and season."""
         return self._paginator(f"/v2/leaderboards/modes/{segment(mode)}", params, _RULES, options)
 
     def get_playlist(
-        self, playlist: str, *, options: RequestOptions | None = None, **params: Unpack[GetPlaylistLeaderboardParams]
+        self,
+        playlist: PlaylistSlug | str,
+        *,
+        options: RequestOptions | None = None,
+        **params: Unpack[GetPlaylistLeaderboardParams],
     ) -> AsyncPaginator[LeaderboardEntity, LeaderboardEntryEntity]:
         """`GET /v2/leaderboards/playlists/{playlist}`: a playlist's board for a stat, platform, region and season."""
         return self._paginator(f"/v2/leaderboards/playlists/{segment(playlist)}", params, _RULES, options)

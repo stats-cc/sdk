@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from .ids import WebhookEventId
+from .slugs import MapSlug, ModeSlug, PlatformSlug, PlaylistSlug, ProfileMatchOutcomeSlug, RankSlug, SeasonSlug
 
 __all__ = [
     "MatchEndedData",
@@ -39,8 +40,7 @@ class MatchEndedProfile(_Model):
     profile_id: str
     team: int
     """0 or 1, an index into `scores`."""
-    result: str
-    """Key into `profile_match_outcomes` in `GET /v2/config`."""
+    result: ProfileMatchOutcomeSlug
     kills: int
     deaths: int
     rank_points_change: int | None = None
@@ -51,12 +51,9 @@ class MatchEndedData(_Model):
     """A compact summary of the match. Fetch the rest with `matches.get(match_id)`."""
 
     match_id: str
-    season: str
-    """Key into `seasons` in `GET /v2/config`."""
-    mode: str
-    """Key into `modes` in `GET /v2/config`."""
-    map: str
-    """Key into `maps` in `GET /v2/config`."""
+    season: SeasonSlug
+    mode: ModeSlug
+    map: MapSlug
     started_at: datetime
     ended_at: datetime
     scores: list[int]
@@ -68,10 +65,8 @@ class MatchEndedData(_Model):
 class ProfileUpdatedRank(_Model):
     """A profile's current rank in one ranked playlist."""
 
-    playlist: str
-    """Key into `playlists` in `GET /v2/config`."""
-    rank: str
-    """Key into `ranks` in `GET /v2/config`."""
+    playlist: PlaylistSlug
+    rank: RankSlug
     rank_points: int
 
 
@@ -80,8 +75,7 @@ class ProfileUpdatedData(_Model):
 
     profile_id: str
     username: str
-    platform: str
-    """Key into `platforms` in `GET /v2/config`."""
+    platform: PlatformSlug
     level: int | None = None
     """Clearance level, left out while the game has reported none."""
     ranks: list[ProfileUpdatedRank]

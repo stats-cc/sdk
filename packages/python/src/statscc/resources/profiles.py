@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from functools import cached_property
 
 from typing_extensions import Unpack
@@ -12,7 +13,6 @@ from .._resource import AsyncAPIResource, SyncAPIResource, async_with_response, 
 from .._transport import segment
 from .._types import RequestOptions
 from ..types.params import (
-    BatchProfilesParams,
     GetProfileByUsernameParams,
     GetProfileByVanityParams,
     GetProfileDatacentersParams,
@@ -35,6 +35,7 @@ from ..types.siege import (
     RankedSeasonSessionEntity,
     SearchProfileEntity,
 )
+from ..types.slugs import PlatformSlug
 
 __all__ = ["AsyncProfiles", "AsyncProfilesWithResponse", "MatchHistoryPage", "Profiles", "ProfilesWithResponse"]
 
@@ -70,7 +71,7 @@ class Profiles(SyncAPIResource):
 
     def get_by_username(
         self,
-        platform: str,
+        platform: PlatformSlug | str,
         username: str,
         *,
         options: RequestOptions | None = None,
@@ -78,7 +79,7 @@ class Profiles(SyncAPIResource):
     ) -> FullProfileEntity:
         """`GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform.
 
-        `platform` is a slug from `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`.
+        `platform` is a key of `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`.
         """
         path = f"/v2/profiles/{segment(platform)}/{segment(username)}"
         raw = self._request("GET", path, query=params, options=options)
@@ -98,11 +99,10 @@ class Profiles(SyncAPIResource):
         raw = self._request("GET", "/v2/profiles/search", query=params, options=options)
         return parse_list(SearchProfileEntity, raw.data)
 
-    def batch(
-        self, *, options: RequestOptions | None = None, **body: Unpack[BatchProfilesParams]
-    ) -> list[FullProfileEntity]:
+    def batch(self, *, profile_ids: Sequence[str], options: RequestOptions | None = None) -> list[FullProfileEntity]:
         """`POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once against the quota."""
-        raw = self._request("POST", "/v2/profiles/batch", body=_body(body), options=options)
+        body = {"profile_ids": list(profile_ids)}
+        raw = self._request("POST", "/v2/profiles/batch", body=body, options=options)
         return parse_list(FullProfileEntity, raw.data)
 
     def get_summary(
@@ -183,7 +183,7 @@ class AsyncProfiles(AsyncAPIResource):
 
     async def get_by_username(
         self,
-        platform: str,
+        platform: PlatformSlug | str,
         username: str,
         *,
         options: RequestOptions | None = None,
@@ -191,7 +191,7 @@ class AsyncProfiles(AsyncAPIResource):
     ) -> FullProfileEntity:
         """`GET /v2/profiles/{platform_slug}/{username}`: the full profile by its current username on a platform.
 
-        `platform` is a slug from `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`.
+        `platform` is a key of `platforms` in `GET /v2/config`: `pc`, `xbox` or `playstation`.
         """
         path = f"/v2/profiles/{segment(platform)}/{segment(username)}"
         raw = await self._request("GET", path, query=params, options=options)
@@ -212,10 +212,11 @@ class AsyncProfiles(AsyncAPIResource):
         return parse_list(SearchProfileEntity, raw.data)
 
     async def batch(
-        self, *, options: RequestOptions | None = None, **body: Unpack[BatchProfilesParams]
+        self, *, profile_ids: Sequence[str], options: RequestOptions | None = None
     ) -> list[FullProfileEntity]:
         """`POST /v2/profiles/batch`: full profiles for up to 10 ids. Counts once against the quota."""
-        raw = await self._request("POST", "/v2/profiles/batch", body=_body(body), options=options)
+        body = {"profile_ids": list(profile_ids)}
+        raw = await self._request("POST", "/v2/profiles/batch", body=body, options=options)
         return parse_list(FullProfileEntity, raw.data)
 
     async def get_summary(
@@ -322,7 +323,3 @@ class AsyncProfilesWithResponse:
         self.list_datacenters = async_with_response(profiles.list_datacenters)
         self.list_sessions = async_with_response(profiles.list_sessions)
         self.request_update = async_with_response(profiles.request_update)
-
-
-def _body(body: BatchProfilesParams) -> dict[str, object]:
-    return {"profile_ids": list(body["profile_ids"])}

@@ -57,15 +57,20 @@ def example(schema: Schema, depth: int = 0) -> Any:
         return example(document()["components"]["schemas"][ref.rsplit("/", 1)[-1]], depth + 1)
     if "example" in schema:
         return schema["example"]
+
     for union in ("oneOf", "anyOf"):
         if union in schema:
             member = next((part for part in schema[union] if part.get("type") != "null"), None)
             return None if member is None else example(member, depth + 1)
+
     if "allOf" in schema:
         merged: dict[str, Any] = {}
+
         for part in schema["allOf"]:
             merged.update(example(part, depth + 1) or {})
+
         return merged
+
     if schema.get("enum"):
         return schema["enum"][0]
     kinds: Any = schema.get("type")
@@ -75,6 +80,7 @@ def example(schema: Schema, depth: int = 0) -> Any:
         if isinstance(schema.get("additionalProperties"), dict):
             built["key"] = example(schema["additionalProperties"], depth + 1)
         return built
+
     if kind == "array":
         return [example(schema["items"], depth + 1)] if "items" in schema else []
     if kind == "string":

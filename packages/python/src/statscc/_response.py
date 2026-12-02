@@ -92,10 +92,12 @@ def parse_retry_after(headers: httpx.Headers, now: float | None = None) -> float
         pass
     else:
         return max(0.0, seconds) if math.isfinite(seconds) else None
+
     try:
         date = parsedate_to_datetime(value)
     except (TypeError, ValueError):
         return None
+
     # A date with a `-0000` zone parses without one, and HTTP dates are always UTC
     if date.tzinfo is None:
         date = date.replace(tzinfo=UTC)
@@ -127,6 +129,7 @@ def _read_number(headers: httpx.Headers, name: str) -> float | None:
         number = float(headers.get(name, ""))
     except ValueError:
         return None
+
     if not math.isfinite(number):
         return None
     return int(number) if number.is_integer() else number

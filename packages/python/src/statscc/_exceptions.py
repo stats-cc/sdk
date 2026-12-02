@@ -146,6 +146,7 @@ _CLASS_BY_KIND: dict[tuple[int, str], type[APIError]] = {
     (403, "missing_scope"): MissingScopeError,
     (429, "quota_exceeded"): QuotaExceededError,
 }
+
 _CLASS_BY_STATUS: dict[int, type[APIError]] = {
     400: BadRequestError,
     401: AuthenticationError,
@@ -168,6 +169,7 @@ def make_api_error(
     message = _read_string(body, "message") or (
         body if isinstance(body, str) and body else f"Request failed with status {status}"
     )
+
     error_class = _error_class(status, kind)
     return error_class(
         message, kind=kind, status=status, headers=headers, body=body, rate_limit=rate_limit, quota=quota

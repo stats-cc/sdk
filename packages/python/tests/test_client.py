@@ -1,3 +1,5 @@
+"""The client's options, environment variables, headers, response state and lifecycle."""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -30,11 +32,11 @@ def test_version_matches_the_package_metadata() -> None:
 
 def test_reads_the_key_and_base_url_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("STATSCC_API_KEY", "scc_env")
-    monkeypatch.setenv("STATSCC_BASE_URL", "http://localhost:17000/")
+    monkeypatch.setenv("STATSCC_BASE_URL", "https://siege.example.com/")
     api = FakeAPI(lambda _: config())
     client = StatsCC(http_client=httpx.Client(transport=api.transport))
     client.config.get()
-    assert str(api.last.url) == "http://localhost:17000/v2/config"
+    assert str(api.last.url) == "https://siege.example.com/v2/config"
     assert api.last.headers["x-api-key"] == "scc_env"
 
 
