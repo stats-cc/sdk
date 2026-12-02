@@ -62,13 +62,13 @@ A response a test serves is the API's own, never one written to fit the code:
 Each package keeps its fixtures where its language expects them, next to the helper that serves the document's examples
 and the tests that run its README samples:
 
-| Package    | Fixtures                                  | Document examples   | README samples                                                        |
-| ---------- | ----------------------------------------- | ------------------- | --------------------------------------------------------------------- |
-| TypeScript | `packages/typescript/test/fixtures/`      | `test/document.ts`  | `test/readme/`, one module per sample, `readme.test.ts`               |
-| Python     | `packages/python/tests/fixtures/`         | `tests/document.py` | `tests/test_readme.py`, a local server answering as the document does |
-| Rust       | `packages/rust/tests/fixtures/`           |                     |                                                                       |
-| CLI        | `cli/tests/fixtures/`                     |                     |                                                                       |
-| Go         | `packages/go/testdata/`, which `go` skips |                     |                                                                       |
+| Package    | Fixtures                                  | Document examples     | README samples                                                        |
+| ---------- | ----------------------------------------- | --------------------- | --------------------------------------------------------------------- |
+| TypeScript | `packages/typescript/test/fixtures/`      | `test/document.ts`    | `test/readme/`, one module per sample, `readme.test.ts`               |
+| Python     | `packages/python/tests/fixtures/`         | `tests/document.py`   | `tests/test_readme.py`, a local server answering as the document does |
+| Rust       | `packages/rust/tests/fixtures/`           | `tests/common/mod.rs` | the README, compiled as doc tests by `src/lib.rs`                     |
+| CLI        | `cli/tests/fixtures/`                     | `tests/common/mod.rs` | none yet                                                              |
+| Go         | `packages/go/testdata/`, which `go` skips |                       |                                                                       |
 
 A fixture is decoded into the very types the SDK returns, so a test that loads one proves the types decode real data.
 Add a fixture per behavior worth pinning, rather than growing one file.

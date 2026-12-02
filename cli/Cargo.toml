@@ -1,0 +1,51 @@
+[package]
+name = "statscc-cli"
+version = "0.1.0"
+description = "The stats command line tool for the stats.cc Rainbow Six Siege API"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/stats-cc/sdk"
+homepage = "https://github.com/stats-cc/sdk/tree/main/cli#readme"
+readme = "README.md"
+rust-version = "1.88"
+publish = false
+
+[[bin]]
+name = "stats"
+path = "src/main.rs"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "deny"
+expect_used = "deny"
+panic = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+
+[dependencies]
+anyhow = "1"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+clap = { version = "4", features = ["derive", "env", "wrap_help"] }
+httpdate = "1"
+itertools = "0.14"
+keyring = "4"
+owo-colors = { version = "4", features = ["supports-colors"] }
+rpassword = "7"
+serde = "1"
+serde_json = "1"
+statscc = { path = "../packages/rust" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+
+[dev-dependencies]
+assert_cmd = "2"
+base64 = "0.22"
+hmac = "0.12"
+predicates = "3"
+reqwest = { version = "0.12", default-features = false }
+sha2 = "0.10"
+wiremock = "0.6"

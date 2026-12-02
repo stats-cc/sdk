@@ -55,7 +55,8 @@ Every generator takes `--check`, which fails when the committed output is stale.
 oxlint, both `tsc` projects and the style check, and `bun run style-check -- --fix` repairs what needs no judgment, such
 as a trailing period or a missing blank line. In Python, the steps after `uv sync --locked` are
 `uv run python scripts/generate.py --check`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`,
-`uv run pyright` and `uv run pytest`.
+`uv run pyright` and `uv run pytest`. In Rust, `cargo test` in `packages/rust` also compiles the README's samples, and
+`cargo +1.88 check --package statscc --locked` is the minimum version check the `msrv` job runs.
 
 ## Tests
 

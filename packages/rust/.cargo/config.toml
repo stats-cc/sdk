@@ -1,0 +1,2 @@
+[alias]
+generate = "run --quiet --package statscc-codegen --"
