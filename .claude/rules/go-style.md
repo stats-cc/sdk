@@ -216,7 +216,7 @@ Go practice wins on doc comments, which end in a period, unlike comments in the 
 - A webhook test verifies a delivery captured from the webhooks service under `testdata/webhooks/delivery-<event>.json`,
   loaded by `delivery`, and signs the bodies the service's own tests pin, loaded by `webhookBody`, with a test secret
 - Table-driven where several cases share one shape, with the case named in the failure message
-- Every README snippet is the body of an `Example` function, or for the quickstart `internal/examples/quickstart`, which
+- Every README snippet is the body of an `Example` function or part of a program under `internal/examples/`, which
   `readme_test.go` checks, and every snippet of the developer site's docs is a function in `docs_test.go`, run against a
   stand-in API answering with the document's examples. An example with an `// Output:` comment runs, so it prints what
   it says (**checked** by `go test`)

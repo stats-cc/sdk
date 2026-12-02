@@ -1,3 +1,4 @@
+// Command quickstart looks a profile up and lists its latest ranked matches.
 package main
 
 import (

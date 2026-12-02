@@ -5,17 +5,26 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 )
 
-// TestEveryReadmeSnippetCompiles finds each Go block of the README in the body of an example, or for the quickstart
-// in internal/examples/quickstart, so a snippet that stops compiling fails the build.
+// TestEveryReadmeSnippetCompiles finds each Go block of the README in the body of an example, or in a program under
+// internal/examples, so a snippet that stops compiling fails the build.
 func TestEveryReadmeSnippetCompiles(t *testing.T) {
 	readme := readFile(t, "README.md")
 	examples := exampleBodies(t, "example_test.go")
-	examples = append(examples, readFile(t, "internal/examples/quickstart/main.go"))
+
+	programs, err := filepath.Glob("internal/examples/*/main.go")
+	if err != nil || len(programs) == 0 {
+		t.Fatalf("no programs under internal/examples: %v", err)
+	}
+
+	for _, program := range programs {
+		examples = append(examples, readFile(t, program))
+	}
 
 	for _, block := range regexp.MustCompile("(?s)```go\n(.*?)```").FindAllStringSubmatch(readme, -1) {
 		snippet := block[1]

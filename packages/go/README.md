@@ -118,31 +118,35 @@ Turn on the cache when building the client. `Cached` fetches the config once and
 context ends:
 
 ```go
-client := statscc.NewClient("scc_...", statscc.WithConfigCache(statscc.ConfigCacheOptions{
-	RefreshInterval: 15 * time.Minute,
-}))
+func printRank(ctx context.Context, profileID string) error {
+	client := statscc.NewClient("scc_...", statscc.WithConfigCache(statscc.ConfigCacheOptions{
+		RefreshInterval: 15 * time.Minute,
+	}))
 
-stop, err := client.Config.StartBackgroundRefresh(ctx)
-if err != nil {
-	log.Fatal(err)
-}
+	stop, err := client.Config.StartBackgroundRefresh(ctx)
+	if err != nil {
+		return err
+	}
 
-defer stop()
+	defer stop()
 
-config, err := client.Config.Cached(ctx)
-if err != nil {
-	log.Fatal(err)
-}
+	config, err := client.Config.Cached(ctx)
+	if err != nil {
+		return err
+	}
 
-profile, err := client.Profiles.Get(ctx, profileID, nil)
-if err != nil {
-	log.Fatal(err)
-}
+	profile, err := client.Profiles.Get(ctx, profileID, nil)
+	if err != nil {
+		return err
+	}
 
-season := config.Data.Constants.Slugs.CurrentSeason
-if record, ok := profile.RankedSeasonRecords[season]; ok {
-	rank, _ := config.Rank(record.Rank)
-	fmt.Println(profile.Username, "is", rank.Display, "this season")
+	season := config.Data.Constants.Slugs.CurrentSeason
+	if record, ok := profile.RankedSeasonRecords[season]; ok {
+		rank, _ := config.Rank(record.Rank)
+		fmt.Println(profile.Username, "is", rank.Display, "this season")
+	}
+
+	return nil
 }
 ```
 

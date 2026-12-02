@@ -52,37 +52,6 @@ func ExampleNewClient() {
 	_ = client
 }
 
-func ExampleConfigService_Cached() {
-	ctx := context.Background()
-
-	client := statscc.NewClient("scc_...", statscc.WithConfigCache(statscc.ConfigCacheOptions{
-		RefreshInterval: 15 * time.Minute,
-	}))
-
-	stop, err := client.Config.StartBackgroundRefresh(ctx)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	defer stop()
-
-	config, err := client.Config.Cached(ctx)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	profile, err := client.Profiles.Get(ctx, profileID, nil)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	season := config.Data.Constants.Slugs.CurrentSeason
-	if record, ok := profile.RankedSeasonRecords[season]; ok {
-		rank, _ := config.Rank(record.Rank)
-		fmt.Println(profile.Username, "is", rank.Display, "this season")
-	}
-}
-
 func ExampleProfilesService_Get() {
 	ctx := context.Background()
 	client := statscc.NewClient("scc_...")
