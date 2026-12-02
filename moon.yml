@@ -63,11 +63,14 @@ tasks:
     style-check:
         description: "Hold scripts/ to the TypeScript style rules no linter covers."
         command: "node scripts/style-check.mjs"
+        # it loads TypeScript from the TypeScript package's node_modules
+        deps: ["typescript:setup"]
         inputs: ["/scripts/**/*", "/packages/typescript/scripts/style.mjs"]
 
     style-fix:
         description: "Repair what style-check finds that needs no judgment, such as a trailing period."
         command: "node scripts/style-check.mjs --fix"
+        deps: ["typescript:setup"]
         options:
             cache: false
             runInCI: false

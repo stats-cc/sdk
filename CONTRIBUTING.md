@@ -23,7 +23,8 @@ Every command runs through [moon](https://moonrepo.dev), as `bun moon run <proje
 
 ## Setup
 
-Install [bun](https://bun.sh) 1.4.2 and Node 20.12 or newer, then, at the root:
+Install [bun](https://bun.sh) 1.4.2 and Node 20.12 or newer (with [proto](https://moonrepo.dev/proto), `.prototools`
+picks it), then, at the root:
 
 ```sh
 bun install

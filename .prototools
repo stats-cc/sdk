@@ -1,0 +1,2 @@
+# The Node that moon runs the scripts with, through proto, wherever a machine pins an older one. The scripts need 20.12 or newer
+node = "24"
