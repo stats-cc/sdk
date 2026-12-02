@@ -2,11 +2,11 @@
 
 use anyhow::Result;
 use serde::Serialize;
-use statscc::StatsCC;
 use statscc::types::{
     GetProfileMatchesQuery, GetRankedLeaderboardQuery, GetStandardLeaderboardQuery,
     SearchItemsQuery, SearchProfilesQuery, WebhookProfilesBody,
 };
+use statscc::{ConfigCacheOptions, StatsCC};
 
 use crate::args::{Global, Items, Leaderboards, Matches, Profiles, WebhookProfiles};
 use crate::{auth, output};
@@ -16,11 +16,14 @@ const MATCHES_PAGE: i32 = 20;
 /// Leaderboard entries and items the API returns per page at most
 const LIST_PAGE: i32 = 100;
 
-/// A client with the key [`auth::api_key`] resolves, and the base URL from `--base-url` or STATSCC_BASE_URL
+/// A client with the key [`auth::api_key`] resolves, the base URL from `--base-url` or STATSCC_BASE_URL, and the config
+/// cache on, so a run fetches the config at most once
 pub fn client(global: &Global) -> Result<StatsCC> {
+    let builder = StatsCC::builder().config_cache(ConfigCacheOptions::default());
+
     let builder = match auth::api_key(global.api_key.as_deref()) {
-        Some(key) => StatsCC::builder().api_key(key),
-        None => StatsCC::builder().no_api_key(),
+        Some(key) => builder.api_key(key),
+        None => builder.no_api_key(),
     };
 
     let builder = match &global.base_url {
@@ -34,17 +37,17 @@ pub fn client(global: &Global) -> Result<StatsCC> {
 pub async fn profiles(client: StatsCC, command: Profiles, json: bool) -> Result<()> {
     match command {
         Profiles::Get(args) => {
-            // The season in progress keys the profile's ranked records. It is read first, so the profile's response
-            // is the latest one and its quota state the one printed. Config never counts against the quota
-            let current_season = if json {
+            // The config names the season in progress and the ranks. It is read first, so the profile's response is
+            // the latest one and its quota state the one printed. Config never counts against the quota
+            let config = if json {
                 None
             } else {
-                Some(client.config().get().await?.constants.slugs.current_season)
+                Some(client.config().cached().await?)
             };
 
             let profile = if args.vanity {
                 client.profiles().get_by_vanity(&args.profile).await?
-            } else if let Some(platform) = &args.platform {
+            } else if let Some(platform) = args.platform {
                 client
                     .profiles()
                     .get_by_username(platform, &args.profile)
@@ -53,8 +56,8 @@ pub async fn profiles(client: StatsCC, command: Profiles, json: bool) -> Result<
                 client.profiles().get(&args.profile).await?
             };
 
-            match current_season {
-                Some(season) => print!("{}", output::profile(&profile, &season)),
+            match config {
+                Some(config) => print!("{}", output::profile(&profile, &config)),
                 None => print_json(&profile)?,
             }
 

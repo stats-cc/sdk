@@ -18,6 +18,8 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const PROFILE: &str = "f67508fb-fd32-414e-8c8c-e1dff7b2eb92";
 const WEBHOOK: &str = "wh_01jcq7w8zk5m3n4p6r8t0v2x4z";
+const SEASON_NAME: &str = "Vital Signal";
+const RANK_NAME: &str = "Champion I";
 
 /// The binary with its key and base URL from the environment, as CI would run it
 fn stats(server: &MockServer) -> Command {
@@ -43,7 +45,8 @@ fn ok(body: Value) -> ResponseTemplate {
     ResponseTemplate::new(200).set_body_json(body)
 }
 
-/// The documented profile, with a ranked record in the season the documented config says is in progress
+/// The documented profile, with a ranked record in the season the documented config says is in progress, and that
+/// season and its rank in the config under the names [`SEASON_NAME`] and [`RANK_NAME`]. The config answers once
 async fn mount_profile_and_config(server: &MockServer) {
     let mut config = common::example_response("get_config");
     let mut profile = common::example_response("get_profile_by_username");
@@ -55,11 +58,16 @@ async fn mount_profile_and_config(server: &MockServer) {
         .unwrap()
         .clone();
 
-    config["constants"]["slugs"]["current_season"] = record["season"].clone();
-    profile["ranked_season_records"] = json!({ record["season"].as_str().unwrap(): record });
+    let season = record["season"].as_str().unwrap();
+    let rank = record["rank"].as_str().unwrap();
+    config["constants"]["slugs"]["current_season"] = json!(season);
+    config["seasons"] = json!({ season: renamed(&config["seasons"], SEASON_NAME) });
+    config["ranks"] = json!({ rank: renamed(&config["ranks"], RANK_NAME) });
+    profile["ranked_season_records"] = json!({ season: record });
 
     Mock::given(path("/v2/config"))
         .respond_with(ok(config))
+        .expect(1)
         .mount(server)
         .await;
 
@@ -72,6 +80,20 @@ async fn mount_profile_and_config(server: &MockServer) {
         .respond_with(ok(profile))
         .mount(server)
         .await;
+}
+
+/// The first entry of a config collection, with its display name set to `display`
+fn renamed(collection: &Value, display: &str) -> Value {
+    let mut entry = collection
+        .as_object()
+        .unwrap()
+        .values()
+        .next()
+        .unwrap()
+        .clone();
+
+    entry["display"] = json!(display);
+    entry
 }
 
 #[tokio::test]
@@ -99,17 +121,13 @@ async fn gets_a_profile_by_username_with_its_current_season_rank() {
     );
 
     assert!(
-        printed.contains(&format!(
-            "\nRanked, {}\n",
-            record["season"].as_str().unwrap()
-        )),
+        printed.contains(&format!("\nRanked, {SEASON_NAME}\n")),
         "{printed}"
     );
 
     assert!(
         printed.contains(&format!(
-            "  rank  {} ({} RP)\n",
-            record["rank"].as_str().unwrap(),
+            "  rank  {RANK_NAME} ({} RP)\n",
             record["rank_points"]
         )),
         "{printed}"
