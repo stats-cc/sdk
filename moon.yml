@@ -95,7 +95,7 @@ tasks:
     actionlint-check:
         description: "Lint the workflows with actionlint and shellcheck, from actionlint's pinned Docker image."
         command: "node scripts/actionlint.mjs"
-        inputs: ["group://workflows", "/scripts/actionlint.mjs"]
+        inputs: ["group://workflows", "/.github/actionlint.yaml", "/scripts/actionlint.mjs"]
 
     release-versions-check:
         description: "Fail when a package's version, which its release tag must name, can no longer be read."

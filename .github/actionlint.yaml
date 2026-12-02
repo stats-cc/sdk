@@ -1,0 +1,5 @@
+# https://github.com/rhysd/actionlint/blob/main/docs/config.md
+# Depot's hosted runners, which actionlint cannot know about
+self-hosted-runner:
+    labels:
+        - depot-ubuntu-24.04

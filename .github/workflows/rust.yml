@@ -39,7 +39,7 @@ env:
 jobs:
     sdk:
         name: "statscc: generate, fmt, clippy, test, doc, package"
-        runs-on: ubuntu-latest
+        runs-on: depot-ubuntu-24.04
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
               with:
@@ -59,7 +59,7 @@ jobs:
 
     msrv:
         name: statscc on Rust 1.88
-        runs-on: ubuntu-latest
+        runs-on: depot-ubuntu-24.04
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
               with:
@@ -82,7 +82,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                os: [ubuntu-latest, macos-latest, windows-latest]
+                os: [depot-ubuntu-24.04, macos-latest, windows-latest]
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
               with:

@@ -27,7 +27,7 @@ env:
 jobs:
     check:
         name: generate, fmt, vet, lint, test
-        runs-on: ubuntu-latest
+        runs-on: depot-ubuntu-24.04
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
               with:
@@ -48,7 +48,7 @@ jobs:
 
     test:
         name: go ${{ matrix.go }}
-        runs-on: ubuntu-latest
+        runs-on: depot-ubuntu-24.04
         strategy:
             fail-fast: false
             matrix:
