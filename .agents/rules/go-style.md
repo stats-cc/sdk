@@ -5,10 +5,10 @@ paths:
 
 # Go style
 
-The Go SDK follows the rules every stats.cc repo shares, in Go's idiom. Where a stats.cc rule and standard Go practice
-([Effective Go](https://go.dev/doc/effective_go), the [code review comments](https://go.dev/wiki/CodeReviewComments) and
-the [godoc conventions](https://go.dev/doc/comment)) pull apart, Go practice wins, and this file says so where it
-happens.
+The Go SDK follows the rules every package in this repo shares, in Go's idiom. Where a shared rule and standard Go
+practice ([Effective Go](https://go.dev/doc/effective_go), the
+[code review comments](https://go.dev/wiki/CodeReviewComments) and the [godoc conventions](https://go.dev/doc/comment))
+pull apart, Go practice wins, and this file says so where it happens.
 
 Rules marked **checked** fail CI, through `go vet`, `golangci-lint` with `packages/go/.golangci.yml` (its linters and
 its gofumpt and goimports formatters), the blank-line check in `codegen/blanklines`, typos and the package's own tests.
@@ -30,12 +30,12 @@ gofmt leaves blank lines to the author, so these rules group a function body int
 `go:blank-lines-check`, repaired by `go:fix`):
 
 - A statement of three or more lines is followed by a blank line when another statement follows it: a block such as an
-  `if`, `switch` or `select`, a call or literal broken over lines, a `go` or `defer` of a function literal. Single
-  lines sit together, and a single line may lead straight into a multi-line statement
-- The one exception is Go's own: an `if` that checks what the statement above it just assigned, such as
-  `if err != nil` under the call that returned `err`, sits right under that statement however many lines it spans
-- A loop, `for` or `for range`, has a blank line before it unless it opens its block, and after it unless it closes
-  its block
+  `if`, `switch` or `select`, a call or literal broken over lines, a `go` or `defer` of a function literal. Single lines
+  sit together, and a single line may lead straight into a multi-line statement
+- The one exception is Go's own: an `if` that checks what the statement above it just assigned, such as `if err != nil`
+  under the call that returned `err`, sits right under that statement however many lines it spans
+- A loop, `for` or `for range`, has a blank line before it unless it opens its block, and after it unless it closes its
+  block
 - A comment belongs to the statement under it, so the blank line goes above the comment
 
 ```go
@@ -60,10 +60,10 @@ for _, value := range values {
 
 ## Layout
 
-- Everything a developer imports is the one package `statscc` at the module root, as in most Go API clients: one
-  import, `statscc.NewClient`, `statscc.ErrNotFound`. A sub-package is added only where a developer would import it on
-  its own, and none exists yet: webhook verification hangs off `client.Webhooks` and shares the package's errors and
-  slug types, so it stays
+- Everything a developer imports is the one package `statscc` at the module root, as in most Go API clients: one import,
+  `statscc.NewClient`, `statscc.ErrNotFound`. A sub-package is added only where a developer would import it on its own,
+  and none exists yet: webhook verification hangs off `client.Webhooks` and shares the package's errors and slug types,
+  so it stays
 - Mechanism a developer never calls lives under `internal/`, one package per concern, each tested on its own:
   `internal/retry` (when to retry and how long to wait), `internal/transport` (the URL, the header checks and one
   attempt over net/http) and `internal/signature` (the Standard Webhooks signature check). An internal package returns
@@ -76,30 +76,34 @@ for _, value := range values {
 
 - One concern per file, named for it. A resource is `<tag>.go`, after the OpenAPI tag it serves, such as `profiles.go`,
   and holds its service type, its methods and the pagination wiring they need. The mechanisms each have one file:
-  `client.go`, `option.go`, `request.go`, `response.go`, `errors.go`, `pagination.go`, `ptr.go`, and for webhooks
-  `webhooks.go` (the service), `webhook.go` (the verifier), `webhook_events.go` and `webhook_handler.go`
+  `client.go`, `option.go`, `request.go`, `response.go`, `errors.go`, `validation.go`, `pagination.go` and `ptr.go`.
+  Files of one feature share a prefix, so they sort together: `config.go` and `config_cache.go`, and `webhooks.go` (the
+  service), `webhook.go` (the verifier), `webhook_events.go` and `webhook_handler.go`
+- Generated files are `generated.go` (the types and each params struct's query encoding) and `generated_slugs.go` (the
+  slug types and the config lookups)
 - No `util.go`, `helpers.go` or `common.go` outside the tests. A function lives with the concern it serves, and one that
   serves none is a sign of a missing design
 - A test file is named for what it tests, `<concern>_test.go`. Shared test scaffolding lives in `helpers_test.go`
 
 ## Item order
 
-- Package clause, imports, constants, variables, types, then functions and methods
+- Package clause, imports, constants, variables, types, then functions and methods (**checked** in part by `funcorder`,
+  which keeps a constructor after its type and before its methods)
 - A type's constructor and methods follow the type, and functions run top-down by call flow: the entry point first,
   helpers below in the order they are called
 - No section-divider comments. The order is the structure
 
 ## Comments
 
-Go practice wins on doc comments, and the backend's rule of no trailing period is reversed for them:
+Go practice wins on doc comments, which end in a period, unlike comments in the repo's Rust and TypeScript:
 
 - Every exported identifier has a doc comment that starts with its name and is written in full sentences ending in a
   period (**checked** by `revive`'s `exported` rule and `godot`). It says what the identifier does for a caller, what a
   zero or nil value means, and which errors it returns. Link other identifiers as `[Name]` or `[*Name]`
 - An unexported function gets a doc comment when its name and signature leave something unsaid: why it exists, an edge
   case, a unit, or what its error means. None for one whose name already says it
-- A comment inside a function body follows the stats.cc rules: it says what the code cannot show, it has no trailing
-  period, and it never narrates a branch the reader can already see
+- A comment inside a function body says what the code cannot show, has no trailing period, and never narrates a branch
+  the reader can already see
 - Write for someone reading the code, not someone reviewing the change. A defense of a choice against the alternatives
   goes in the commit, unless the obvious alternative is itself the trap
 - No em dashes, en dashes or semicolons in a comment. Start a new sentence instead
@@ -125,6 +129,10 @@ Go practice wins on doc comments, and the backend's rule of no trailing period i
 - Path parameters are positional, in path order. Query parameters are the generated `<Operation>Params` struct, passed
   by value when some are required and as a pointer, nil for none, when every one is optional. A body is the generated
   body type, by value
+- A slug is the type of its config collection, from `openapi/slugs.json`, as `.agents/rules/sdk-config.md` sets out: a
+  path parameter, a params field and a response field alike. An optional slug parameter is a plain value left out when
+  empty rather than a pointer, so a caller writes `Playlist: "ranked"`. Nothing converts one kind of slug to another,
+  and a lookup takes only its own kind
 - A method returns a pointer to a struct and a slice by value. A list operation also has an `All` form returning
   `iter.Seq2[T, error]` and a `Pager` form, as `pagination.go` builds them
 - The zero value or nil of every exported field, option and parameter is either useful or documented, as
@@ -158,14 +166,18 @@ Go practice wins on doc comments, and the backend's rule of no trailing period i
   path segment that is a key or an index
 - An id the API hands out is its own string type, such as `WebhookID`, so one kind of id cannot be passed for another.
   An enum is a string type with a constant per known value, and holds any value the API adds later
-- Use `any`, never `interface{}` (**checked** by `revive`'s `use-any`), and the standard library's `slices`, `maps` and
-  `min`/`max` over hand-written loops (**checked** by `modernize` and `intrange`)
+- Use `any`, never `interface{}` (**checked** by `revive`'s `use-any`), and the standard library's `slices`, `maps`,
+  `cmp.Or` and `min`/`max` over hand-written loops and fallbacks (**checked** in part by `modernize` and `intrange`)
 
 ## Generated code
 
-- `generated.go` is written by `go generate` from `openapi/siege.json` and never edited by hand. Change `codegen/`, then
-  regenerate. CI fails when the committed file is stale (**checked** by `go run -C codegen . --check`)
-- The generator is its own module, so its dependencies never reach the SDK's `go.mod`
+- `generated.go` and `generated_slugs.go` are written by `bun moon run go:generate` from `openapi/siege.json` and
+  `openapi/slugs.json`, and never edited by hand. Change `codegen/`, then regenerate. CI fails when a committed file is
+  stale (**checked** by `go:generate-check`)
+- The generator edits oapi-codegen's output as Go syntax, never as text: the slug types, then the query methods. An
+  entry of `openapi/slugs.json` that names a field or parameter the code lacks fails generation, so the two cannot drift
+- `codegen/` is its own module, holding the generator and the blank-line check, so their dependencies never reach the
+  SDK's `go.mod`
 - Whatever the package needs per operation that the document describes, such as a params struct's query encoding, is
   generated too, rather than recovered at run time by reflection
 
@@ -175,12 +187,17 @@ Go practice wins on doc comments, and the backend's rule of no trailing period i
   standard is taken from the standard library before it is written by hand
 - The module supports the oldest Go its CI tests, set by `go` in `go.mod`, and its code uses nothing newer (**checked**
   by the CI matrix). An API from a newer release, such as `testing.T.Context` or `testing/synctest`, waits until the
-  oldest supported release has it. Here Go practice wins over the stats.cc habit of reaching for the newest tool: an SDK
-  is built by its users' toolchains, not ours
+  oldest supported release has it. Here Go practice wins over the habit of reaching for the newest tool: an SDK is built
+  by its users' toolchains, not ours
 
 ## Lints
 
 - A `//nolint` names the linter and says why (**checked** by `nolintlint`)
+- Beyond golangci-lint's standard set, `.golangci.yml` turns on linters for correctness (`bodyclose`, `errorlint`,
+  `nilerr`, `noctx`, `contextcheck`, `containedctx`, `fatcontext`, `copyloopvar`, `recvcheck`), for the conventions
+  above (`revive`, `godot`, `godoclint`, `misspell`, `forbidigo`, `funcorder`, `thelper`, `usetesting`) and for tidy
+  code (`whitespace`, `dupword`, `embeddedstructfieldcheck`, `nestif`, `gocritic`, `perfsprint`, `unconvert`,
+  `modernize`, `intrange`, `lll`). Its formatters are gofumpt and goimports
 - `gosec` runs on everything but tests. Its weak-random warning is off package-wide, because retry jitter needs no
   cryptographic randomness
 - Tests, examples and `internal/examples` may print, and examples may leave parameters unused, since they are read as
@@ -203,4 +220,27 @@ Go practice wins on doc comments, and the backend's rule of no trailing period i
   `readme_test.go` checks, and every snippet of the developer site's docs is a function in `docs_test.go`, run against a
   stand-in API answering with the document's examples. An example with an `// Output:` comment runs, so it prints what
   it says (**checked** by `go test`)
-- `go test -race ./...` passes (**checked** on the latest Go), and `go test ./...` passes on every Go release CI tests
+- A test waits on a goroutine or a timer with a bounded wait, never a bare sleep, and a test of background work proves
+  that no goroutine of the package outlives it, as `waitForNoPackageGoroutines` does
+- `go:test-race` passes (**checked** on the latest Go), and `go:test` on every Go release CI tests
+
+## Commands
+
+Each CI job runs a moon task, which `bun moon run go:<task>` runs locally from the repo root:
+
+| Task                       | What it runs                                                      |
+| -------------------------- | ----------------------------------------------------------------- |
+| `go:generate`              | the generator, writing both generated files                       |
+| `go:fix`                   | gofumpt and goimports, then the blank-line fixer                  |
+| `go:check`                 | every check below, as CI's `check` job runs them on the newest Go |
+| `go:generate-check`        | fails when a generated file is stale                              |
+| `go:fmt-check`             | fails when gofumpt or goimports would change a file               |
+| `go:blank-lines-check`     | fails where a blank line the rule asks for is missing             |
+| `go:vet`, `go:vet-codegen` | `go vet` over the SDK and over `codegen/`                         |
+| `go:lint`                  | golangci-lint over the SDK and over `codegen/`                    |
+| `go:test`, `go:test-race`  | the SDK's tests, the second under the race detector               |
+| `go:test-codegen`          | the generator's and the blank-line check's own tests              |
+
+CI's `test` job runs `go:vet` and `go:test` on every supported Go. `-race` needs cgo and a C compiler, so on Windows run
+it in a container from the repo root:
+`docker run --rm -v "$PWD:/src" -w /src/packages/go golang:1.27 go test -race ./...`

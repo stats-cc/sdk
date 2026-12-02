@@ -49,7 +49,9 @@ tasks:
 
     fix:
         description: "Format every file with gofumpt and goimports, then add the missing blank lines."
-        script: "golangci-lint fmt ./... && (cd codegen && golangci-lint fmt ./...) && go run -C codegen ./cmd/blanklines -fix .."
+        script:
+            "golangci-lint fmt ./... && (cd codegen && golangci-lint fmt ./...) && go run -C codegen ./cmd/blanklines
+            -fix .."
         options:
             cache: false
             runInCI: false
