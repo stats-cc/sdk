@@ -1,4 +1,4 @@
-<!-- Banner: assets/banner.svg goes here once it is approved, as <p align="center"><img src="assets/banner.svg" alt="stats.cc"></p> -->
+<p align="center"><img src="assets/banner.svg" alt="stats.cc"></p>
 
 # stats.cc SDKs
 
