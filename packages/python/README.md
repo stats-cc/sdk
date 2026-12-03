@@ -53,9 +53,9 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Get an API key from the [developer dashboard](https://developers.stats.cc) and send it on every request. For now the
-API still answers a request without a key, limited per address and with none of an application's limits, but it will
-answer 401 (`AuthenticationError`) once keys are required. Webhook verification needs no key.
+Get an API key from the [developer dashboard](https://developers.stats.cc) and send it on every request. For now the API
+still answers a request without a key, limited per address and with none of an application's limits, but it will answer
+401 (`AuthenticationError`) once keys are required. Webhook verification needs no key.
 
 ## Configuration
 
@@ -110,9 +110,9 @@ client.profiles.request_update("f67508fb-fd32-414e-8c8c-e1dff7b2eb92")
 ```
 
 An unknown, revoked or expired key raises `AuthenticationError`, and a key without the scope a route needs
-`MissingScopeError`. The config routes take a key with any scopes, and
-`config.get` never counts against the quota. A list parameter, such as `tags`, is sent once per item, so
-`tags=["Y8S3,Y8S4", "rarity_legendary"]` asks for legendary items from either season.
+`MissingScopeError`. The config routes take a key with any scopes, and `config.get` never counts against the quota. A
+list parameter, such as `tags`, is sent once per item, so `tags=["Y8S3,Y8S4", "rarity_legendary"]` asks for legendary
+items from either season.
 
 ## Config and slugs
 
