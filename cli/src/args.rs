@@ -230,7 +230,8 @@ pub struct WebhookProfileIds {
 
 #[derive(Args)]
 pub struct Listen {
-    /// The endpoint's signing secret, `whsec_...`. Repeat it while rolling secrets
+    /// The endpoint's signing secret, `whsec_...`. While rolling secrets, repeat it or separate the secrets with commas,
+    /// as STATSCC_WEBHOOK_SECRET takes them
     #[arg(
         long = "secret",
         value_name = "WHSEC",
