@@ -8,6 +8,9 @@
 //	client := statscc.NewClient("scc_...")
 //	profile, err := client.Profiles.GetByUsername(ctx, "pc", "Nordwind", nil)
 //
+// Nordwind is a placeholder for a real player's username: one that matches no profile fails with an error matching
+// [ErrNotFound] and [KindUnknownProfile].
+//
 // See the README at https://github.com/stats-cc/sdk/tree/main/packages/go for every feature.
 package statscc
 
