@@ -9,6 +9,7 @@ import httpx
 import pytest
 
 from statscc import AsyncStatsCC, Quota, RateLimit, StatsCC, StatsCCError, __version__
+from statscc._resource import AsyncAPIResource, SyncAPIResource
 
 from .document import example_body
 from .helpers import FakeAPI, captured, json_response
@@ -131,6 +132,27 @@ async def test_async_with_response_and_last_response() -> None:
     assert result.data[0].id == example_body("get_recent_matches")[0]["id"]
     assert result.response.quota is not None
     assert client.last_response is result.response
+
+
+def test_every_resource_has_with_response() -> None:
+    api = FakeAPI(lambda _: config())
+
+    for client in (api.client(), api.async_client()):
+        assert_with_response_on_every_resource(client)
+
+
+def assert_with_response_on_every_resource(client: StatsCC | AsyncStatsCC) -> None:
+    resources = [value for value in vars(client).values() if isinstance(value, SyncAPIResource | AsyncAPIResource)]
+    resources.append(client.webhooks.profiles)
+    assert len(resources) == 9
+    assert [type(r).__name__ for r in resources if not hasattr(r, "with_response")] == []
+
+
+def test_with_response_on_a_list_gives_the_first_page_and_its_response() -> None:
+    api = FakeAPI(lambda _: with_state("get_ranked_leaderboard"))
+    result = api.client().leaderboards.with_response.get_ranked(stat="rp", platform="pc")
+    assert result.data.items[0].position == example_body("get_ranked_leaderboard")["entries"][0]["position"]
+    assert result.response.quota is not None
 
 
 def test_with_options_copies_the_client_and_shares_its_pool() -> None:

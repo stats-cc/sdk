@@ -154,7 +154,7 @@ class WebhookProfiles(SyncAPIResource):
 
     @cached_property
     def with_response(self) -> WebhookProfilesWithResponse:
-        """The same methods, returning the body together with the response's metadata. Pages carry `response`."""
+        """The same methods, returning the body, or a list's first page, together with the response's metadata."""
         return WebhookProfilesWithResponse(self)
 
 
@@ -189,7 +189,7 @@ class AsyncWebhookProfiles(AsyncAPIResource):
 
     @cached_property
     def with_response(self) -> AsyncWebhookProfilesWithResponse:
-        """The same methods, returning the body together with the response's metadata. Pages carry `response`."""
+        """The same methods, returning the body, or a list's first page, together with the response's metadata."""
         return AsyncWebhookProfilesWithResponse(self)
 
 
@@ -211,6 +211,7 @@ class WebhookProfilesWithResponse:
     """`WebhookProfiles` methods that return an `APIResponse`."""
 
     def __init__(self, profiles: WebhookProfiles) -> None:
+        self.list = with_response(profiles.list)
         self.add = with_response(profiles.add)
         self.remove = with_response(profiles.remove)
 
@@ -219,5 +220,6 @@ class AsyncWebhookProfilesWithResponse:
     """`AsyncWebhookProfiles` methods that return an `APIResponse`."""
 
     def __init__(self, profiles: AsyncWebhookProfiles) -> None:
+        self.list = async_with_response(profiles.list)
         self.add = async_with_response(profiles.add)
         self.remove = async_with_response(profiles.remove)

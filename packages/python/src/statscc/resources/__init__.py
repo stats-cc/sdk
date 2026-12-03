@@ -4,7 +4,13 @@ from .bans import AsyncBans, AsyncBansWithResponse, Bans, BansWithResponse
 from .config import AsyncConfig, AsyncConfigWithResponse, Config, ConfigWithResponse
 from .distributions import AsyncDistributions, AsyncDistributionsWithResponse, Distributions, DistributionsWithResponse
 from .items import AsyncItems, AsyncItemsWithResponse, Items, ItemsPage, ItemsWithResponse
-from .leaderboards import AsyncLeaderboards, LeaderboardPage, Leaderboards
+from .leaderboards import (
+    AsyncLeaderboards,
+    AsyncLeaderboardsWithResponse,
+    LeaderboardPage,
+    Leaderboards,
+    LeaderboardsWithResponse,
+)
 from .matches import AsyncMatches, AsyncMatchesWithResponse, Matches, MatchesWithResponse
 from .profiles import AsyncProfiles, AsyncProfilesWithResponse, MatchHistoryPage, Profiles, ProfilesWithResponse
 from .webhooks import (
@@ -29,6 +35,7 @@ __all__ = [
     "AsyncItems",
     "AsyncItemsWithResponse",
     "AsyncLeaderboards",
+    "AsyncLeaderboardsWithResponse",
     "AsyncMatches",
     "AsyncMatchesWithResponse",
     "AsyncProfiles",
@@ -48,6 +55,7 @@ __all__ = [
     "ItemsWithResponse",
     "LeaderboardPage",
     "Leaderboards",
+    "LeaderboardsWithResponse",
     "MatchHistoryPage",
     "Matches",
     "MatchesWithResponse",
