@@ -193,7 +193,7 @@ def test_refuses_a_parsed_object_in_place_of_the_raw_body() -> None:
 @pytest.mark.parametrize("sent", ["signed", "unsigned"])
 def test_refuses_a_malformed_secret_or_none_as_a_configuration_error(secret: str | list[str], sent: str) -> None:
     request = headers(new_secret()) if sent == "signed" else {}
-    with pytest.raises(StatsCCError, match="base64|at least one secret") as raised:
+    with pytest.raises(StatsCCError, match=r"base64|at least one secret") as raised:
         verify_webhook(BODY, request, secret, now=NOW)
     assert not isinstance(raised.value, WebhookVerificationError)
 
