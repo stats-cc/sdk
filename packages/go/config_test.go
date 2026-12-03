@@ -225,6 +225,58 @@ func TestAFailedRefetchReturnsTheOldCopyAndReportsIt(t *testing.T) {
 	}
 }
 
+func TestAFailedRefetchWaitsAMinuteBeforeTryingAgain(t *testing.T) {
+	s := newConfigServer(t, documentedConfig(t))
+	now := &clock{now: time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)}
+
+	var reported []error
+
+	client := s.client(statscc.ConfigCacheOptions{
+		Now:            now.Now,
+		OnRefreshError: func(err error) { reported = append(reported, err) },
+	})
+
+	ctx := context.Background()
+
+	first, err := client.Config.Cached(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s.failing.Store(true)
+	now.advance(2 * time.Hour)
+
+	for _, step := range []time.Duration{0, time.Minute - time.Millisecond} {
+		now.advance(step)
+
+		if config, err := client.Config.Cached(ctx); err != nil || config != first {
+			t.Fatalf("got %p %v, want the old copy", config, err)
+		}
+	}
+
+	if got := s.requests.Load(); got != 2 {
+		t.Fatalf("%d requests within a minute of the failure, want 2", got)
+	}
+
+	now.advance(time.Millisecond)
+
+	if _, err := client.Config.Cached(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	s.failing.Store(false)
+	now.advance(time.Minute)
+
+	config, err := client.Config.Cached(ctx)
+	if err != nil || config == first {
+		t.Fatalf("got %p %v, want a new copy", config, err)
+	}
+
+	if got := s.requests.Load(); got != 4 || len(reported) != 2 {
+		t.Errorf("%d requests and %d reports, want 4 and 2", got, len(reported))
+	}
+}
+
 func TestAFailedFirstFetchReturnsItsError(t *testing.T) {
 	s := newConfigServer(t, documentedConfig(t))
 	s.failing.Store(true)

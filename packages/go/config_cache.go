@@ -9,6 +9,10 @@ import (
 // defaultConfigRefreshInterval is how old the cached config grows before it is fetched again, unless set otherwise.
 const defaultConfigRefreshInterval = time.Hour
 
+// configRetryAfterFailure is how long [ConfigService.Cached] keeps returning a stale copy after a failed fetch before it
+// tries again.
+const configRetryAfterFailure = time.Minute
+
 // ConfigCacheOptions configures the config cache that [WithConfigCache] turns on. The zero value of each field is its
 // default.
 type ConfigCacheOptions struct {
@@ -21,7 +25,7 @@ type ConfigCacheOptions struct {
 	Now func() time.Time
 	// OnRefreshError receives each failed fetch that [ConfigService.Cached] covers by returning its old copy, and each
 	// failure of background refresh. Nil drops them. It is called from the goroutine that saw the failure, once per
-	// failed fetch.
+	// failed fetch. After a failure, Cached returns the old copy for a minute before it fetches again.
 	OnRefreshError func(error)
 }
 
@@ -33,6 +37,8 @@ type configCache struct {
 	mu       sync.Mutex
 	current  *SiegeConfig
 	inflight *configFetch
+	// failedAt is when the latest fetch failed, zero once one succeeds.
+	failedAt time.Time
 }
 
 // configFetch is one request for the config, shared by every caller waiting on it. Its config and err are set before
@@ -87,13 +93,18 @@ func (c *configCache) refresh(ctx context.Context) (*SiegeConfig, error) {
 	return c.wait(ctx, c.join(ctx))
 }
 
-// freshOrJoin returns the copy while it is fresh. Otherwise it joins a fetch and returns it beside the stale copy, if
+// freshOrJoin returns the copy while it is fresh, or stale within a minute of a failed fetch. Otherwise it joins a fetch and returns it beside the stale copy, if
 // there is one.
 func (c *configCache) freshOrJoin(ctx context.Context) (*SiegeConfig, *configFetch) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if c.current != nil && c.options.Now().Sub(c.current.FetchedAt) <= c.options.RefreshInterval {
+	now := c.options.Now()
+	if c.current != nil && now.Sub(c.current.FetchedAt) <= c.options.RefreshInterval {
+		return c.current, nil
+	}
+
+	if c.current != nil && !c.failedAt.IsZero() && now.Sub(c.failedAt) < configRetryAfterFailure {
 		return c.current, nil
 	}
 
@@ -128,20 +139,24 @@ func (c *configCache) run(ctx context.Context, fetch *configFetch) {
 	defer fetch.cancel()
 
 	entity, err := c.service.Get(ctx, &ConfigParams{Locale: c.options.Locale})
-	c.finish(fetch, entity, err)
+	c.finish(fetch, entity, err, ctx.Err() != nil)
 	close(fetch.done)
 }
 
 // finish records a fetch's outcome, keeping its config as the cached copy when it succeeded, and lets the next caller
-// start a new fetch.
-func (c *configCache) finish(fetch *configFetch, entity *ConfigEntity, err error) {
+// start a new fetch. A fetch every caller gave up on does not count as a failure.
+func (c *configCache) finish(fetch *configFetch, entity *ConfigEntity, err error, canceled bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
 	fetch.err = err
-	if err == nil {
+	switch {
+	case err == nil:
 		fetch.config = &SiegeConfig{Data: entity, FetchedAt: c.options.Now()}
 		c.current = fetch.config
+		c.failedAt = time.Time{}
+	case !canceled:
+		c.failedAt = c.options.Now()
 	}
 
 	if c.inflight == fetch {

@@ -150,8 +150,8 @@ func printRank(ctx context.Context, profileID string) error {
 }
 ```
 
-- Callers that ask while a fetch is in flight share it. When a refetch fails, `Cached` keeps returning the old copy and
-  passes the error to `OnRefreshError`
+- Callers that ask while a fetch is in flight share it. When a refetch fails, `Cached` keeps returning the old copy,
+  passes the error to `OnRefreshError`, and fetches again only once a minute has passed
 - `Refresh` fetches now, whatever the copy's age. `Config.Get` always fetches and never touches the cache
 - `ConfigCacheOptions` also takes a `Locale` and a `Now` clock. `statscc.NewSiegeConfig(entity)` wraps a config you
   fetched yourself
