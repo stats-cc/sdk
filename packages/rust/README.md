@@ -146,7 +146,8 @@ let gold = config.rank(&RankSlug::from("v7-gold-ii"));
 - `cached()` fetches once, then answers from the copy until it is older than the refresh interval, an hour by default
 - `refresh()` fetches now. `start_background_refresh()` keeps the copy current from a Tokio task until its handle is
   stopped or dropped
-- When refreshing a stale copy fails, `cached()` returns the old copy and passes the error to `on_refresh_error`
+- When refreshing a stale copy fails, `cached()` returns the old copy, passes the error to `on_refresh_error`, and
+  serves the old copy for a minute before it fetches again
 - `config().get()` always fetches and never touches the cache. `SiegeConfig::from(entity)` wraps a config you fetched
 - `PlatformFamilySlug::all()` is the `platform` a leaderboard takes for every platform at once
 

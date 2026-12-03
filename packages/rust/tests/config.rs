@@ -161,6 +161,42 @@ async fn keeps_the_old_copy_when_a_refetch_fails_and_reports_the_error() {
     assert_eq!(*errors.lock().unwrap(), [Some(429)]);
 }
 
+#[tokio::test]
+async fn waits_a_minute_after_a_failed_refetch_before_trying_again() {
+    let server = MockServer::start().await;
+    mount_config(&server, config_example(), 1).await;
+    mount_config(&server, common::fixture("rate-limited"), 2).await;
+    mount_config(&server, config_example(), u64::MAX).await;
+
+    let clock = Clock::default();
+    let now = clock.clone();
+    let errors = Arc::new(Mutex::new(Vec::new()));
+    let reported = errors.clone();
+    let options = ConfigCacheOptions::default()
+        .now(move || now.now())
+        .on_refresh_error(move |error| reported.lock().unwrap().push(error.status()));
+
+    let statscc = client(&server, options).await;
+    let first = statscc.config().cached().await.unwrap();
+
+    clock.advance(3_601);
+    statscc.config().cached().await.unwrap();
+    clock.advance(59);
+    let stale = statscc.config().cached().await.unwrap();
+
+    assert_eq!(stale.fetched_at(), first.fetched_at());
+    assert_eq!(config_requests(&server).await, 2);
+
+    clock.advance(1);
+    statscc.config().cached().await.unwrap();
+    clock.advance(60);
+    let next = statscc.config().cached().await.unwrap();
+
+    assert_ne!(next.fetched_at(), first.fetched_at());
+    assert_eq!(config_requests(&server).await, 4);
+    assert_eq!(*errors.lock().unwrap(), [Some(429), Some(429)]);
+}
+
 #[test]
 fn refuses_a_zero_refresh_interval() {
     let options = ConfigCacheOptions::default().refresh_interval(Duration::ZERO);
