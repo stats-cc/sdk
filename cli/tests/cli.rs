@@ -379,6 +379,6 @@ fn listen_refuses_a_malformed_secret() {
         .assert()
         .failure()
         .stderr(predicate::str::contains(
-            "the webhook secret is not `whsec_` followed by base64",
+            "the webhook secret is not base64, after an optional `whsec_` prefix",
         ));
 }
