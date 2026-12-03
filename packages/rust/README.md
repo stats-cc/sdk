@@ -14,6 +14,10 @@ cargo add tokio --features macros,rt-multi-thread
 Needs Rust 1.88 or newer. TLS uses rustls by default. For the platform's own TLS library, use
 `cargo add statscc --no-default-features --features native-tls`.
 
+Some samples below need crates of their own: `futures` (`cargo add futures`) for `TryStreamExt` in the pagination and
+subscription samples, `axum` (`cargo add axum`) for the webhook handler, and `reqwest` 0.12 (`cargo add reqwest@0.12`)
+to build the client you pass to `.http_client(...)`.
+
 ## Quickstart
 
 ```rust,no_run
@@ -36,6 +40,9 @@ async fn main() -> statscc::Result<()> {
     Ok(())
 }
 ```
+
+`Nordwind` is a placeholder: replace it with a real player's username, or the lookup returns `Error::NotFound` with kind
+`unknown_profile`.
 
 Fields and parameters keep the API's `snake_case` names, so the [API reference](https://developers.stats.cc) reads the
 same as your code.
@@ -108,7 +115,10 @@ optional one goes through `.params(...)`. Query structs are named after the call
 | `webhooks().profiles().remove(webhook_id, body)` | `DELETE /v2/webhooks/{webhook_id}/profiles`   | `webhooks`            |
 | `webhooks().verify(payload, headers, secrets)`   | none: checks a request you received           |                       |
 
-- A key without the listed scope gets `Error::MissingScope`, and no key at all `Error::Authentication`
+- Send a key on every request. For now the API still answers a request without one, limited per address and with none of
+  an application's limits, but it will answer 401 (`Error::Authentication`) once keys are required
+- An unknown, revoked or expired key gets `Error::Authentication`, and a key without the listed scope
+  `Error::MissingScope`
 - Config takes a key with any scope and never counts against the quota
 - A `Vec` query field is sent once per item, so `tags: vec!["Y8S3,Y8S4".into(), "rarity_legendary".into()]` asks for
   legendary items from either season
@@ -286,8 +296,13 @@ let query = GetRankedLeaderboardQuery {
 
 let mut entries = statscc.leaderboards().get_ranked(query).items();
 
+// The stream fetches the next page whenever one runs out, and each page is a request, so stop early
 while let Some(entry) = entries.try_next().await? {
     println!("{} {}", entry.position, entry.profile.username);
+
+    if entry.position >= 250 {
+        break;
+    }
 }
 
 let legendary = SearchItemsQuery { tags: vec!["rarity_legendary".into()], ..Default::default() };
@@ -314,9 +329,14 @@ use axum::http::{HeaderMap, StatusCode};
 use statscc::webhooks::{Webhook, WebhookEventData};
 
 async fn handle(headers: HeaderMap, body: Bytes) -> StatusCode {
-    let webhook = Webhook::new(&std::env::var("STATSCC_WEBHOOK_SECRET").unwrap_or_default());
+    let secret = std::env::var("STATSCC_WEBHOOK_SECRET").unwrap_or_default();
 
-    let Ok(event) = webhook.and_then(|webhook| webhook.verify(&body, &headers)) else {
+    // A malformed secret is this server's fault, not the request's
+    let Ok(webhook) = Webhook::new(&secret) else {
+        return StatusCode::INTERNAL_SERVER_ERROR;
+    };
+
+    let Ok(event) = webhook.verify(&body, &headers) else {
         return StatusCode::BAD_REQUEST;
     };
 
@@ -331,7 +351,10 @@ async fn handle(headers: HeaderMap, body: Bytes) -> StatusCode {
 ```
 
 - `verify` reads headers from an `http::HeaderMap`, a `HashMap`, a `BTreeMap` or a slice of pairs
-- A request more than 5 minutes old or early is refused. `.tolerance(Duration)` changes that
+- A request more than 5 minutes old or early is refused. `.tolerance(Duration)` changes that, and
+  `verify_at(payload, headers, now)` checks against `now`, a `SystemTime`, in place of the system clock, for a test
+- `Webhook::new` returns `Error::Config` for a malformed secret, and `with_secrets` for an empty list too. A secret is
+  base64, with or without its `whsec_` prefix
 - Answer 2xx quickly. A request that fails or takes over 10 s is sent again with the same `event.id`, so skip duplicates
   by it
 - `Webhook::with_secrets([new, old])` verifies against both while you roll a secret
