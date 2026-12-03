@@ -150,6 +150,7 @@ def _secret_key(secret: str) -> bytes:
         key = base64.b64decode(encoded, validate=True)
     except (binascii.Error, ValueError):
         key = b""
+
     if not key:
         raise StatsCCError("The webhook secret is not base64, after an optional `whsec_` prefix")
     return key
