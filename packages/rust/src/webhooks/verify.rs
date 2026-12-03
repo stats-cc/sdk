@@ -273,7 +273,10 @@ impl<T: WebhookHeaders + ?Sized> WebhookHeaders for &T {
 
 /// The HMAC-SHA256 keyed by a secret: the base64 after `whsec_`, the prefix being optional
 fn keyed_mac(secret: &str) -> Result<Hmac<Sha256>> {
-    let invalid = || Error::Config("the webhook secret is not `whsec_` followed by base64".into());
+    let invalid = || {
+        Error::Config("the webhook secret is not base64, after an optional `whsec_` prefix".into())
+    };
+
     let encoded = secret.trim();
     let encoded = encoded.strip_prefix(SECRET_PREFIX).unwrap_or(encoded);
     let key = STANDARD.decode(encoded).map_err(|_| invalid())?;

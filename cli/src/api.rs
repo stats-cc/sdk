@@ -128,12 +128,16 @@ pub async fn leaderboards(client: StatsCC, command: Leaderboards, json: bool) ->
         Leaderboards::Standard(args) => (args, false),
     };
 
+    let stat = args
+        .stat
+        .unwrap_or_else(|| if ranked { "rp" } else { "wins" }.to_owned());
+
     let limit = usize::try_from(args.limit)?;
     let per_page = Some(args.limit.min(LIST_PAGE));
 
     let request = if ranked {
         client.leaderboards().get_ranked(GetRankedLeaderboardQuery {
-            stat: args.stat.clone(),
+            stat: stat.clone(),
             platform: args.platform,
             season: args.season,
             page: None,
@@ -143,7 +147,7 @@ pub async fn leaderboards(client: StatsCC, command: Leaderboards, json: bool) ->
         client
             .leaderboards()
             .get_standard(GetStandardLeaderboardQuery {
-                stat: args.stat.clone(),
+                stat: stat.clone(),
                 platform: args.platform,
                 season: args.season,
                 page: None,
@@ -153,7 +157,7 @@ pub async fn leaderboards(client: StatsCC, command: Leaderboards, json: bool) ->
 
     let entries = request.to_vec(limit).await?;
     print(json, &entries, |entries| {
-        output::leaderboard(entries, &args.stat)
+        output::leaderboard(entries, &stat)
     })
 }
 

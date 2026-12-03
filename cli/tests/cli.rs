@@ -324,6 +324,26 @@ async fn unsubscribes_profiles_as_json() {
     assert_eq!(serde_json::from_slice::<Value>(&output).unwrap(), removed);
 }
 
+#[tokio::test]
+async fn ranks_the_standard_board_by_wins_unless_told_otherwise() {
+    let server = MockServer::start().await;
+    let board = common::example_response("get_standard_leaderboard");
+
+    Mock::given(method("GET"))
+        .and(path("/v2/leaderboards/standard"))
+        .and(query_param("stat", "wins"))
+        .respond_with(ok(board.clone()))
+        .mount(&server)
+        .await;
+
+    let mut command = stats(&server);
+    command.args(["leaderboards", "standard", "--json"]);
+
+    let output = run(command).await.success().get_output().stdout.clone();
+    let entries = serde_json::from_slice::<Value>(&output).unwrap();
+    assert_eq!(entries[0]["position"], board["entries"][0]["position"]);
+}
+
 #[test]
 fn a_usage_error_exits_2_without_presenting_the_environment_key_as_a_flag() {
     Command::cargo_bin("stats")
@@ -359,6 +379,6 @@ fn listen_refuses_a_malformed_secret() {
         .assert()
         .failure()
         .stderr(predicate::str::contains(
-            "the webhook secret is not `whsec_` followed by base64",
+            "the webhook secret is not base64, after an optional `whsec_` prefix",
         ));
 }

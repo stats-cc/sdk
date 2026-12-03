@@ -181,7 +181,7 @@ class Profiles(SyncAPIResource):
 
     @cached_property
     def with_response(self) -> ProfilesWithResponse:
-        """The same methods, returning the body together with the response's metadata. Pages carry `response`."""
+        """The same methods, returning the body, or a list's first page, together with the response's metadata."""
         return ProfilesWithResponse(self)
 
 
@@ -311,7 +311,7 @@ class AsyncProfiles(AsyncAPIResource):
 
     @cached_property
     def with_response(self) -> AsyncProfilesWithResponse:
-        """The same methods, returning the body together with the response's metadata. Pages carry `response`."""
+        """The same methods, returning the body, or a list's first page, together with the response's metadata."""
         return AsyncProfilesWithResponse(self)
 
 
@@ -325,6 +325,7 @@ class ProfilesWithResponse:
         self.search = with_response(profiles.search)
         self.batch = with_response(profiles.batch)
         self.get_summary = with_response(profiles.get_summary)
+        self.list_matches = with_response(profiles.list_matches)
         self.list_encounters = with_response(profiles.list_encounters)
         self.list_maps = with_response(profiles.list_maps)
         self.list_operators = with_response(profiles.list_operators)
@@ -344,6 +345,7 @@ class AsyncProfilesWithResponse:
         self.search = async_with_response(profiles.search)
         self.batch = async_with_response(profiles.batch)
         self.get_summary = async_with_response(profiles.get_summary)
+        self.list_matches = async_with_response(profiles.list_matches)
         self.list_encounters = async_with_response(profiles.list_encounters)
         self.list_maps = async_with_response(profiles.list_maps)
         self.list_operators = async_with_response(profiles.list_operators)

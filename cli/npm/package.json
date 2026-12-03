@@ -1,6 +1,6 @@
 {
 	"name": "@stats-cc/cli",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "The stats command line for the stats.cc Rainbow Six Siege API",
 	"keywords": [
 		"cli",
@@ -27,11 +27,11 @@
 	],
 	"type": "module",
 	"optionalDependencies": {
-		"@stats-cc/cli-darwin-arm64": "0.1.0",
-		"@stats-cc/cli-darwin-x64": "0.1.0",
-		"@stats-cc/cli-linux-arm64": "0.1.0",
-		"@stats-cc/cli-linux-x64": "0.1.0",
-		"@stats-cc/cli-win32-x64": "0.1.0"
+		"@stats-cc/cli-darwin-arm64": "0.1.1",
+		"@stats-cc/cli-darwin-x64": "0.1.1",
+		"@stats-cc/cli-linux-arm64": "0.1.1",
+		"@stats-cc/cli-linux-x64": "0.1.1",
+		"@stats-cc/cli-win32-x64": "0.1.1"
 	},
 	"engines": {
 		"node": ">=18"

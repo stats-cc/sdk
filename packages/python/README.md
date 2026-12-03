@@ -16,6 +16,8 @@ It needs Python 3.11 or newer, and runs on [httpx](https://www.python-httpx.org)
 ## Quickstart
 
 ```python
+from itertools import islice
+
 from statscc import StatsCC
 
 client = StatsCC("scc_...")
@@ -23,9 +25,13 @@ client = StatsCC("scc_...")
 profile = client.profiles.get_by_username("pc", "Nordwind")
 print(profile.username, profile.level)
 
-for match in client.profiles.list_matches(profile.id, season="vital-signal"):
+# Iterating fetches the season's matches a page at a time, each page a request, so stop after 10
+for match in islice(client.profiles.list_matches(profile.id, season="vital-signal"), 10):
     print(match.id, match.map, match.scores)
 ```
+
+`Nordwind` is a placeholder: replace it with a real player's username, or the lookup raises `NotFoundError` with kind
+`unknown_profile`.
 
 The same with asyncio:
 
@@ -38,15 +44,18 @@ from statscc import AsyncStatsCC
 async def main() -> None:
     async with AsyncStatsCC("scc_...") as client:
         profile = await client.profiles.get_by_username("pc", "Nordwind")
-        async for match in client.profiles.list_matches(profile.id):
+        # One page of 10. `async for` over list_matches would fetch every page of the history, each one a request
+        page = await client.profiles.list_matches(profile.id, limit=10)
+        for match in page.items:
             print(match.id)
 
 
 asyncio.run(main())
 ```
 
-Get an API key from the [developer dashboard](https://developers.stats.cc). Every route needs one. Only webhook
-verification works without a key.
+Get an API key from the [developer dashboard](https://developers.stats.cc) and send it on every request. For now the API
+still answers a request without a key, limited per address and with none of an application's limits, but it will answer
+401 (`AuthenticationError`) once keys are required. Webhook verification needs no key.
 
 ## Configuration
 
@@ -100,9 +109,10 @@ timeline = client.bans.get_timeline(interval="day")
 client.profiles.request_update("f67508fb-fd32-414e-8c8c-e1dff7b2eb92")
 ```
 
-A key without the scope a route needs raises `MissingScopeError`. The config routes take a key with any scopes, and
-`config.get` never counts against the quota. A list parameter, such as `tags`, is sent once per item, so
-`tags=["Y8S3,Y8S4", "rarity_legendary"]` asks for legendary items from either season.
+An unknown, revoked or expired key raises `AuthenticationError`, and a key without the scope a route needs
+`MissingScopeError`. The config routes take a key with any scopes, and `config.get` never counts against the quota. A
+list parameter, such as `tags`, is sent once per item, so `tags=["Y8S3,Y8S4", "rarity_legendary"]` asks for legendary
+items from either season.
 
 ## Config and slugs
 
@@ -121,9 +131,9 @@ if rank:
 ```
 
 `cached()` fetches the config on the first call, then serves the same copy until it is older than `refresh_interval`.
-Callers that ask while a fetch runs wait for that fetch. When a refetch fails, `cached()` returns the old copy and
-passes the error to `on_refresh_error`. `refresh()` fetches at once and raises when the fetch fails. `config_cache=True`
-turns the cache on with the defaults:
+Callers that ask while a fetch runs wait for that fetch. When a refetch fails, `cached()` returns the old copy, passes
+the error to `on_refresh_error`, and serves the old copy for a minute before it fetches again. `refresh()` fetches at
+once and raises when the fetch fails. `config_cache=True` turns the cache on with the defaults:
 
 | `ConfigCacheOptions` | Default                                                                       |
 | -------------------- | ----------------------------------------------------------------------------- |
@@ -269,16 +279,19 @@ A list method returns a page: `page.data` is its body and `page.items` the entri
 item, fetching the next page when one runs out:
 
 ```python
-page = client.leaderboards.get_ranked(stat="rp", platform="pc")
-print(page.data.pagination.total_items)
+from itertools import islice
 
-for entry in page:
-    print(entry)
+board = client.leaderboards.get_ranked(stat="rp", platform="pc")
+print(board.data.pagination.total_items)
 
-for page in client.items.search(name="black ice").iter_pages():
+# Iterating fetches the next page whenever one runs out, each page a request, so stop after 250 entries
+for entry in islice(board, 250):
+    print(entry.position, entry.profile.username)
+
+for page in islice(client.items.search(name="black ice").iter_pages(), 2):
     print(len(page.items), page.response.request_id)
 
-next_page = page.get_next_page()  # None on the last page
+next_board = board.get_next_page()  # None on the last page
 ```
 
 With `AsyncStatsCC`, `await` a list call for its first page, or `async for` over it for every item:
@@ -286,6 +299,8 @@ With `AsyncStatsCC`, `await` a list call for its first page, or `async for` over
 ```python
 async with AsyncStatsCC() as client:
     first = await client.items.search(name="black ice")
+    print(len(first.items), first.data.pagination.total_items)
+    # `async for` fetches every page of the results, each one a request
     async for item in client.items.search(name="black ice"):
         print(item.name)
 ```
@@ -324,13 +339,18 @@ def receive(body: bytes, headers: Mapping[str, str]) -> int:
     return 204
 ```
 
+A malformed secret, such as the `whsec_...` above left in place, or an empty list of secrets raises a plain
+`StatsCCError` rather than `WebhookVerificationError`, so it reaches your framework as a server error instead of a 400
+that blames the request. A secret is base64, with or without its `whsec_` prefix.
+
 From a framework, pass the raw body: `receive(await request.body(), request.headers)` in FastAPI or Starlette,
 `receive(request.get_data(), request.headers)` in Flask, `receive(request.body, request.headers)` in Django.
 
 `statscc.verify_webhook` is the same function on its own, and takes any headers object with `items()` or a list of
 pairs. It refuses a request missing `webhook-id`, `webhook-timestamp` or `webhook-signature`, one whose timestamp is
-more than `tolerance` seconds (300 by default) from now, and one no signature matches. While you roll a secret, pass
-both:
+more than `tolerance` seconds (300 by default) from now, and one no signature matches. `now` sets the time it checks
+against, in seconds since the Unix epoch or as an aware `datetime`, for a test, and defaults to the system clock. While
+you roll a secret, pass both:
 
 ```python
 event = statscc.verify_webhook(body, headers, [new_secret, old_secret], tolerance=600)

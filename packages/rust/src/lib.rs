@@ -15,6 +15,9 @@
 //! # }
 //! ```
 //!
+//! `Nordwind` is a placeholder for a real player's username: one that matches no profile returns [`Error::NotFound`]
+//! with kind `unknown_profile`
+//!
 //! # Config and slugs
 //!
 //! Responses name game concepts by slug, and each kind of slug has its own type in [`types`], such as

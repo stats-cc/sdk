@@ -114,12 +114,17 @@ func ExampleLeaderboardsService_GetRankedAll() {
 
 	params := statscc.GetRankedLeaderboardParams{Stat: "rp", Platform: "pc"}
 
+	// The iterator fetches the next page whenever one runs out, and each page is a request, so stop early
 	for entry, err := range client.Leaderboards.GetRankedAll(ctx, params) {
 		if err != nil {
 			log.Fatal(err)
 		}
 
 		fmt.Println(entry.Position, entry.Profile.Username)
+
+		if entry.Position >= 250 {
+			break
+		}
 	}
 
 	pager := client.Items.SearchPager(&statscc.SearchItemsParams{Name: statscc.Ptr("black ice")})

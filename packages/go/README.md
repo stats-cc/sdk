@@ -51,6 +51,9 @@ func main() {
 }
 ```
 
+`Nordwind` is a placeholder: replace it with a real player's username, or the lookup fails with an error that matches
+`statscc.ErrNotFound` and `statscc.KindUnknownProfile`.
+
 Field names are the API's in Go form, such as `PlayerSummary` for `player_summary`, so the
 [API reference](https://developers.stats.cc) matches your code.
 
@@ -77,8 +80,10 @@ client := statscc.NewClient(
 )
 ```
 
-- The key is a secret key or a publishable one (`scc_pub_...`). Every route needs one. Only webhook verification works
-  without, and `statscc.WithoutAPIKey()` sends none even when `STATSCC_API_KEY` is set
+- The key is a secret key or a publishable one (`scc_pub_...`). Send one on every request. For now the API still answers
+  a request without a key, limited per address and with none of an application's limits, but it will answer 401
+  (`statscc.ErrAuthentication`) once keys are required. Webhook verification needs no key, and `statscc.WithoutAPIKey()`
+  sends none even when `STATSCC_API_KEY` is set
 - A `*Client` is safe for concurrent use: create one and share it
 - Options are checked when a request is made, so an invalid base URL or header returns a `*statscc.ConfigError` from
   each call
@@ -150,8 +155,8 @@ func printRank(ctx context.Context, profileID string) error {
 }
 ```
 
-- Callers that ask while a fetch is in flight share it. When a refetch fails, `Cached` keeps returning the old copy and
-  passes the error to `OnRefreshError`
+- Callers that ask while a fetch is in flight share it. When a refetch fails, `Cached` keeps returning the old copy,
+  passes the error to `OnRefreshError`, and fetches again only once a minute has passed
 - `Refresh` fetches now, whatever the copy's age. `Config.Get` always fetches and never touches the cache
 - `ConfigCacheOptions` also takes a `Locale` and a `Now` clock. `statscc.NewSiegeConfig(entity)` wraps a config you
   fetched yourself
@@ -258,12 +263,17 @@ A list method returns one page. Its `All` form is an iterator over every item, a
 ```go
 params := statscc.GetRankedLeaderboardParams{Stat: "rp", Platform: "pc"}
 
+// The iterator fetches the next page whenever one runs out, and each page is a request, so stop early
 for entry, err := range client.Leaderboards.GetRankedAll(ctx, params) {
 	if err != nil {
 		log.Fatal(err)
 	}
 
 	fmt.Println(entry.Position, entry.Profile.Username)
+
+	if entry.Position >= 250 {
+		break
+	}
 }
 
 pager := client.Items.SearchPager(&statscc.SearchItemsParams{Name: statscc.Ptr("black ice")})
@@ -314,7 +324,10 @@ http.Handle("POST /webhooks/statscc", webhook.Handler(func(ctx context.Context, 
 
 - To verify by hand, pass the raw body to `webhook.Verify(payload, r.Header)`. A body parsed and encoded again will not
   verify. `client.Webhooks.Verify(payload, header, secrets...)` does the same in one call
-- A request more than 5 minutes old or early is refused. `webhook.WithTolerance(d)` changes that
+- A request more than 5 minutes old or early is refused. `webhook.WithTolerance(d)` changes that, and
+  `webhook.VerifyAt(payload, header, now)` checks against `now`, a `time.Time`, in place of the system clock, for a test
+- `NewWebhook` returns a `*statscc.ConfigError` for a malformed secret or for none. A secret is base64, with or without
+  its `whsec_` prefix
 - A failure is a `*statscc.WebhookVerificationError` whose `Reason`, such as `statscc.ErrWebhookNoMatchingSignature`,
   says why
 - Answer quickly: a request that fails or takes longer than 10 s is retried with the same `event.ID`, so skip duplicates

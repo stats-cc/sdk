@@ -97,6 +97,31 @@ describe("config.cached", () => {
 		expect(errors.map((error) => error.name)).toEqual(["AuthenticationError"]);
 	});
 
+	it("waits a minute after a failed refetch before trying again, serving the old copy meanwhile", async () => {
+		const { client, requests, errors, advance } = cachingClient([
+			documentResponse("get_config"),
+			fixtureResponse("unauthorized"),
+			fixtureResponse("unauthorized"),
+			documentResponse("get_config"),
+		]);
+
+		const first = await client.config.cached();
+		advance(HOUR_MS + 1);
+		expect(await client.config.cached()).toBe(first);
+		advance(59_999);
+		expect(await client.config.cached()).toBe(first);
+		expect(requests).toHaveLength(2);
+
+		advance(1);
+		expect(await client.config.cached()).toBe(first);
+		advance(60_000);
+		const next = await client.config.cached();
+
+		expect(next).not.toBe(first);
+		expect(requests).toHaveLength(4);
+		expect(errors).toHaveLength(2);
+	});
+
 	it("reports a failed refetch once, however many callers waited on it", async () => {
 		const { client, errors, advance } = cachingClient([
 			documentResponse("get_config"),

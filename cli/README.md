@@ -24,7 +24,9 @@ system's keychain. `stats logout` removes it.
 - `--api-key` wins over both, for one command
 - `stats login --with-key < key.txt` stores a key read from standard input
 
-Every command that calls the API needs a key. `stats webhooks listen` does not.
+Use a key with every command that calls the API. For now the API still answers a request without one, limited per
+address and with none of an application's limits, so a command run before `stats login` may work, but it will answer
+`401` once keys are required. `stats webhooks listen` needs no key.
 
 ## Look things up
 
@@ -40,11 +42,13 @@ stats matches get 7d1faf77-1b21-4ad3-b6df-3368e087a9f4
 stats matches recent
 
 stats leaderboards ranked --stat rp --platform pc --limit 100
-stats leaderboards standard --stat kd --platform console
+stats leaderboards standard --stat kills --platform console
 
-stats items search "black ice" --tag Y8S3,Y8S4 --tag rarity_legendary
+stats items search "black ice" --tag Y1S1,Y1S2 --tag rarity_superrare
 stats items get c733b8f9-d464-1b93-ba92-765ed981ae5c
 ```
+
+`Nordwind` is a placeholder: replace it with a real player's username, or the command fails with `404 unknown_profile`.
 
 ```
 $ stats profiles get Nordwind --platform pc
@@ -60,14 +64,19 @@ Ranked, Vital Signal
 
 - Commands print a summary for people. Add `--json` for the API's JSON, to pipe into `jq` or a script
 - Lists page through the API up to `--limit`, and each page counts against your quota
-- When a response carries quota state, the quota left is printed to standard error after the result
+- When standard error is a terminal and the response carries quota state, the quota left is printed there after the
+  result, except with `--json`. A failed command prints the quota left with its error whenever the response carried it
+- `stats leaderboards ranked` and `stats leaderboards standard` rank by `--stat`: `rp` (ranked only, and the ranked
+  default), `wins` (the standard default), `losses`, `abandons`, `kills` or `deaths`, the stats the API documents for
+  both boards
 
 ## Config and slugs
 
 The API names seasons, ranks, playlists and other game concepts by slug, such as `v7-champion-i` or `ranked`, and its
-config says what each one means. A summary shows the name in place of the slug, reading the config at most once a run
-and only when it needs it, as `stats profiles get` does for the season and ranks. Config never counts against your
-quota. `--json` prints the slugs as the API sent them and reads no config. An option that takes a slug, such as
+config says what each one means. `stats profiles get` shows the season and ranks by name, reading the config once for
+that, and config never counts against your quota. Every other summary, such as `stats profiles search`,
+`stats profiles matches`, `stats matches get`, `stats matches recent` and `stats webhooks listen`, prints slugs as the
+API sent them. `--json` prints the slugs as the API sent them and reads no config. An option that takes a slug, such as
 `--playlist` or `--platform`, takes it as the API spells it.
 
 ## Webhooks
@@ -98,7 +107,7 @@ error: 400 validation_failure: Validation failure (request id req_01jcq7w8zk5m3n
 fails the check gets `400`, and the reason is printed.
 
 ```sh
-stats webhooks listen --secret whsec_... --port 4242
+stats webhooks listen --secret whsec_...
 ```
 
 Point a tunnel at it, such as `cloudflared tunnel --url http://localhost:4242`, set the tunnel's URL on your endpoint in
@@ -121,6 +130,9 @@ Listening for webhooks on http://127.0.0.1:4242
 | `--host`      | `127.0.0.1`              | the address to listen on                                   |
 | `--tolerance` | `300`                    | seconds a `webhook-timestamp` may be from now              |
 | `--json`      |                          | print each event's JSON instead of a summary               |
+
+While you roll a secret, pass both, as `--secret <new> --secret <old>`, or put both in `STATSCC_WEBHOOK_SECRET`
+separated by a comma: `STATSCC_WEBHOOK_SECRET=whsec_new...,whsec_old...`.
 
 ## Errors
 

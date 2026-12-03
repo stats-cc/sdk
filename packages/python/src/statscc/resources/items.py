@@ -38,7 +38,7 @@ class Items(SyncAPIResource):
 
     @cached_property
     def with_response(self) -> ItemsWithResponse:
-        """The same methods, returning the body together with the response's metadata. Pages carry `response`."""
+        """The same methods, returning the body, or a list's first page, together with the response's metadata."""
         return ItemsWithResponse(self)
 
 
@@ -58,7 +58,7 @@ class AsyncItems(AsyncAPIResource):
 
     @cached_property
     def with_response(self) -> AsyncItemsWithResponse:
-        """The same methods, returning the body together with the response's metadata. Pages carry `response`."""
+        """The same methods, returning the body, or a list's first page, together with the response's metadata."""
         return AsyncItemsWithResponse(self)
 
 
@@ -66,6 +66,7 @@ class ItemsWithResponse:
     """`Items` methods that return an `APIResponse`."""
 
     def __init__(self, items: Items) -> None:
+        self.search = with_response(items.search)
         self.get = with_response(items.get)
 
 
@@ -73,4 +74,5 @@ class AsyncItemsWithResponse:
     """`AsyncItems` methods that return an `APIResponse`."""
 
     def __init__(self, items: AsyncItems) -> None:
+        self.search = async_with_response(items.search)
         self.get = async_with_response(items.get)

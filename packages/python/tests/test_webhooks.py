@@ -17,6 +17,7 @@ from statscc import (
     MatchEndedEvent,
     ProfileUpdatedEvent,
     StatsCC,
+    StatsCCError,
     WebhookVerificationError,
     verify_signature,
     verify_webhook,
@@ -184,15 +185,22 @@ def test_rejects_a_body_that_is_not_json_once_the_signature_matches() -> None:
 
 def test_refuses_a_parsed_object_in_place_of_the_raw_body() -> None:
     secret = new_secret()
-    with pytest.raises(TypeError):
+    with pytest.raises(StatsCCError):
         verify_webhook(json.loads(BODY), headers(secret), secret, now=NOW)
 
 
-def test_refuses_a_secret_that_is_not_base64_and_an_empty_secret_list() -> None:
-    with pytest.raises(ValueError, match="base64"):
-        verify_webhook(BODY, headers(new_secret()), "whsec_!!!", now=NOW)
-    with pytest.raises(ValueError, match="at least one secret"):
-        verify_webhook(BODY, headers(new_secret()), [], now=NOW)
+@pytest.mark.parametrize("secret", ["whsec_...", "whsec_!!!", "whsec_", "", []])
+@pytest.mark.parametrize("sent", ["signed", "unsigned"])
+def test_refuses_a_malformed_secret_or_none_as_a_configuration_error(secret: str | list[str], sent: str) -> None:
+    request = headers(new_secret()) if sent == "signed" else {}
+    with pytest.raises(StatsCCError, match=r"base64|at least one secret") as raised:
+        verify_webhook(BODY, request, secret, now=NOW)
+    assert not isinstance(raised.value, WebhookVerificationError)
+
+
+def test_accepts_a_secret_without_its_prefix() -> None:
+    secret = new_secret()
+    assert verify_webhook(BODY, headers(secret), secret.removeprefix("whsec_"), now=NOW).id == ID
 
 
 def test_checks_the_current_time_by_default() -> None:

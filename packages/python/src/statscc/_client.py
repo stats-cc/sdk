@@ -106,6 +106,9 @@ class StatsCC(_BaseClient):
     client = StatsCC("scc_...")
     profile = client.profiles.get_by_username("pc", "Nordwind")
     ```
+
+    `Nordwind` is a placeholder for a real player's username: one that matches no profile raises `NotFoundError` with
+    kind `unknown_profile`.
     """
 
     config: Config
@@ -194,6 +197,9 @@ class AsyncStatsCC(_BaseClient):
     async with AsyncStatsCC("scc_...") as client:
         profile = await client.profiles.get_by_username("pc", "Nordwind")
     ```
+
+    `Nordwind` is a placeholder for a real player's username: one that matches no profile raises `NotFoundError` with
+    kind `unknown_profile`.
     """
 
     config: AsyncConfig

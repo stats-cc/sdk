@@ -13,6 +13,10 @@ use crate::request::ConfigParams;
 
 const DEFAULT_REFRESH_INTERVAL: Duration = Duration::from_secs(3600);
 
+/// How long [`Config::cached`](crate::resources::Config::cached) keeps serving a stale copy after a failed fetch before
+/// it tries again
+const RETRY_AFTER_FAILURE: Duration = Duration::from_secs(60);
+
 /// The clock the cache reads staleness from
 type Clock = Arc<dyn Fn() -> SystemTime + Send + Sync>;
 
@@ -63,7 +67,8 @@ pub(crate) struct ConfigCache {
 #[derive(Default)]
 struct State {
     config: Option<SiegeConfig>,
-    last_failed: bool,
+    /// When the latest fetch failed, `None` once one succeeds
+    failed_at: Option<SystemTime>,
 }
 
 impl ConfigCacheOptions {
@@ -87,7 +92,8 @@ impl ConfigCacheOptions {
     }
 
     /// Called with the error of each failed refresh that does not reach a caller: a background refresh, and a refetch
-    /// of a stale copy that [`Config::cached`](crate::resources::Config::cached) answered with the old copy instead
+    /// of a stale copy that [`Config::cached`](crate::resources::Config::cached) answered with the old copy instead.
+    /// After a failure, `cached` serves the old copy for a minute before it fetches again
     pub fn on_refresh_error(
         mut self,
         on_refresh_error: impl Fn(&Error) + Send + Sync + 'static,
@@ -156,7 +162,7 @@ impl ConfigCache {
 
     /// The cached copy, fetched first when there is none or it is older than the refresh interval. A caller that
     /// waited on another's fetch takes its result rather than fetching again. A failed refetch of a stale copy goes to
-    /// `on_refresh_error` and the stale copy is returned
+    /// `on_refresh_error` and the stale copy is returned, without another fetch until [`RETRY_AFTER_FAILURE`] passes
     pub(crate) async fn cached(&self, client: &StatsCC) -> Result<SiegeConfig> {
         let seen = self.attempts.load(Ordering::Acquire);
         let mut state = self.state.lock().await;
@@ -164,7 +170,7 @@ impl ConfigCache {
         if let Some(config) = &state.config {
             let joined = self.attempts.load(Ordering::Acquire) != seen;
 
-            if joined || !self.is_stale(config) {
+            if joined || !self.is_stale(config) || self.failed_recently(&state) {
                 return Ok(config.clone());
             }
         }
@@ -188,7 +194,7 @@ impl ConfigCache {
         let mut state = self.state.lock().await;
 
         if self.attempts.load(Ordering::Acquire) != seen
-            && !state.last_failed
+            && state.failed_at.is_none()
             && let Some(config) = &state.config
         {
             return Ok(config.clone());
@@ -212,7 +218,7 @@ impl ConfigCache {
 
         let result = client.config().get().params(params).await;
         self.attempts.fetch_add(1, Ordering::Release);
-        state.last_failed = result.is_err();
+        state.failed_at = result.is_err().then(|| self.now());
 
         let config = SiegeConfig::new(result?, self.now());
         state.config = Some(config.clone());
@@ -224,6 +230,16 @@ impl ConfigCache {
         self.now()
             .duration_since(config.fetched_at())
             .is_ok_and(|age| age > self.options.refresh_interval)
+    }
+
+    /// Whether the latest fetch failed less than [`RETRY_AFTER_FAILURE`] ago. A clock that moved back counts as recent
+    fn failed_recently(&self, state: &State) -> bool {
+        state.failed_at.is_some_and(|failed_at| {
+            !self
+                .now()
+                .duration_since(failed_at)
+                .is_ok_and(|since| since >= RETRY_AFTER_FAILURE)
+        })
     }
 
     fn now(&self) -> SystemTime {

@@ -1,6 +1,6 @@
 [package]
 name = "statscc"
-version = "0.1.0"
+version = "0.1.1"
 description = "Rust SDK for the stats.cc Rainbow Six Siege API"
 documentation = "https://docs.rs/statscc"
 homepage = "https://github.com/stats-cc/sdk/tree/main/packages/rust#readme"

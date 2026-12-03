@@ -44,7 +44,7 @@ func (e *MissingHeaderError) Unwrap() error {
 func ParseSecret(secret string) ([]byte, error) {
 	key, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(strings.TrimSpace(secret), secretPrefix))
 	if err != nil || len(key) == 0 {
-		return nil, errors.New("a webhook secret is not whsec_ followed by base64")
+		return nil, errors.New("a webhook secret is not base64, after an optional whsec_ prefix")
 	}
 
 	return key, nil

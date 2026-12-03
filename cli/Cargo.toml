@@ -1,6 +1,6 @@
 [package]
 name = "statscc-cli"
-version = "0.1.0"
+version = "0.1.1"
 description = "The stats command line tool for the stats.cc Rainbow Six Siege API"
 homepage = "https://github.com/stats-cc/sdk/tree/main/cli#readme"
 readme = "README.md"

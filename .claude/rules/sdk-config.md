@@ -9,12 +9,12 @@ taste. `openapi/slugs.json` lists which fields and parameters carry which slug, 
 One type per config collection, 23 in all, named in `openapi/slugs.json` under `type`: `SeasonSlug`, `RankSlug`,
 `MapSlug` and so on, with Go's `CTUSlug` the one spelling that differs.
 
-| Language   | Form                                                                                                                                                                     | Made from a plain string         |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
-| TypeScript | `type RankSlug = string & { readonly [slugKind]: "rank" }`, over a `unique symbol` that is never exported, plus a function of the same name that casts                   | `RankSlug("v7-gold-ii")`         |
-| Python     | `RankSlug = NewType("RankSlug", str)`                                                                                                                                    | `RankSlug("v7-gold-ii")`         |
-| Rust       | `pub struct RankSlug(pub String)`, `#[serde(transparent)]`, deriving what the generator gives `RequestId`, with `From<&str>`, `From<String>`, `AsRef<str>` and `Display` | `RankSlug::from("v7-gold-ii")`   |
-| Go         | `type RankSlug string`                                                                                                                                                   | `statscc.RankSlug("v7-gold-ii")` |
+| Language   | Form                                                                                                                                                                                        | Made from a plain string         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| TypeScript | `type RankSlug = string & { readonly [slugKind]: "rank" }`, over a `unique symbol` that is never exported, plus a function of the same name that casts                                      | `RankSlug("v7-gold-ii")`         |
+| Python     | `RankSlug = NewType("RankSlug", str)`                                                                                                                                                       | `RankSlug("v7-gold-ii")`         |
+| Rust       | `pub struct RankSlug(pub String)`, `#[serde(transparent)]`, deriving what the generator gives `RequestId`, with `From<&str>`, `From<String>`, `From<&RankSlug>`, `AsRef<str>` and `Display` | `RankSlug::from("v7-gold-ii")`   |
+| Go         | `type RankSlug string`                                                                                                                                                                      | `statscc.RankSlug("v7-gold-ii")` |
 
 - The generator emits the slug types from `openapi/slugs.json` and uses them for every field and parameter it lists: the
   value itself (`value`), the elements of an array (`items`), the keys of a map (`keys`), and the keys of a map's inner
@@ -58,6 +58,10 @@ the options alone in Rust and Go. Once on:
 - `refresh()` forces a fetch, joining one already in flight, and fails with the fetch's error
 - When a refetch of a stale copy fails, `cached()` returns the old copy and passes the error to `onRefreshError`. With
   no copy yet, it fails with the error
+- After any failed fetch, `cached()` serves the stale copy without fetching for one minute, read from `now`, and fetches
+  again on the first call after that. A fixed constant, not an option, named `RETRY_AFTER_FAILURE_MS` in TypeScript,
+  `RETRY_AFTER_FAILURE` in Python and Rust, and `configRetryAfterFailure` in Go. It holds back only `cached()`:
+  `refresh()` and background refresh fetch when asked, and with no copy yet every `cached()` fetches
 - `onRefreshError` hears of each failed fetch once, however many callers, background refresh included, waited on it
 - The cache fetches in `locale` when set, else in English, and holds that one locale
 - Staleness is read from `now`, which defaults to the system clock, so a test fixes it as webhook verification's `now`
@@ -156,7 +160,8 @@ place of its slug. `--json` prints the API's response as it came and reads no co
 
 Each SDK tests the cache's own logic against the config example the document carries, served by the test's local server
 or transport: one request for many `cached()` calls, one fetch for concurrent callers, a refetch once the copy is older
-than the interval by a fixed `now`, a failed refetch returning the old copy and reaching `onRefreshError`, and
-`refresh()` failing with the error. Background refresh is tested with the language's fake timers where it has them, such
-as Vitest's and `tokio::time::pause`, and otherwise with a short interval and a bounded wait, never a bare sleep. A type
-test proves a slug of the wrong kind is refused, in the language's own type test form.
+than the interval by a fixed `now`, a failed refetch returning the old copy and reaching `onRefreshError`, no second
+fetch until a minute after that failure, and `refresh()` failing with the error. Background refresh is tested with the
+language's fake timers where it has them, such as Vitest's and `tokio::time::pause`, and otherwise with a short interval
+and a bounded wait, never a bare sleep. A type test proves a slug of the wrong kind is refused, in the language's own
+type test form.
