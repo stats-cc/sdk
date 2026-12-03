@@ -13,13 +13,15 @@ the other options, and in Go `statscc.NewClient("scc_...", statscc.WithTimeout(.
 
 | Option          | Default                                                                 |
 | --------------- | ----------------------------------------------------------------------- |
-| API key         | `STATSCC_API_KEY`, or none: only webhook verification works without one |
+| API key         | `STATSCC_API_KEY`, or none                                              |
 | `baseURL`       | `STATSCC_BASE_URL`, then `https://api.stats.cc/siege`                   |
 | `timeout`       | 30 s per attempt, a timed-out attempt being retried                     |
 | `maxRetries`    | 2                                                                       |
 | `maxRetryDelay` | 60 s: a longer `Retry-After` throws at once, and the backoff ignores it |
 | `headers`       | none                                                                    |
 
+Without a key, webhook verification works and a request goes out with no `x-api-key`. The API serves such a request for
+now, limited per address, and will answer `401` once keys are required, which each README says where it covers keys.
 Requests send `x-api-key`, and outside a browser `user-agent: stats-cc-sdk-<language>/<version>`. Each call takes
 per-request `timeout`, `maxRetries`, `headers` and a cancellation signal.
 
@@ -111,7 +113,8 @@ sent.
 - `webhook-id` is the event's `id`, `evt_` and a ULID, repeated on every retry of the same event, so a receiver skips
   duplicates by it
 - refuse a timestamp more than `tolerance` seconds (default 300) from now in either direction
-- the HMAC-SHA256 key is the base64 after `whsec_`, the signed content is `{id}.{timestamp}.{body}` over the raw bytes
+- the HMAC-SHA256 key is the base64 after `whsec_`, the prefix being optional, and the signed content is
+  `{id}.{timestamp}.{body}` over the raw bytes
 - the header holds space-separated `v1,<base64>` signatures, one per valid secret during a roll; accept a request when
   any `v1` signature matches any secret, compared in constant time, and ignore other versions
 - a signature-only check runs the same header, timestamp and signature checks and leaves the body unparsed, for a
@@ -119,6 +122,11 @@ sent.
   `verify_signature` and `webhooks.verify_signature` in Python, which return the body's bytes, and
   `Webhook::verify_signature` in Rust and `(*Webhook).VerifySignature` in Go, which return only whether it verified.
   Each takes `now` as `verify` does
+- a secret that is not base64, or decodes to nothing, and an empty list of secrets are the receiver's configuration, not
+  the request's fault: `StatsCCError` in TypeScript and Python, before any header is read, `Error::Config` from Rust's
+  `Webhook` constructors and `*ConfigError` from Go's `NewWebhook`. None is a `WebhookVerificationError`, so a handler
+  that answers 400 to one lets a misconfiguration through as a server error. The message says the secret is not base64
+  after an optional `whsec_` prefix
 - events are `match.ended` and `profile.updated`, discriminated on `type`. An event of another type is returned rather
   than refused: Rust's `WebhookEventData::Unknown`, Python's `UnknownWebhookEvent`, Go's `*UnknownEventData`, and in
   TypeScript the body as received, so a handler keeps a default branch

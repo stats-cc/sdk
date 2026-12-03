@@ -49,6 +49,8 @@ stats login
 stats profiles get Nordwind --platform pc
 ```
 
+`Nordwind` is a placeholder: replace it with a real player's username, or the lookup fails with `404 unknown_profile`.
+
 When no key is passed, every SDK and the CLI read it from `STATSCC_API_KEY`, and the base URL from `STATSCC_BASE_URL`.
 
 ## Contributing
