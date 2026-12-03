@@ -22,6 +22,9 @@ from .types.siege import ConfigEntity
 DEFAULT_REFRESH_INTERVAL = 3600.0
 """Seconds a cached config is served before the next call refetches it."""
 
+RETRY_AFTER_FAILURE = 60.0
+"""Seconds `cached()` keeps serving a stale copy after a failed fetch before it tries again."""
+
 _log = logging.getLogger("statscc")
 
 _Outcome = SiegeConfig | StatsCCError
@@ -46,7 +49,7 @@ class ConfigCacheOptions:
 
     on_refresh_error: Callable[[StatsCCError], None] | None = None
     """Called with the error when a stale copy is served because its refetch failed, and on each failed background
-    refresh."""
+    refresh. After a failure, `cached()` serves the stale copy for a minute before it fetches again."""
 
     def __post_init__(self) -> None:
         if self.refresh_interval <= 0:
@@ -68,13 +71,21 @@ class _CacheState:
         self.reported: StatsCCError | None = None
         """The failure last passed to `on_refresh_error`, so a fetch that several callers saw fail is reported once."""
 
-    def fresh_copy(self) -> SiegeConfig | None:
-        """The copy, unless there is none yet or it is older than `refresh_interval`."""
-        copy = self.copy
+        self.failed_at: datetime | None = None
+        """When the latest fetch failed, or `None` when it succeeded."""
 
-        if copy is None or self.now() - copy.fetched_at > timedelta(seconds=self.options.refresh_interval):
+    def servable_copy(self) -> SiegeConfig | None:
+        """The copy, unless there is none yet or it is stale, a stale one being served within a minute of a failure."""
+        copy = self.copy
+        if copy is None:
             return None
-        return copy
+
+        now = self.now()
+        if now - copy.fetched_at <= timedelta(seconds=self.options.refresh_interval):
+            return copy
+        if self.failed_at is not None and now - self.failed_at < timedelta(seconds=RETRY_AFTER_FAILURE):
+            return copy
+        return None
 
     def now(self) -> datetime:
         return self.options.now() if self.options.now is not None else datetime.now(UTC)
@@ -83,9 +94,11 @@ class _CacheState:
         """Record how a fetch ended: a new copy, or the error that left the old one in place."""
         if isinstance(result, StatsCCError):
             self.latest = result
+            self.failed_at = self.now()
         else:
             self.copy = SiegeConfig(data=result, fetched_at=self.now())
             self.latest = self.copy
+            self.failed_at = None
 
         self.fetches += 1
         return self.latest
@@ -131,9 +144,9 @@ class SyncConfigCache:
         self._background: set[BackgroundRefresh] = set()
 
     def cached(self, fetch: Callable[[], ConfigEntity]) -> SiegeConfig:
-        """The copy, fetched first when there is none or it is stale."""
+        """The copy, fetched first when there is none or it is stale, unless a fetch failed less than a minute ago."""
         seen = self._state.fetches
-        copy = self._state.fresh_copy()
+        copy = self._state.servable_copy()
 
         if copy is not None:
             return copy
@@ -196,9 +209,9 @@ class AsyncConfigCache:
         self._background: set[AsyncBackgroundRefresh] = set()
 
     async def cached(self, fetch: Callable[[], Awaitable[ConfigEntity]]) -> SiegeConfig:
-        """The copy, fetched first when there is none or it is stale."""
+        """The copy, fetched first when there is none or it is stale, unless a fetch failed less than a minute ago."""
         seen = self._state.fetches
-        copy = self._state.fresh_copy()
+        copy = self._state.servable_copy()
 
         if copy is not None:
             return copy

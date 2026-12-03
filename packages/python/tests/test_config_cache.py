@@ -99,6 +99,29 @@ def test_a_failed_refetch_serves_the_old_copy_and_reports_the_error() -> None:
     assert [error.status for error in errors if isinstance(error, APIError)] == [403]
 
 
+def test_a_failed_refetch_waits_a_minute_before_trying_again() -> None:
+    clock = Clock()
+    errors: list[StatsCCError] = []
+    api = FakeAPI([config(), failure(), failure(), config()])
+    options = ConfigCacheOptions(refresh_interval=60, now=clock, on_refresh_error=errors.append)
+    client = api.client(config_cache=options)
+    first = client.config.cached()
+    clock.advance(61)
+
+    assert client.config.cached() is first
+    clock.advance(59.999)
+    assert client.config.cached() is first
+    assert len(api.requests) == 2
+
+    clock.advance(0.001)
+    assert client.config.cached() is first
+    clock.advance(60)
+
+    assert client.config.cached() is not first
+    assert len(api.requests) == 4
+    assert len(errors) == 2
+
+
 def test_a_failed_fetch_is_reported_once_however_many_callers_saw_it() -> None:
     errors: list[StatsCCError] = []
     state = _CacheState(ConfigCacheOptions(on_refresh_error=errors.append))

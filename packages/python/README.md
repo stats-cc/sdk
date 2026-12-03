@@ -121,8 +121,8 @@ if rank:
 ```
 
 `cached()` fetches the config on the first call, then serves the same copy until it is older than `refresh_interval`.
-Callers that ask while a fetch runs wait for that fetch. When a refetch fails, `cached()` returns the old copy and
-passes the error to `on_refresh_error`. `refresh()` fetches at once and raises when the fetch fails. `config_cache=True`
+Callers that ask while a fetch runs wait for that fetch. When a refetch fails, `cached()` returns the old copy, passes
+the error to `on_refresh_error`, and serves the old copy for a minute before it fetches again. `refresh()` fetches at once and raises when the fetch fails. `config_cache=True`
 turns the cache on with the defaults:
 
 | `ConfigCacheOptions` | Default                                                                       |
