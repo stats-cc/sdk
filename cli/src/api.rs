@@ -131,6 +131,7 @@ pub async fn leaderboards(client: StatsCC, command: Leaderboards, json: bool) ->
     let stat = args
         .stat
         .unwrap_or_else(|| if ranked { "rp" } else { "wins" }.to_owned());
+
     let limit = usize::try_from(args.limit)?;
     let per_page = Some(args.limit.min(LIST_PAGE));
 
