@@ -26,6 +26,9 @@ for (const match of matches) {
 }
 ```
 
+`Nordwind` is a placeholder: replace it with a real player's username, or the lookup throws `NotFoundError` with kind
+`unknown_profile`.
+
 Parameters and fields keep the API's `snake_case` names, so the [API reference](https://developers.stats.cc) reads the
 same as your code. Game concepts such as maps and ranks come back as slugs, which the [config](#config-and-slugs) turns
 into display names.
@@ -89,7 +92,9 @@ One method per operation. Path parameters come first, then the query or body, th
 | `webhooks.verify({ payload, headers, secret })`          | none, verifies a request you received         |                       |
 | `webhooks.verifySignature({ payload, headers, secret })` | none, verifies a request without parsing it   |                       |
 
-- A missing key throws `AuthenticationError`, and a missing scope `MissingScopeError`
+- Send a key on every request. For now the API still answers a request without one, limited per address and with none of
+  an application's limits, but it will answer 401 (`AuthenticationError`) once keys are required
+- An unknown, revoked or expired key throws `AuthenticationError`, and a missing scope `MissingScopeError`
 - Config and webhook subscriptions never count against the quota, and `config.get` is not rate limited
 - An array parameter is sent once per item: `{ tags: ["Y8S3,Y8S4", "rarity_legendary"] }` asks for legendary items from
   either season
@@ -234,13 +239,15 @@ Awaiting a list method gives one page. `for await` walks every item, fetching pa
 collects items, and `pages()` walks whole pages.
 
 ```ts
+// `for await` fetches the next page whenever one runs out, and each page is a request, so stop early
 for await (const entry of statscc.leaderboards.getRanked({ stat: "rp", platform: "pc" })) {
 	console.log(entry.position, entry.profile.username);
+	if (entry.position >= 250) break;
 }
 
-const items = await statscc.items.search({ tags: ["black-ice"] }).toArray({ maxItems: 250 });
+const items = await statscc.items.search({ name: "black ice" }).toArray({ maxItems: 250 });
 
-for await (const page of statscc.items.search({ per_page: 100 }).pages()) {
+for await (const page of statscc.items.search({ name: "black ice", per_page: 100 }).pages()) {
 	console.log(page.pagination.page, "of", page.pagination.total_pages);
 }
 
@@ -302,6 +309,11 @@ app.post("/webhooks/statscc", express.raw({ type: "application/json" }), async (
 ```
 
 - A request more than 5 minutes old or ahead is refused. Set `tolerance`, in seconds, to change that
+- `now` is the time the timestamp is checked against, in milliseconds since the Unix epoch as `Date.now()` returns it,
+  which it defaults to. Set it in a test
+- A malformed secret, such as a `whsec_...` placeholder, or an empty list of secrets throws a plain `StatsCCError`
+  rather than `WebhookVerificationError`, so the handler above lets it through as a server error instead of a 400 that
+  blames the request. A secret is base64, with or without its `whsec_` prefix
 - Answer with a 2xx quickly and do slow work after. A request that fails or takes over 10 s is retried with the same
   `event.id` (`evt_...`), so use it to skip duplicates
 - `statscc.webhooks.verify(...)` does the same from a client
@@ -340,7 +352,7 @@ await statscc.webhooks.profiles.remove(endpoint.id, { profile_ids: [profileId] }
 - `add` and `remove` take 1 to 100 ids a call
 - Going past the application's subscription cap throws `ConflictError` (`subscription_limit_reached`) and adds none
 - An endpoint id is `wh_...`. One the application does not own throws `NotFoundError` (`unknown_webhook`), and a
-  malformed one `ValidationError` (`invalid_id`)
+  malformed one `ValidationError`, whose `kind` is `validation_failure` and whose `issues[0].kind` is `invalid_id`
 
 ## Types
 
