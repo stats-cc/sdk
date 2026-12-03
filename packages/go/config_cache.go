@@ -9,8 +9,8 @@ import (
 // defaultConfigRefreshInterval is how old the cached config grows before it is fetched again, unless set otherwise.
 const defaultConfigRefreshInterval = time.Hour
 
-// configRetryAfterFailure is how long [ConfigService.Cached] keeps returning a stale copy after a failed fetch before it
-// tries again.
+// configRetryAfterFailure is how long [ConfigService.Cached] keeps returning a stale copy after a failed fetch before
+// it tries again.
 const configRetryAfterFailure = time.Minute
 
 // ConfigCacheOptions configures the config cache that [WithConfigCache] turns on. The zero value of each field is its
@@ -93,8 +93,8 @@ func (c *configCache) refresh(ctx context.Context) (*SiegeConfig, error) {
 	return c.wait(ctx, c.join(ctx))
 }
 
-// freshOrJoin returns the copy while it is fresh, or stale within a minute of a failed fetch. Otherwise it joins a fetch and returns it beside the stale copy, if
-// there is one.
+// freshOrJoin returns the copy while it is fresh, or stale within a minute of a failed fetch. Otherwise it joins a
+// fetch and returns it beside the stale copy, if there is one.
 func (c *configCache) freshOrJoin(ctx context.Context) (*SiegeConfig, *configFetch) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
