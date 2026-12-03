@@ -114,8 +114,8 @@ Each kind of slug has its own type, such as `SeasonSlug`, `RankSlug` and `MapSlu
 `{ season: "y11s4" }`. To look up a slug you hold as a string, wrap it: `config.rank(RankSlug("v7-gold-ii"))`.
 
 `cached()` fetches the config the first time, then returns the same copy until it is older than `refreshInterval`, an
-hour by default. If a later fetch fails, it keeps the old copy and calls `onRefreshError`. To keep the copy fresh on a
-timer instead, start a background refresh:
+hour by default. If a later fetch fails, it keeps the old copy, calls `onRefreshError`, and serves the old copy for a
+minute before it fetches again. To keep the copy fresh on a timer instead, start a background refresh:
 
 ```ts
 const statscc = new StatsCC("scc_...", {

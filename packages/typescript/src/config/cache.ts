@@ -3,6 +3,8 @@ import { SiegeConfig } from "../generated/siege-config.js";
 import type { ConfigEntity } from "../generated/siege.js";
 
 const DEFAULT_REFRESH_INTERVAL_MS = 3_600_000;
+/** How long `cached()` keeps serving a stale copy after a failed fetch before it tries again */
+const RETRY_AFTER_FAILURE_MS = 60_000;
 
 /** How the client keeps its copy of `GET /v2/config`, turned on by the `configCache` client option */
 export interface ConfigCacheOptions {
@@ -17,7 +19,8 @@ export interface ConfigCacheOptions {
 	now?: (() => Date) | undefined;
 	/**
 	 * Receives the error of a failed refresh that left an older copy in use, and of each failed background refresh. A
-	 * failure with no copy to fall back on is thrown instead
+	 * failure with no copy to fall back on is thrown instead. After a failure, `cached()` serves the older copy for a
+	 * minute before it fetches again
 	 */
 	onRefreshError?: ((error: StatsCCError) => void) | undefined;
 }
@@ -41,6 +44,8 @@ export class ConfigCache {
 	readonly #onRefreshError: ((error: StatsCCError) => void) | undefined;
 	#current: SiegeConfig | undefined;
 	#inFlight: Promise<SiegeConfig> | undefined;
+	/** When the last fetch failed, cleared by one that succeeds */
+	#failedAt: number | undefined;
 	/** The failure last passed to `onRefreshError`, so every caller that waited on one failed fetch reports it once */
 	#reported: unknown;
 
@@ -56,11 +61,16 @@ export class ConfigCache {
 		this.#onRefreshError = options.onRefreshError;
 	}
 
-	/** The cached copy, fetching one when there is none or it is older than the refresh interval */
+	/**
+	 * The cached copy, fetching one when there is none or it is older than the refresh interval. Within a minute of a
+	 * failed fetch, a stale copy is returned without trying again
+	 */
 	async get(): Promise<SiegeConfig> {
 		const current = this.#current;
 		if (current === undefined) return this.refresh();
-		if (this.#now().getTime() - current.fetchedAt.getTime() <= this.#refreshInterval) return current;
+		const now = this.#now().getTime();
+		if (now - current.fetchedAt.getTime() <= this.#refreshInterval) return current;
+		if (this.#failedAt !== undefined && now - this.#failedAt < RETRY_AFTER_FAILURE_MS) return current;
 
 		try {
 			return await this.refresh();
@@ -95,7 +105,16 @@ export class ConfigCache {
 	}
 
 	async #fetchCopy(): Promise<SiegeConfig> {
-		const data = await this.#fetch();
+		let data: ConfigEntity;
+
+		try {
+			data = await this.#fetch();
+		} catch (error) {
+			this.#failedAt = this.#now().getTime();
+			throw error;
+		}
+
+		this.#failedAt = undefined;
 		this.#current = SiegeConfig.from(data, this.#now());
 		return this.#current;
 	}
