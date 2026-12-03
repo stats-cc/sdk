@@ -155,6 +155,7 @@ func (c *configCache) finish(fetch *configFetch, entity *ConfigEntity, err error
 		fetch.config = &SiegeConfig{Data: entity, FetchedAt: c.options.Now()}
 		c.current = fetch.config
 		c.failedAt = time.Time{}
+
 	case !canceled:
 		c.failedAt = c.options.Now()
 	}
