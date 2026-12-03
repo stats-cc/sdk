@@ -288,7 +288,7 @@ fn document_cases() -> Vec<Case> {
             "GET",
             "/v2/leaderboards/modes/ranked-bomb",
             call!(|c| c.leaderboards().get_mode(
-                "ranked-bomb",
+                &ModeSlug::from("ranked-bomb"),
                 GetModeLeaderboardQuery {
                     stat: "kills".into(),
                     platform: "pc".into(),

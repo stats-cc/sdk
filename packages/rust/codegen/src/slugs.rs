@@ -485,6 +485,12 @@ fn slug_type(kind: &Kind, slug: &syn::Ident, also: &BTreeSet<String>) -> TokenSt
             }
         }
 
+        impl ::std::convert::From<&#slug> for #slug {
+            fn from(value: &#slug) -> Self {
+                value.clone()
+            }
+        }
+
         impl ::std::convert::AsRef<str> for #slug {
             fn as_ref(&self) -> &str {
                 &self.0

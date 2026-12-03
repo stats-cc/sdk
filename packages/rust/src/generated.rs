@@ -3950,6 +3950,11 @@ impl ::std::convert::From<::std::string::String> for BanReasonSlug {
         Self(value)
     }
 }
+impl ::std::convert::From<&BanReasonSlug> for BanReasonSlug {
+    fn from(value: &BanReasonSlug) -> Self {
+        value.clone()
+    }
+}
 impl ::std::convert::AsRef<str> for BanReasonSlug {
     fn as_ref(&self) -> &str {
         &self.0
@@ -3982,6 +3987,11 @@ impl ::std::convert::From<&str> for CtuSlug {
 impl ::std::convert::From<::std::string::String> for CtuSlug {
     fn from(value: ::std::string::String) -> Self {
         Self(value)
+    }
+}
+impl ::std::convert::From<&CtuSlug> for CtuSlug {
+    fn from(value: &CtuSlug) -> Self {
+        value.clone()
     }
 }
 impl ::std::convert::AsRef<str> for CtuSlug {
@@ -4018,6 +4028,11 @@ impl ::std::convert::From<::std::string::String> for DatacenterFamilySlug {
         Self(value)
     }
 }
+impl ::std::convert::From<&DatacenterFamilySlug> for DatacenterFamilySlug {
+    fn from(value: &DatacenterFamilySlug) -> Self {
+        value.clone()
+    }
+}
 impl ::std::convert::AsRef<str> for DatacenterFamilySlug {
     fn as_ref(&self) -> &str {
         &self.0
@@ -4050,6 +4065,11 @@ impl ::std::convert::From<&str> for DatacenterSlug {
 impl ::std::convert::From<::std::string::String> for DatacenterSlug {
     fn from(value: ::std::string::String) -> Self {
         Self(value)
+    }
+}
+impl ::std::convert::From<&DatacenterSlug> for DatacenterSlug {
+    fn from(value: &DatacenterSlug) -> Self {
+        value.clone()
     }
 }
 impl ::std::convert::AsRef<str> for DatacenterSlug {
@@ -4086,6 +4106,11 @@ impl ::std::convert::From<::std::string::String> for DifficultyRatingSlug {
         Self(value)
     }
 }
+impl ::std::convert::From<&DifficultyRatingSlug> for DifficultyRatingSlug {
+    fn from(value: &DifficultyRatingSlug) -> Self {
+        value.clone()
+    }
+}
 impl ::std::convert::AsRef<str> for DifficultyRatingSlug {
     fn as_ref(&self) -> &str {
         &self.0
@@ -4118,6 +4143,11 @@ impl ::std::convert::From<&str> for EndGameReasonSlug {
 impl ::std::convert::From<::std::string::String> for EndGameReasonSlug {
     fn from(value: ::std::string::String) -> Self {
         Self(value)
+    }
+}
+impl ::std::convert::From<&EndGameReasonSlug> for EndGameReasonSlug {
+    fn from(value: &EndGameReasonSlug) -> Self {
+        value.clone()
     }
 }
 impl ::std::convert::AsRef<str> for EndGameReasonSlug {
@@ -4154,6 +4184,11 @@ impl ::std::convert::From<::std::string::String> for ExternalBanProviderSlug {
         Self(value)
     }
 }
+impl ::std::convert::From<&ExternalBanProviderSlug> for ExternalBanProviderSlug {
+    fn from(value: &ExternalBanProviderSlug) -> Self {
+        value.clone()
+    }
+}
 impl ::std::convert::AsRef<str> for ExternalBanProviderSlug {
     fn as_ref(&self) -> &str {
         &self.0
@@ -4186,6 +4221,11 @@ impl ::std::convert::From<&str> for ExternalBanReasonSlug {
 impl ::std::convert::From<::std::string::String> for ExternalBanReasonSlug {
     fn from(value: ::std::string::String) -> Self {
         Self(value)
+    }
+}
+impl ::std::convert::From<&ExternalBanReasonSlug> for ExternalBanReasonSlug {
+    fn from(value: &ExternalBanReasonSlug) -> Self {
+        value.clone()
     }
 }
 impl ::std::convert::AsRef<str> for ExternalBanReasonSlug {
@@ -4222,6 +4262,11 @@ impl ::std::convert::From<::std::string::String> for MapSlug {
         Self(value)
     }
 }
+impl ::std::convert::From<&MapSlug> for MapSlug {
+    fn from(value: &MapSlug) -> Self {
+        value.clone()
+    }
+}
 impl ::std::convert::AsRef<str> for MapSlug {
     fn as_ref(&self) -> &str {
         &self.0
@@ -4254,6 +4299,11 @@ impl ::std::convert::From<&str> for ModeSlug {
 impl ::std::convert::From<::std::string::String> for ModeSlug {
     fn from(value: ::std::string::String) -> Self {
         Self(value)
+    }
+}
+impl ::std::convert::From<&ModeSlug> for ModeSlug {
+    fn from(value: &ModeSlug) -> Self {
+        value.clone()
     }
 }
 impl ::std::convert::AsRef<str> for ModeSlug {
@@ -4290,6 +4340,11 @@ impl ::std::convert::From<::std::string::String> for OperatorPlaystyleSlug {
         Self(value)
     }
 }
+impl ::std::convert::From<&OperatorPlaystyleSlug> for OperatorPlaystyleSlug {
+    fn from(value: &OperatorPlaystyleSlug) -> Self {
+        value.clone()
+    }
+}
 impl ::std::convert::AsRef<str> for OperatorPlaystyleSlug {
     fn as_ref(&self) -> &str {
         &self.0
@@ -4322,6 +4377,11 @@ impl ::std::convert::From<&str> for OperatorPositionSlug {
 impl ::std::convert::From<::std::string::String> for OperatorPositionSlug {
     fn from(value: ::std::string::String) -> Self {
         Self(value)
+    }
+}
+impl ::std::convert::From<&OperatorPositionSlug> for OperatorPositionSlug {
+    fn from(value: &OperatorPositionSlug) -> Self {
+        value.clone()
     }
 }
 impl ::std::convert::AsRef<str> for OperatorPositionSlug {
@@ -4358,6 +4418,11 @@ impl ::std::convert::From<::std::string::String> for OperatorSideSlug {
         Self(value)
     }
 }
+impl ::std::convert::From<&OperatorSideSlug> for OperatorSideSlug {
+    fn from(value: &OperatorSideSlug) -> Self {
+        value.clone()
+    }
+}
 impl ::std::convert::AsRef<str> for OperatorSideSlug {
     fn as_ref(&self) -> &str {
         &self.0
@@ -4392,6 +4457,11 @@ impl ::std::convert::From<::std::string::String> for OperatorSlug {
         Self(value)
     }
 }
+impl ::std::convert::From<&OperatorSlug> for OperatorSlug {
+    fn from(value: &OperatorSlug) -> Self {
+        value.clone()
+    }
+}
 impl ::std::convert::AsRef<str> for OperatorSlug {
     fn as_ref(&self) -> &str {
         &self.0
@@ -4424,6 +4494,11 @@ impl ::std::convert::From<&str> for PlatformFamilySlug {
 impl ::std::convert::From<::std::string::String> for PlatformFamilySlug {
     fn from(value: ::std::string::String) -> Self {
         Self(value)
+    }
+}
+impl ::std::convert::From<&PlatformFamilySlug> for PlatformFamilySlug {
+    fn from(value: &PlatformFamilySlug) -> Self {
+        value.clone()
     }
 }
 impl ::std::convert::AsRef<str> for PlatformFamilySlug {
@@ -4467,6 +4542,11 @@ impl ::std::convert::From<::std::string::String> for PlatformSlug {
         Self(value)
     }
 }
+impl ::std::convert::From<&PlatformSlug> for PlatformSlug {
+    fn from(value: &PlatformSlug) -> Self {
+        value.clone()
+    }
+}
 impl ::std::convert::AsRef<str> for PlatformSlug {
     fn as_ref(&self) -> &str {
         &self.0
@@ -4499,6 +4579,11 @@ impl ::std::convert::From<&str> for PlaylistSlug {
 impl ::std::convert::From<::std::string::String> for PlaylistSlug {
     fn from(value: ::std::string::String) -> Self {
         Self(value)
+    }
+}
+impl ::std::convert::From<&PlaylistSlug> for PlaylistSlug {
+    fn from(value: &PlaylistSlug) -> Self {
+        value.clone()
     }
 }
 impl ::std::convert::AsRef<str> for PlaylistSlug {
@@ -4535,6 +4620,11 @@ impl ::std::convert::From<::std::string::String> for ProfileMatchOutcomeSlug {
         Self(value)
     }
 }
+impl ::std::convert::From<&ProfileMatchOutcomeSlug> for ProfileMatchOutcomeSlug {
+    fn from(value: &ProfileMatchOutcomeSlug) -> Self {
+        value.clone()
+    }
+}
 impl ::std::convert::AsRef<str> for ProfileMatchOutcomeSlug {
     fn as_ref(&self) -> &str {
         &self.0
@@ -4567,6 +4657,11 @@ impl ::std::convert::From<&str> for RankSlug {
 impl ::std::convert::From<::std::string::String> for RankSlug {
     fn from(value: ::std::string::String) -> Self {
         Self(value)
+    }
+}
+impl ::std::convert::From<&RankSlug> for RankSlug {
+    fn from(value: &RankSlug) -> Self {
+        value.clone()
     }
 }
 impl ::std::convert::AsRef<str> for RankSlug {
@@ -4603,6 +4698,11 @@ impl ::std::convert::From<::std::string::String> for RankTierSlug {
         Self(value)
     }
 }
+impl ::std::convert::From<&RankTierSlug> for RankTierSlug {
+    fn from(value: &RankTierSlug) -> Self {
+        value.clone()
+    }
+}
 impl ::std::convert::AsRef<str> for RankTierSlug {
     fn as_ref(&self) -> &str {
         &self.0
@@ -4635,6 +4735,11 @@ impl ::std::convert::From<&str> for RegionSlug {
 impl ::std::convert::From<::std::string::String> for RegionSlug {
     fn from(value: ::std::string::String) -> Self {
         Self(value)
+    }
+}
+impl ::std::convert::From<&RegionSlug> for RegionSlug {
+    fn from(value: &RegionSlug) -> Self {
+        value.clone()
     }
 }
 impl ::std::convert::AsRef<str> for RegionSlug {
@@ -4671,6 +4776,11 @@ impl ::std::convert::From<::std::string::String> for RoundEndReasonSlug {
         Self(value)
     }
 }
+impl ::std::convert::From<&RoundEndReasonSlug> for RoundEndReasonSlug {
+    fn from(value: &RoundEndReasonSlug) -> Self {
+        value.clone()
+    }
+}
 impl ::std::convert::AsRef<str> for RoundEndReasonSlug {
     fn as_ref(&self) -> &str {
         &self.0
@@ -4703,6 +4813,11 @@ impl ::std::convert::From<&str> for SeasonSlug {
 impl ::std::convert::From<::std::string::String> for SeasonSlug {
     fn from(value: ::std::string::String) -> Self {
         Self(value)
+    }
+}
+impl ::std::convert::From<&SeasonSlug> for SeasonSlug {
+    fn from(value: &SeasonSlug) -> Self {
+        value.clone()
     }
 }
 impl ::std::convert::AsRef<str> for SeasonSlug {
