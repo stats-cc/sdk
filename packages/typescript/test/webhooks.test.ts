@@ -199,11 +199,12 @@ describe("verifyWebhook", () => {
 	it("refuses a malformed secret or none as a configuration error, before reading the request", async () => {
 		for (const secret of ["whsec_...", "whsec_!!!", "whsec_", "", []]) {
 			for (const sent of [headers(newSecret()), {}]) {
-				const error: unknown = await verifyWebhook({ payload: BODY, headers: sent, secret, now: NOW }).catch(
+				const thrown: unknown = await verifyWebhook({ payload: BODY, headers: sent, secret, now: NOW }).catch(
 					(error: unknown) => error,
 				);
-				expect(error).toBeInstanceOf(StatsCCError);
-				expect(error).not.toBeInstanceOf(WebhookVerificationError);
+
+				expect(thrown).toBeInstanceOf(StatsCCError);
+				expect(thrown).not.toBeInstanceOf(WebhookVerificationError);
 			}
 		}
 	});
