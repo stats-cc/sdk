@@ -287,16 +287,21 @@ fn document_cases() -> Vec<Case> {
             "get_mode_leaderboard",
             "GET",
             "/v2/leaderboards/modes/ranked-bomb",
-            call!(|c| c.leaderboards().get_mode(
-                &ModeSlug::from("ranked-bomb"),
-                GetModeLeaderboardQuery {
-                    stat: "kills".into(),
-                    platform: "pc".into(),
-                    page: None,
-                    per_page: None,
-                    season: None,
-                }
-            )),
+            // a slug read from the config is a reference, which the parameter takes as it is
+            call!(|c| {
+                let mode = ModeSlug::from("ranked-bomb");
+
+                c.leaderboards().get_mode(
+                    &mode,
+                    GetModeLeaderboardQuery {
+                        stat: "kills".into(),
+                        platform: "pc".into(),
+                        page: None,
+                        per_page: None,
+                        season: None,
+                    },
+                )
+            }),
         )
         .query(&[("stat", "kills"), ("platform", "pc")]),
         case(
