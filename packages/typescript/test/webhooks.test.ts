@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
 	StatsCC,
+	StatsCCError,
 	verifyWebhook,
 	verifyWebhookSignature,
 	WebhookVerificationError,
@@ -192,15 +193,26 @@ describe("verifyWebhook", () => {
 		const parsed: unknown = EVENT;
 		await expect(
 			verifyWebhook({ payload: parsed as string, headers: headers(secret), secret, now: NOW }),
-		).rejects.toThrow(TypeError);
+		).rejects.toThrow(StatsCCError);
 	});
 
-	it("refuses a secret that is not base64, an empty secret and an empty secret list", async () => {
-		for (const secret of ["whsec_!!!", "whsec_", []]) {
-			await expect(
-				verifyWebhook({ payload: BODY, headers: headers(newSecret()), secret, now: NOW }),
-			).rejects.toThrow(TypeError);
+	it("refuses a malformed secret or none as a configuration error, before reading the request", async () => {
+		for (const secret of ["whsec_...", "whsec_!!!", "whsec_", "", []]) {
+			for (const sent of [headers(newSecret()), {}]) {
+				const error: unknown = await verifyWebhook({ payload: BODY, headers: sent, secret, now: NOW }).catch(
+					(error: unknown) => error,
+				);
+				expect(error).toBeInstanceOf(StatsCCError);
+				expect(error).not.toBeInstanceOf(WebhookVerificationError);
+			}
 		}
+	});
+
+	it("accepts a secret without its whsec_ prefix", async () => {
+		const secret = newSecret();
+		await expect(
+			verifyWebhook({ payload: BODY, headers: headers(secret), secret: secret.slice("whsec_".length), now: NOW }),
+		).resolves.toEqual(EVENT);
 	});
 
 	it("returns an event of a type it does not know rather than refusing it", async () => {
