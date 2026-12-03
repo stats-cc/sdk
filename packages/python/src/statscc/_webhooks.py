@@ -12,7 +12,7 @@ from collections.abc import Iterable, Sequence
 from datetime import datetime
 from typing import Protocol, cast
 
-from ._exceptions import WebhookVerificationError
+from ._exceptions import StatsCCError, WebhookVerificationError
 from ._models import as_object, parse
 from .types.webhooks import MatchEndedEvent, ProfileUpdatedEvent, UnknownWebhookEvent, WebhookEvent
 
@@ -87,7 +87,7 @@ def verify_signature(
     body = _to_bytes(payload)
     secrets = [secret] if isinstance(secret, str) else list(secret)
     if not secrets:
-        raise ValueError("Webhook verification needs at least one secret")
+        raise StatsCCError("Webhook verification needs at least one secret")
     keys = [_secret_key(value) for value in secrets]
 
     found = _read_headers(headers)
@@ -147,9 +147,12 @@ def _check_timestamp(value: str, tolerance: float, now: float | datetime | None)
 def _secret_key(secret: str) -> bytes:
     encoded = secret.removeprefix(_SIGNING_KEY_PREFIX)
     try:
-        return base64.b64decode(encoded, validate=True)
+        key = base64.b64decode(encoded, validate=True)
     except (binascii.Error, ValueError):
-        raise ValueError("The webhook secret is not `whsec_` followed by base64") from None
+        key = b""
+    if not key:
+        raise StatsCCError("The webhook secret is not base64, after an optional `whsec_` prefix")
+    return key
 
 
 def _to_bytes(payload: Payload) -> bytes:
@@ -158,4 +161,4 @@ def _to_bytes(payload: Payload) -> bytes:
     try:
         return memoryview(payload).tobytes()
     except TypeError:
-        raise TypeError("The webhook payload must be the raw body as str or bytes, not a parsed object") from None
+        raise StatsCCError("The webhook payload must be the raw body as str or bytes, not a parsed object") from None
