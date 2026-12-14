@@ -17,7 +17,7 @@ use base64::engine::general_purpose::STANDARD;
 use hmac::{Hmac, Mac};
 use serde_json::{Value, json};
 use sha2::Sha256;
-use statscc::types::{ModeSlug, PlaylistSlug, RankSlug};
+use statscc::types::{DatacenterSlug, EndGameReasonSlug, ModeSlug, PlaylistSlug, RankSlug};
 use statscc::webhooks::{Webhook, WebhookEventData, WebhookVerificationError};
 use statscc::{Error, StatsCC};
 
@@ -117,6 +117,52 @@ fn returns_a_typed_match_ended_event() {
     assert_eq!(data.profiles[0].rank_points_change, Some(46));
     assert_eq!(data.profiles[1].rank_points_change, None);
     assert_eq!(serde_json::to_value(&event).unwrap(), as_json(&body));
+}
+
+#[test]
+fn reads_the_queue_and_rank_each_profiles_game_counted_toward() {
+    let secret = new_secret(5);
+    let body = common::webhook_body("match-ended-ranked-solo");
+    let event = Webhook::new(&secret)
+        .unwrap()
+        .verify_at(&body, &headers(&[&secret], &body), now())
+        .unwrap();
+
+    let WebhookEventData::MatchEnded(data) = &event.data else {
+        panic!("{event:?}")
+    };
+
+    assert_eq!(data.mode, ModeSlug::from("ranked-bomb"));
+    assert_eq!(data.datacenter, Some(DatacenterSlug::from("east-us")));
+    assert_eq!(data.end_reason, Some(EndGameReasonSlug::from("finished")));
+    let solo = &data.profiles[0];
+    assert_eq!(solo.mode, Some(ModeSlug::from("ranked-solo-bomb")));
+    assert_eq!(solo.playlist, Some(PlaylistSlug::from("ranked-solo")));
+    assert_eq!(solo.rank, Some(RankSlug::from("v7-gold-ii")));
+    assert_eq!(solo.rank_points, Some(2840));
+    assert_eq!(data.profiles[1].mode, Some(ModeSlug::from("ranked-bomb")));
+    assert_eq!(serde_json::to_value(&event).unwrap(), as_json(&body));
+}
+
+#[test]
+fn leaves_the_queue_fields_unset_in_an_event_sent_before_they_existed() {
+    let secret = new_secret(6);
+    let body = match_event();
+    let event = Webhook::new(&secret)
+        .unwrap()
+        .verify_at(&body, &headers(&[&secret], &body), now())
+        .unwrap();
+
+    let WebhookEventData::MatchEnded(data) = &event.data else {
+        panic!("{event:?}")
+    };
+
+    assert_eq!((&data.datacenter, &data.end_reason), (&None, &None));
+    let profile = &data.profiles[0];
+    assert_eq!(profile.mode, None);
+    assert_eq!(profile.playlist, None);
+    assert_eq!(profile.rank, None);
+    assert_eq!(profile.rank_points, None);
 }
 
 #[test]
