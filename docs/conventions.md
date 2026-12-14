@@ -132,6 +132,10 @@ sent.
   TypeScript the body as received, so a handler keeps a default branch
 - `match.ended` carries `scores`, each team's score indexed by a profile's `team`. `rank_points_change` is left out
   outside ranked, and `profile.updated` leaves out `level` while the game has reported none
+- `match.ended` may carry the match's `datacenter` and `end_reason`, and on each profile the `mode` and `playlist` its
+  game counted toward and its `rank` and `rank_points` after the match. Each is optional, as events sent before they
+  existed lack them. A ranked lobby mixes queues, so a Ranked Solo/Duo game carries `mode: ranked-solo-bomb` and
+  `playlist: ranked-solo` on its profile while the match's own `mode` stays `ranked-bomb`
 
 **READMEs.** Each package README has the same sections in the same order: Install, Quickstart, Configuration, Resources,
 Config and slugs, Per-request options, Errors, Retries, Rate limits and quota, Pagination, Webhooks (Verifying requests,

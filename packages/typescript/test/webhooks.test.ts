@@ -40,6 +40,47 @@ describe("verifyWebhook", () => {
 		expect(event.type === "match.ended" && event.data.profiles[0]?.rank_points_change).toBe(46);
 	});
 
+	it("reads the queue and rank each profile's game counted toward", async () => {
+		const secret = newSecret();
+		const body = webhookBody("match-ended-ranked-solo");
+		const id = (JSON.parse(body) as WebhookEvent).id;
+		const signed = {
+			...headers(secret),
+			"webhook-id": id,
+			"webhook-signature": signature(secret, id, TIMESTAMP, body),
+		};
+
+		const event = await verifyWebhook({ payload: body, headers: signed, secret, now: NOW });
+		expect(event).toEqual(JSON.parse(body));
+		if (event.type !== "match.ended") throw new Error(`expected match.ended, got ${event.type}`);
+		expect([event.data.mode, event.data.datacenter, event.data.end_reason]).toEqual([
+			"ranked-bomb",
+			"east-us",
+			"finished",
+		]);
+
+		expect(
+			event.data.profiles.map((profile) => [profile.mode, profile.playlist, profile.rank, profile.rank_points]),
+		).toEqual([
+			["ranked-solo-bomb", "ranked-solo", "v7-gold-ii", 2840],
+			["ranked-bomb", "ranked", "v7-platinum-iv", 3175],
+		]);
+	});
+
+	it("leaves the queue fields out of an event sent before they existed", async () => {
+		const secret = newSecret();
+		const event = await verifyWebhook({ payload: BODY, headers: headers(secret), secret, now: NOW });
+		if (event.type !== "match.ended") throw new Error(`expected match.ended, got ${event.type}`);
+		expect([event.data.datacenter, event.data.end_reason]).toEqual([undefined, undefined]);
+		const profile = event.data.profiles[0];
+		expect([profile?.mode, profile?.playlist, profile?.rank, profile?.rank_points]).toEqual([
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+		]);
+	});
+
 	it("narrows profile.updated events", async () => {
 		const secret = newSecret();
 		const body = webhookBody("profile-updated");

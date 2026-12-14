@@ -5,7 +5,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
 use crate::types::{
-    MapSlug, ModeSlug, PlatformSlug, PlaylistSlug, ProfileMatchOutcomeSlug, RankSlug, SeasonSlug,
+    DatacenterSlug, EndGameReasonSlug, MapSlug, ModeSlug, PlatformSlug, PlaylistSlug,
+    ProfileMatchOutcomeSlug, RankSlug, SeasonSlug,
 };
 
 /// A webhook event's id: `evt_` and a 26-character ULID, such as `evt_01jcq7w8zk5m3n4p6r8t0v2x4z`. Every retry of an
@@ -60,10 +61,17 @@ pub struct MatchEndedData {
     pub match_id: String,
     /// The season the match was played in
     pub season: SeasonSlug,
-    /// The mode played
+    /// The lobby's mode. A ranked lobby mixes queues, so each profile's `mode` says which one its
+    /// game counted toward
     pub mode: ModeSlug,
     /// The map played
     pub map: MapSlug,
+    /// The datacenter the match was played on
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub datacenter: Option<DatacenterSlug>,
+    /// How the match ended
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_reason: Option<EndGameReasonSlug>,
     /// RFC 3339
     pub started_at: String,
     /// RFC 3339
@@ -91,6 +99,19 @@ pub struct MatchEndedProfile {
     /// Rank points gained or lost, present when the mode is ranked
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rank_points_change: Option<i32>,
+    /// The mode the profile's game counted toward: `ranked-solo-bomb` for a Ranked Solo/Duo game in
+    /// a `ranked-bomb` lobby
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<ModeSlug>,
+    /// The playlist of the profile's `mode`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub playlist: Option<PlaylistSlug>,
+    /// The profile's rank once the match counted, present when `rank_points_change` is
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rank: Option<RankSlug>,
+    /// The profile's rank points once the match counted, present when `rank_points_change` is
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rank_points: Option<i32>,
 }
 
 /// A profile's identity and current ranks after an update

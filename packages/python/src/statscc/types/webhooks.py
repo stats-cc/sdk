@@ -12,7 +12,17 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from .ids import WebhookEventId
-from .slugs import MapSlug, ModeSlug, PlatformSlug, PlaylistSlug, ProfileMatchOutcomeSlug, RankSlug, SeasonSlug
+from .slugs import (
+    DatacenterSlug,
+    EndGameReasonSlug,
+    MapSlug,
+    ModeSlug,
+    PlatformSlug,
+    PlaylistSlug,
+    ProfileMatchOutcomeSlug,
+    RankSlug,
+    SeasonSlug,
+)
 
 __all__ = [
     "MatchEndedData",
@@ -45,6 +55,16 @@ class MatchEndedProfile(_Model):
     deaths: int
     rank_points_change: int | None = None
     """Rank points gained or lost, present when the mode is ranked."""
+    mode: ModeSlug | None = None
+    """The mode the profile's game counted toward: `ranked-solo-bomb` for a Ranked Solo/Duo game in a `ranked-bomb`
+    lobby."""
+
+    playlist: PlaylistSlug | None = None
+    """The playlist of the profile's `mode`."""
+    rank: RankSlug | None = None
+    """The profile's rank once the match counted, present when `rank_points_change` is."""
+    rank_points: int | None = None
+    """The profile's rank points once the match counted, present when `rank_points_change` is."""
 
 
 class MatchEndedData(_Model):
@@ -53,7 +73,12 @@ class MatchEndedData(_Model):
     match_id: str
     season: SeasonSlug
     mode: ModeSlug
+    """The lobby's mode. A ranked lobby mixes queues, so each profile's `mode` says which one its game counted
+    toward."""
+
     map: MapSlug
+    datacenter: DatacenterSlug | None = None
+    end_reason: EndGameReasonSlug | None = None
     started_at: datetime
     ended_at: datetime
     scores: list[int]

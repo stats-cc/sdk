@@ -1,0 +1,42 @@
+{
+	"created_at": "2026-12-08T21:32:17Z",
+	"data": {
+		"datacenter": "east-us",
+		"end_reason": "finished",
+		"ended_at": "2026-12-08T21:31:52.410Z",
+		"map": "club-house",
+		"match_id": "7d1faf77-1b21-4ad3-b6df-3368e087a9f4",
+		"mode": "ranked-bomb",
+		"profiles": [
+			{
+				"deaths": 5,
+				"kills": 9,
+				"mode": "ranked-solo-bomb",
+				"playlist": "ranked-solo",
+				"profile_id": "f9d8a673-5ea8-409a-865a-44a857bddf3f",
+				"rank": "v7-gold-ii",
+				"rank_points": 2840,
+				"rank_points_change": 28,
+				"result": "win",
+				"team": 0
+			},
+			{
+				"deaths": 7,
+				"kills": 4,
+				"mode": "ranked-bomb",
+				"playlist": "ranked",
+				"profile_id": "6188f810-1545-40dc-92e7-c14cafcf4f5c",
+				"rank": "v7-platinum-iv",
+				"rank_points": 3175,
+				"rank_points_change": -21,
+				"result": "loss",
+				"team": 1
+			}
+		],
+		"scores": [4, 2],
+		"season": "split-fire",
+		"started_at": "2026-12-08T21:06:40.118Z"
+	},
+	"id": "evt_01kcab7rq4m2v9n6t3x8z5w1yd",
+	"type": "match.ended"
+}
