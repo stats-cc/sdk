@@ -109,6 +109,47 @@ func TestReturnsATypedMatchEndedEvent(t *testing.T) {
 	}
 }
 
+func TestReadsTheQueueAndRankEachProfilesGameCountedToward(t *testing.T) {
+	secret := secretFor(1)
+	body := webhookBody(t, "match-ended-ranked-solo")
+	event, err := mustWebhook(t, secret).VerifyAt(body, signedHeader(body, secret), at)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	data, ok := event.Data.(*statscc.MatchEndedData)
+	if !ok || data.Mode != "ranked-bomb" || *data.Datacenter != "east-us" || *data.EndReason != "finished" {
+		t.Fatalf("got %+v", event.Data)
+	}
+
+	solo := data.Profiles[0]
+	if *solo.Mode != "ranked-solo-bomb" || *solo.Playlist != "ranked-solo" || *solo.Rank != "v7-gold-ii" ||
+		*solo.RankPoints != 2840 {
+		t.Errorf("the Ranked Solo/Duo entry decoded as %+v", solo)
+	}
+
+	if *data.Profiles[1].Mode != "ranked-bomb" || *data.Profiles[1].Playlist != "ranked" {
+		t.Errorf("the Ranked entry decoded as %+v", data.Profiles[1])
+	}
+}
+
+func TestLeavesTheQueueFieldsUnsetInAnEventSentBeforeTheyExisted(t *testing.T) {
+	var event statscc.WebhookEvent
+	if err := json.Unmarshal(webhookBody(t, "match-ended"), &event); err != nil {
+		t.Fatal(err)
+	}
+
+	data := event.Data.(*statscc.MatchEndedData)
+	if data.Datacenter != nil || data.EndReason != nil {
+		t.Errorf("got %+v", data)
+	}
+
+	if played := data.Profiles[0]; played.Mode != nil || played.Playlist != nil || played.Rank != nil ||
+		played.RankPoints != nil {
+		t.Errorf("got %+v", played)
+	}
+}
+
 func TestReturnsATypedProfileUpdatedEvent(t *testing.T) {
 	secret := secretFor(1)
 	body := webhookBody(t, "profile-updated")

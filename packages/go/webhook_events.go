@@ -49,12 +49,18 @@ type WebhookEventData interface {
 
 // MatchEndedData is a compact summary of an ended match. Fetch the rest with [MatchesService.Get].
 type MatchEndedData struct {
-	MatchID   string     `json:"match_id"`
-	Season    SeasonSlug `json:"season"`
-	Mode      ModeSlug   `json:"mode"`
-	Map       MapSlug    `json:"map"`
-	StartedAt time.Time  `json:"started_at"`
-	EndedAt   time.Time  `json:"ended_at"`
+	MatchID string     `json:"match_id"`
+	Season  SeasonSlug `json:"season"`
+	// Mode is the lobby's mode. A ranked lobby mixes queues, so each profile's Mode says which one its game counted
+	// toward.
+	Mode ModeSlug `json:"mode"`
+	Map  MapSlug  `json:"map"`
+	// Datacenter is the datacenter the match was played on, nil when unknown.
+	Datacenter *DatacenterSlug `json:"datacenter,omitempty"`
+	// EndReason is how the match ended, nil when unknown.
+	EndReason *EndGameReasonSlug `json:"end_reason,omitempty"`
+	StartedAt time.Time          `json:"started_at"`
+	EndedAt   time.Time          `json:"ended_at"`
 	// Scores holds each team's final score, indexed by a profile's Team.
 	Scores []int `json:"scores"`
 	// Profiles are the subscribed profiles that played.
@@ -71,6 +77,15 @@ type MatchEndedProfile struct {
 	Deaths int                     `json:"deaths"`
 	// RankPointsChange is the rank points gained or lost, nil outside ranked.
 	RankPointsChange *int `json:"rank_points_change,omitempty"`
+	// Mode is the mode the profile's game counted toward: ranked-solo-bomb for a Ranked Solo/Duo game in a
+	// ranked-bomb lobby.
+	Mode *ModeSlug `json:"mode,omitempty"`
+	// Playlist is the playlist of the profile's Mode.
+	Playlist *PlaylistSlug `json:"playlist,omitempty"`
+	// Rank is the profile's rank once the match counted, set when RankPointsChange is.
+	Rank *RankSlug `json:"rank,omitempty"`
+	// RankPoints is the profile's rank points once the match counted, set when RankPointsChange is.
+	RankPoints *int `json:"rank_points,omitempty"`
 }
 
 // ProfileUpdatedData is a profile's identity and current ranks after an update.
