@@ -2,6 +2,8 @@
 // are the one set of types written by hand, to the shape stats.cc sends
 
 import type {
+	DatacenterSlug,
+	EndGameReasonSlug,
 	MapSlug,
 	ModeSlug,
 	PlatformSlug,
@@ -46,8 +48,11 @@ export type ProfileUpdatedEvent = WebhookEventBase<"profile.updated", ProfileUpd
 export interface MatchEndedData {
 	match_id: string;
 	season: SeasonSlug;
+	/** The lobby's mode. A ranked lobby mixes queues, so each profile's `mode` says which one its game counted toward */
 	mode: ModeSlug;
 	map: MapSlug;
+	datacenter?: DatacenterSlug;
+	end_reason?: EndGameReasonSlug;
 	/** RFC 3339 */
 	started_at: string;
 	/** RFC 3339 */
@@ -68,6 +73,14 @@ export interface MatchEndedProfile {
 	deaths: number;
 	/** Rank points gained or lost, present when the mode is ranked */
 	rank_points_change?: number;
+	/** The mode the profile's game counted toward: `ranked-solo-bomb` for a Ranked Solo/Duo game in a `ranked-bomb` lobby */
+	mode?: ModeSlug;
+	/** The playlist of the profile's `mode` */
+	playlist?: PlaylistSlug;
+	/** The profile's rank once the match counted, present when `rank_points_change` is */
+	rank?: RankSlug;
+	/** The profile's rank points once the match counted, present when `rank_points_change` is */
+	rank_points?: number;
 }
 
 /** A profile's identity and current ranks after an update */

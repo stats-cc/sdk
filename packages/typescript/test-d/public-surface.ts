@@ -122,7 +122,13 @@ export async function surface(): Promise<void> {
 		case "match.ended": {
 			const kills: number | undefined = event.data.profiles[0]?.kills;
 			const change: number | undefined = event.data.profiles[0]?.rank_points_change;
-			void [kills, change];
+			const queue: string | undefined = event.data.profiles[0]?.mode;
+			const playlist: string | undefined = event.data.profiles[0]?.playlist;
+			const rank: string | undefined = event.data.profiles[0]?.rank;
+			const points: number | undefined = event.data.profiles[0]?.rank_points;
+			const datacenter: string | undefined = event.data.datacenter;
+			const reason: string | undefined = event.data.end_reason;
+			void [kills, change, queue, playlist, rank, points, datacenter, reason];
 			break;
 		}
 		case "profile.updated": {
