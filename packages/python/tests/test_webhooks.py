@@ -68,6 +68,31 @@ def test_returns_the_typed_event_for_a_valid_request() -> None:
     assert event.created_at == datetime(2026, 11, 12, 20, 14, 3, tzinfo=UTC)
 
 
+def test_reads_the_queue_and_rank_each_profiles_game_counted_toward() -> None:
+    secret = new_secret()
+    body = webhook_body("match-ended-ranked-solo")
+    message_id = json.loads(body)["id"]
+    event = verify_webhook(body, headers(secret, body, message_id), secret, now=NOW)
+    assert isinstance(event, MatchEndedEvent)
+    assert (event.data.mode, event.data.datacenter, event.data.end_reason) == ("ranked-bomb", "east-us", "finished")
+    assert [(p.mode, p.playlist, p.rank, p.rank_points) for p in event.data.profiles] == [
+        ("ranked-solo-bomb", "ranked-solo", "v7-gold-ii", 2840),
+        ("ranked-bomb", "ranked", "v7-platinum-iv", 3175),
+    ]
+
+    assert event.data.model_extra == {}
+    assert [profile.model_extra for profile in event.data.profiles] == [{}, {}]
+
+
+def test_leaves_the_queue_fields_unset_in_an_event_sent_before_they_existed() -> None:
+    secret = new_secret()
+    event = verify_webhook(BODY, headers(secret), secret, now=NOW)
+    assert isinstance(event, MatchEndedEvent)
+    assert (event.data.datacenter, event.data.end_reason) == (None, None)
+    profile = event.data.profiles[0]
+    assert (profile.mode, profile.playlist, profile.rank, profile.rank_points) == (None, None, None, None)
+
+
 def test_returns_profile_updated_events() -> None:
     secret = new_secret()
     event = verify_webhook(PROFILE_BODY, headers(secret, PROFILE_BODY, PROFILE_ID), secret, now=NOW)
