@@ -34,7 +34,7 @@ Never run a tool directly when a task exists for it, and never edit `openapi/sie
 | [rust-style.md](.agents/rules/rust-style.md)             | Rust, the SDK and the CLI                                             |
 | [go-style.md](.agents/rules/go-style.md)                 | Go                                                                    |
 
-These hold in every package, and no check catches them:
+These hold in every package, and no check fully catches them:
 
 - An SDK reads like its language and agrees with the others on everything in docs/conventions.md. A change to shared
   behavior lands in every SDK, or is filed as an issue for each one it does not reach yet

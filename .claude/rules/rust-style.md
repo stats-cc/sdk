@@ -210,7 +210,7 @@ enum ApiKey {
 ```
 
 - Names follow the API's own: a resource is the document's tag, a method is the operation, a parameter keeps the API's
-  `snake_case` field name. The cross-SDK names in `CONTRIBUTING.md` win over a name that reads better in Rust
+  `snake_case` field name. The cross-SDK names in `docs/conventions.md` win over a name that reads better in Rust
 - American English in identifiers, comments and messages
 
 ## Features and MSRV
