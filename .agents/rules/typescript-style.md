@@ -4,6 +4,7 @@ paths:
     - "packages/typescript/**/*.cts"
     - "packages/typescript/**/*.mjs"
     - "packages/typescript/**/*.cjs"
+    - "scripts/**/*.mjs"
 ---
 
 # TypeScript style

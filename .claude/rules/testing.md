@@ -16,8 +16,8 @@ exactly, such as the delay a jittered backoff picks.
 
 Each package tests its own behavior once. The CLI does not test again what the Rust SDK under it already tests: a CLI
 test covers the CLI's own logic, such as argument parsing, output and exit codes, and may run through the SDK to get
-there. No package tests another language's package, and the shared conventions in `CONTRIBUTING.md` are checked in each
-package against that package.
+there. No package tests another language's package, and the shared conventions in `docs/conventions.md` are checked in
+each package against that package.
 
 ## Never mock to make something testable
 
