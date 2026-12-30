@@ -142,7 +142,7 @@ export class Profiles extends APIResource {
 	}
 
 	/**
-	 * `GET /v2/profiles/{profile_id}/sessions`: this season's ranked play grouped into sessions, Ranked Flex unless
+	 * `GET /v2/profiles/{profile_id}/sessions`: a season's ranked play grouped into sessions, Ranked Flex unless
 	 * `playlist` is `ranked-solo`
 	 */
 	listSessions(
@@ -162,6 +162,17 @@ export class Profiles extends APIResource {
 	 */
 	getWrapped(profileId: string, options?: RequestOptions): APIPromise<ResponseOf<"get_profile_wrapped">> {
 		return this.request({ method: "GET", path: `/v2/profiles/${segment(profileId)}/wrapped` }, options);
+	}
+
+	/**
+	 * `GET /v2/profiles/{profile_id}/wrapped/platforms`: the Wrapped of each platform played under the profile's Ubisoft
+	 * account, most matches first. An unlisted, private or removed profile's throws `NotFoundError`
+	 */
+	listWrappedPlatforms(
+		profileId: string,
+		options?: RequestOptions,
+	): APIPromise<ResponseOf<"get_profile_wrapped_platforms">> {
+		return this.request({ method: "GET", path: `/v2/profiles/${segment(profileId)}/wrapped/platforms` }, options);
 	}
 
 	/**

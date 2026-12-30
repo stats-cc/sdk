@@ -325,19 +325,19 @@ async fn unsubscribes_profiles_as_json() {
 }
 
 #[tokio::test]
-async fn ranks_the_standard_board_by_wins_unless_told_otherwise() {
+async fn ranks_the_ranked_board_by_rank_points_unless_told_otherwise() {
     let server = MockServer::start().await;
-    let board = common::example_response("get_standard_leaderboard");
+    let board = common::example_response("get_ranked_leaderboard");
 
     Mock::given(method("GET"))
-        .and(path("/v2/leaderboards/standard"))
-        .and(query_param("stat", "wins"))
+        .and(path("/v2/leaderboards/ranked"))
+        .and(query_param("stat", "rp"))
         .respond_with(ok(board.clone()))
         .mount(&server)
         .await;
 
     let mut command = stats(&server);
-    command.args(["leaderboards", "standard", "--json"]);
+    command.args(["leaderboards", "ranked", "--json"]);
 
     let output = run(command).await.success().get_output().stdout.clone();
     let entries = serde_json::from_slice::<Value>(&output).unwrap();

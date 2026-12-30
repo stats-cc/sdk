@@ -78,6 +78,9 @@ type ExternalBanReasonSlug string
 // [SiegeConfig.ProfileMatchOutcome] looks up.
 type ProfileMatchOutcomeSlug string
 
+// MatchTagSlug is a key of match_tags in GET /v2/config, which [SiegeConfig.MatchTag] looks up.
+type MatchTagSlug string
+
 // AllPlatformFamilies is the [PlatformFamilySlug] that stands for every entry of platform_families at once. It is a
 // key of none, so a lookup of it finds nothing.
 const AllPlatformFamilies PlatformFamilySlug = "all"
@@ -222,5 +225,11 @@ func (c *SiegeConfig) ExternalBanReason(slug ExternalBanReasonSlug) (ExternalBan
 // there is one.
 func (c *SiegeConfig) ProfileMatchOutcome(slug ProfileMatchOutcomeSlug) (ProfileMatchOutcomeEntity, bool) {
 	entry, ok := c.entity().ProfileMatchOutcomes[slug]
+	return entry, ok
+}
+
+// MatchTag returns the [MatchTagEntity] keyed by slug in match_tags, and whether there is one.
+func (c *SiegeConfig) MatchTag(slug MatchTagSlug) (MatchTagEntity, bool) {
+	entry, ok := c.entity().MatchTags[slug]
 	return entry, ok
 }

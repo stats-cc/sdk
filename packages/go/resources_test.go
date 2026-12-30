@@ -155,6 +155,13 @@ func documentCases() []resourceCase {
 			},
 		},
 		{
+			operation: "get_profile_wrapped_platforms", method: "GET",
+			path: "/v2/profiles/" + testProfile + "/wrapped/platforms",
+			call: func(ctx context.Context, c *statscc.Client) error {
+				return discard(c.Profiles.ListWrappedPlatforms(ctx, testProfile))
+			},
+		},
+		{
 			operation: "update_profile", method: "POST", path: "/v2/profiles/" + testProfile + "/update",
 			call: func(ctx context.Context, c *statscc.Client) error {
 				return c.Profiles.RequestUpdate(ctx, testProfile)
@@ -181,14 +188,6 @@ func documentCases() []resourceCase {
 			call: func(ctx context.Context, c *statscc.Client) error {
 				params := statscc.GetRankedLeaderboardParams{Stat: "rp", Platform: "pc", Season: "y10s4"}
 				return discard(c.Leaderboards.GetRanked(ctx, params))
-			},
-		},
-		{
-			operation: "get_standard_leaderboard", method: "GET", path: "/v2/leaderboards/standard",
-			query: map[string][]string{"stat": {"kd"}, "platform": {"xbox"}},
-			call: func(ctx context.Context, c *statscc.Client) error {
-				params := statscc.GetStandardLeaderboardParams{Stat: "kd", Platform: "xbox"}
-				return discard(c.Leaderboards.GetStandard(ctx, params))
 			},
 		},
 		{
@@ -221,6 +220,18 @@ func documentCases() []resourceCase {
 			call: func(ctx context.Context, c *statscc.Client) error {
 				params := &statscc.GetRankDistributionParams{Platform: "pc", Playlist: "ranked-solo"}
 				return discard(c.Distributions.GetRanks(ctx, params))
+			},
+		},
+		{
+			operation: "get_community_wrapped", method: "GET", path: "/v2/distributions/wrapped",
+			call: func(ctx context.Context, c *statscc.Client) error {
+				return discard(c.Distributions.GetWrapped(ctx))
+			},
+		},
+		{
+			operation: "get_stats", method: "GET", path: "/v2/stats",
+			call: func(ctx context.Context, c *statscc.Client) error {
+				return discard(c.Stats.Get(ctx))
 			},
 		},
 		{

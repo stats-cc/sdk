@@ -155,22 +155,34 @@ func (s *ProfilesService) ListDatacenters(
 	return call[[]DatacenterRecordEntity](ctx, s.client, req, opts)
 }
 
-// ListSessions calls GET /v2/profiles/{profile_id}/sessions: this season's ranked play grouped into sessions, Ranked
+// ListSessions calls GET /v2/profiles/{profile_id}/sessions: a season's ranked play grouped into sessions, Ranked
 // Flex unless params.Playlist is ranked-solo. params may be nil.
 func (s *ProfilesService) ListSessions(
 	ctx context.Context,
 	profileID string,
 	params *GetProfileSessionsParams,
 	opts ...Option,
-) ([]RankedSeasonSessionEntity, error) {
+) ([]ProfileSessionEntity, error) {
 	req := get("v2", "profiles", profileID, "sessions").withParams(params)
-	return call[[]RankedSeasonSessionEntity](ctx, s.client, req, opts)
+	return call[[]ProfileSessionEntity](ctx, s.client, req, opts)
 }
 
 // GetWrapped calls GET /v2/profiles/{profile_id}/wrapped: the profile's stats.cc Wrapped, its Siege year in review.
 // An unlisted, private or removed profile's returns an error matching [ErrNotFound].
 func (s *ProfilesService) GetWrapped(ctx context.Context, profileID string, opts ...Option) (*Wrapped, error) {
 	return call[*Wrapped](ctx, s.client, get("v2", "profiles", profileID, "wrapped"), opts)
+}
+
+// ListWrappedPlatforms calls GET /v2/profiles/{profile_id}/wrapped/platforms: the Wrapped of each platform played under
+// the profile's Ubisoft account, most matches first. An unlisted, private or removed profile's returns an error
+// matching [ErrNotFound].
+func (s *ProfilesService) ListWrappedPlatforms(
+	ctx context.Context,
+	profileID string,
+	opts ...Option,
+) (*WrappedPlatformsEntity, error) {
+	req := get("v2", "profiles", profileID, "wrapped", "platforms")
+	return call[*WrappedPlatformsEntity](ctx, s.client, req, opts)
 }
 
 // RequestUpdate calls POST /v2/profiles/{profile_id}/update: it queues a fresh fetch from Ubisoft and a recompute,

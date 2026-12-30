@@ -311,6 +311,27 @@ func (e SearchItemsParamsDirection) Valid() bool {
 	}
 }
 
+// Defines values for GetProfileMatchesParamsFlag.
+const (
+	GetProfileMatchesParamsFlagAny         GetProfileMatchesParamsFlag = "any"
+	GetProfileMatchesParamsFlagExternalBan GetProfileMatchesParamsFlag = "external_ban"
+	GetProfileMatchesParamsFlagGameBan     GetProfileMatchesParamsFlag = "game_ban"
+)
+
+// Valid indicates whether the value is a known member of the GetProfileMatchesParamsFlag enum.
+func (e GetProfileMatchesParamsFlag) Valid() bool {
+	switch e {
+	case GetProfileMatchesParamsFlagAny:
+		return true
+	case GetProfileMatchesParamsFlagExternalBan:
+		return true
+	case GetProfileMatchesParamsFlagGameBan:
+		return true
+	default:
+		return false
+	}
+}
+
 // BanEntity Ban issued by Ubisoft
 type BanEntity struct {
 	// CreatedAt When the ban was issued
@@ -761,6 +782,9 @@ type ConfigEntity struct {
 
 	// Maps The playable maps
 	Maps map[MapSlug]MapEntity `json:"maps"`
+
+	// MatchTags What a profile can do in a match that labels it in its match history, such as a clutch
+	MatchTags map[MatchTagSlug]MatchTagEntity `json:"match_tags"`
 
 	// Modes The game modes, each within a playlist
 	Modes map[ModeSlug]ModeEntity `json:"modes"`
@@ -1388,8 +1412,8 @@ type KillFeedEntity struct {
 
 // LeaderboardEntity A ranked page of profiles, with what the leaderboard ranks
 type LeaderboardEntity struct {
-	// Board The board the ranking covers, `ranked` or `standard` on the ranked and standard routes, and
-	// the playlist's board on the playlist route for a stat the board ranks
+	// Board The board the ranking covers, `ranked` on the ranked route, and the playlist's board on the
+	// playlist route for a stat the board ranks
 	//
 	// Example: ranked
 	Board *string `json:"board,omitempty"`
@@ -1407,14 +1431,15 @@ type LeaderboardEntity struct {
 	// Example: 9999
 	MaxEntries int32 `json:"max_entries"`
 
-	// MinMatches Matches a profile must have played that season to qualify, on the mode route when the
-	// leaderboard sets a minimum
+	// MinMatches Matches a profile must have played that season to qualify, in the mode or across the
+	// playlist's modes, when the leaderboard sets a minimum
 	//
 	// Example: 15
 	MinMatches *int32 `json:"min_matches,omitempty"`
 
 	// Mode Key into `modes` in `GET /v2/config` for the mode the ranking covers, on the mode route
-	// and on the playlist route for a stat a mode ranks
+	// and on the playlist route for a stat one of its modes ranks. Absent on the playlist route
+	// for a stat the playlist ranks over all its modes
 	//
 	// Example: ranked-bomb
 	Mode *ModeSlug `json:"mode,omitempty"`
@@ -1466,7 +1491,7 @@ type LeaderboardEntryEntity struct {
 	// Profile A profile with a season's ranked record and its bans
 	Profile BaseProfileWithRankedSummaryEntity `json:"profile"`
 
-	// Record A profile's record on a board or in a mode over one season
+	// Record A profile's record on a board, in a mode or over a playlist's modes in one season
 	Record *LeaderboardRecordEntity `json:"record,omitempty"`
 
 	// Value The profile's value for the ranked statistic, an integer for a count and a float for a rate or
@@ -1474,7 +1499,7 @@ type LeaderboardEntryEntity struct {
 	Value LeaderboardValueEntity `json:"value"`
 }
 
-// LeaderboardRecordEntity A profile's record on a board or in a mode over one season
+// LeaderboardRecordEntity A profile's record on a board, in a mode or over a playlist's modes in one season
 type LeaderboardRecordEntity struct {
 	// Abandons Matches abandoned
 	Abandons int32 `json:"abandons"`
@@ -1768,6 +1793,13 @@ type MatchPlayerSummaryEntity struct {
 	// Kills5K Rounds with exactly five kills
 	Kills5K int32 `json:"kills_5k"`
 
+	// Mode The mode the player's game counted toward, a key of `modes` in `GET /v2/config`. A ranked
+	// lobby mixes queues, so a Ranked Solo/Duo player shows `ranked-solo-bomb` in a match whose
+	// own `mode` is `ranked-bomb`. Absent for a match not fully processed
+	//
+	// Example: ranked-solo-bomb
+	Mode *ModeSlug `json:"mode,omitempty"`
+
 	// OpeningDeaths Deaths to a round's first kill
 	OpeningDeaths int32 `json:"opening_deaths"`
 
@@ -1778,6 +1810,12 @@ type MatchPlayerSummaryEntity struct {
 	//
 	// Example: win
 	Outcome ProfileMatchOutcomeSlug `json:"outcome"`
+
+	// Playlist The playlist of the player's `mode`, a key of `playlists` in `GET /v2/config`. Absent as
+	// `mode` is
+	//
+	// Example: ranked-solo
+	Playlist *PlaylistSlug `json:"playlist,omitempty"`
 
 	// PrivacyUsername The stand-in name the game showed other players while this player hid their username,
 	// absent when they did not
@@ -1922,6 +1960,34 @@ type MatchRoundPlayerSummaryEntity struct {
 
 	// Trades Mutual deaths in which the two kills came back to back in the kill feed
 	Trades int32 `json:"trades"`
+}
+
+// MatchTagEntity Something a profile can do in a match that labels it, such as a clutch or a multi-kill
+type MatchTagEntity struct {
+	// Description What the profile did to earn the tag, in English
+	//
+	// Example: Won a round as the last player alive against three enemies
+	Description string `json:"description"`
+
+	// Display Short label, in English. A tag earned more than once shows its count beside it, such as
+	// 1v3 Clutch ×2
+	//
+	// Example: 1v3 Clutch
+	Display string `json:"display"`
+
+	// Positive True for a tag that praises the profile, false for one that calls out a mistake
+	Positive bool `json:"positive"`
+
+	// Priority Where the tag sits among a match's tags, from 1 for the highest. A match lists its tags in
+	// this order, so the first are the ones to show where there is room for few
+	//
+	// Example: 4
+	Priority int32 `json:"priority"`
+
+	// Slug Key this entry is stored under, and the value a match's `tags` refer to it by
+	//
+	// Example: clutch_1v3
+	Slug MatchTagSlug `json:"slug"`
 }
 
 // MinimalMatchEntity A minimal view of a match, with its id, the participating profile ids and the operator each
@@ -2165,11 +2231,34 @@ type PlaylistEntity struct {
 	// Example: Ranked
 	Display string `json:"display"`
 
+	// Event Whether the playlist is a limited-time event that runs in some seasons only. A list of
+	// the current season's leaderboards can leave out an event whose `leaderboard_season` is
+	// not the current season
+	Event bool `json:"event"`
+
 	// IsFilterable Whether to offer this playlist in playlist filters
 	IsFilterable bool `json:"is_filterable"`
 
 	// Leaderboard The leaderboards a playlist ranks from its board
 	Leaderboard *PlaylistLeaderboardEntity `json:"leaderboard,omitempty"`
+
+	// LeaderboardSeason The latest season one of the playlist's leaderboards held an entry in, a key of
+	// `seasons`. Absent when none ever has
+	//
+	// Example: vital-signal
+	LeaderboardSeason *SeasonSlug `json:"leaderboard_season,omitempty"`
+
+	// LeaderboardStats The `stat` values `GET /v2/leaderboards/playlists/{playlist}` ranks over every one of the
+	// playlist's modes together, empty when it ranks none that way
+	//
+	// Example: ["wins","kd","wr"]
+	LeaderboardStats []string `json:"leaderboard_stats"`
+
+	// Priority Where the playlist sits in playlist filters, lowest first. Absent for playlists that sit
+	// after the prioritized ones
+	//
+	// Example: 1
+	Priority *int32 `json:"priority,omitempty"`
 
 	// Slug Key this entry is stored under, and the value other responses refer to it by
 	//
@@ -2188,8 +2277,8 @@ type PlaylistLeaderboardEntity struct {
 	// `regions`, beside the one combining every region
 	ByRegion bool `json:"by_region"`
 
-	// Stats The `stat` values ranked from the board. The playlist's leaderboards rank these and each of
-	// its modes' `leaderboard_stats`
+	// Stats The `stat` values ranked from the board. The playlist's leaderboards rank these, its own
+	// `leaderboard_stats` and each of its modes' `leaderboard_stats`
 	//
 	// Example: ["position","rp"]
 	Stats []string `json:"stats"`
@@ -2455,6 +2544,10 @@ type ProfileMatchEntity struct {
 	// Example: 2025-07-14T18:42:10Z
 	EndedAt time.Time `json:"ended_at"`
 
+	// Flags The bans among a match's other players. The profile itself, the profiles linked to it and
+	// players hidden at their request never count
+	Flags *ProfileMatchFlagsEntity `json:"flags,omitempty"`
+
 	// ID Ubisoft match id, and the id `GET /v2/matches/{match_id}` takes
 	//
 	// Example: 7d1faf77-1b21-4ad3-b6df-3368e087a9f4
@@ -2493,10 +2586,31 @@ type ProfileMatchEntity struct {
 	// Example: [4,2]
 	Scores []int32 `json:"scores"`
 
+	// Session The Ranked Flex, Ranked Solo/Duo or Legend Division session that recorded a match.
+	// Consecutive matches sharing `board` and `created_at` were recorded by the same session
+	Session *ProfileMatchSessionEntity `json:"session,omitempty"`
+
 	// StartedAt When the match started
 	//
 	// Example: 2025-07-14T18:20:31Z
 	StartedAt time.Time `json:"started_at"`
+
+	// Tags What the profile did in the match, highest priority first. Present only with
+	// `include_tags`, and empty for a match in a mode that is not round-based or one that was
+	// canceled or voided
+	Tags []ProfileMatchTagEntity `json:"tags,omitempty"`
+}
+
+// ProfileMatchFlagsEntity The bans among a match's other players. The profile itself, the profiles linked to it and
+// players hidden at their request never count
+type ProfileMatchFlagsEntity struct {
+	// ExternalBans The other players holding an external ban for a reason in `cheating_external_ban_reasons`
+	// in `GET /v2/config`. Their `is_cheating_banned` is never set, so the game ban stays anonymous
+	ExternalBans []BaseProfileEntity `json:"external_bans"`
+
+	// GameBan True when another player holds an active game ban for cheating, BattlEye or botting.
+	// Which player is never said
+	GameBan bool `json:"game_ban"`
 }
 
 // ProfileMatchOutcomeEntity How a match ended for a profile, such as a win, loss or abandon
@@ -2510,6 +2624,69 @@ type ProfileMatchOutcomeEntity struct {
 	//
 	// Example: win
 	Slug ProfileMatchOutcomeSlug `json:"slug"`
+}
+
+// ProfileMatchSessionEntity The Ranked Flex, Ranked Solo/Duo or Legend Division session that recorded a match.
+// Consecutive matches sharing `board` and `created_at` were recorded by the same session
+type ProfileMatchSessionEntity struct {
+	// Abandons Matches abandoned in the session
+	Abandons int32 `json:"abandons"`
+
+	// Board The board the session is on, `ranked`, `ranked_solo` or `top_of_the_ladder`
+	//
+	// Example: ranked
+	Board string `json:"board"`
+
+	// CreatedAt When the session was recorded
+	//
+	// Example: 2025-07-14T17:10:00Z
+	CreatedAt time.Time `json:"created_at"`
+
+	// Losses Matches lost in the session
+	Losses int32 `json:"losses"`
+
+	// Rank Key into `ranks` in `GET /v2/config` for the rank at the end of the session
+	//
+	// Example: v7-gold-ii
+	Rank RankSlug `json:"rank"`
+
+	// RankPoints Rank points at the end of the session, absent when unknown
+	//
+	// Example: 3612
+	RankPoints *int32 `json:"rank_points,omitempty"`
+
+	// RankPointsDelta Rank points gained (positive) or lost (negative) over the session, absent when unknown
+	//
+	// Example: 87
+	RankPointsDelta *int32 `json:"rank_points_delta,omitempty"`
+
+	// TopRankPosition Position among Champions on `ranked` or `ranked_solo`, or on the region leaderboard on
+	// `top_of_the_ladder`, at the end of the session. Absent when unknown or below Champion
+	//
+	// Example: 812
+	TopRankPosition *int32 `json:"top_rank_position,omitempty"`
+
+	// TopRankPositionDelta Change in that position over the session, positive when the profile dropped down the
+	// leaderboard. Absent when unknown
+	//
+	// Example: -12
+	TopRankPositionDelta *int32 `json:"top_rank_position_delta,omitempty"`
+
+	// Wins Matches won in the session
+	Wins int32 `json:"wins"`
+}
+
+// ProfileMatchTagEntity Something the profile did in a match, such as a clutch or a multi-kill
+type ProfileMatchTagEntity struct {
+	// Count Times the profile earned the tag in the match, such as the rounds it won a 1v3 in
+	//
+	// Example: 2
+	Count int32 `json:"count"`
+
+	// Tag Key into `match_tags` in `GET /v2/config`
+	//
+	// Example: clutch_1v3
+	Tag MatchTagSlug `json:"tag"`
 }
 
 // ProfileOperatorStatsEntity A profile's record on one operator, counted in rounds
@@ -2599,6 +2776,10 @@ type ProfileOperatorStatsEntity struct {
 	// Example: smoke
 	Operator OperatorSlug `json:"operator"`
 
+	// Recent A profile's record on one operator over its latest played matches with it, counted in rounds
+	// as the operator's whole record is
+	Recent *RecentOperatorStatsEntity `json:"recent,omitempty"`
+
 	// RoundsPlayed Rounds played on the operator in played matches, leaving out the round a surrender ended
 	RoundsPlayed int32 `json:"rounds_played"`
 
@@ -2615,6 +2796,54 @@ type ProfileOperatorStatsEntity struct {
 	Trades int32 `json:"trades"`
 
 	// Wins Rounds won on the operator
+	Wins int32 `json:"wins"`
+}
+
+// ProfileSessionEntity A ranked session, with the matches a rollback may have come from on request
+type ProfileSessionEntity struct {
+	// Abandons Matches abandoned in the session
+	Abandons int32 `json:"abandons"`
+
+	// CreatedAt When the session started
+	//
+	// Example: 2025-07-14T17:10:00Z
+	CreatedAt time.Time `json:"created_at"`
+
+	// Losses Matches lost in the session
+	Losses int32 `json:"losses"`
+
+	// Rank Key into `ranks` in `GET /v2/config` for the rank at the end of the session
+	//
+	// Example: v7-gold-ii
+	Rank RankSlug `json:"rank"`
+
+	// RankPoints Rank points at the end of the session, absent when unknown
+	//
+	// Example: 3612
+	RankPoints *int32 `json:"rank_points,omitempty"`
+
+	// RankPointsDelta Rank points gained (positive) or lost (negative) over the session, absent when unknown
+	//
+	// Example: 87
+	RankPointsDelta *int32 `json:"rank_points_delta,omitempty"`
+
+	// Sources The matches the rollback may have come from, newest first: the profile's ranked matches
+	// this season before it with another player whose game ban was spotted near it, the wins a
+	// negative rollback takes back or the losses a positive one refunds, at most 10. Present
+	// only on a rollback with `include_sources`, and empty when no match fits
+	Sources []RollbackSourceEntity `json:"sources,omitempty"`
+
+	// TopRankPosition Position among Champions at the end of the session, absent below Champion
+	//
+	// Example: 812
+	TopRankPosition *int32 `json:"top_rank_position,omitempty"`
+
+	// TopRankPositionDelta Change in position among Champions over the session, absent below Champion
+	//
+	// Example: -12
+	TopRankPositionDelta *int32 `json:"top_rank_position_delta,omitempty"`
+
+	// Wins Matches won in the session
 	Wins int32 `json:"wins"`
 }
 
@@ -2878,6 +3107,28 @@ type RankedSeasonSessionEntity struct {
 	Wins int32 `json:"wins"`
 }
 
+// RecentOperatorStatsEntity A profile's record on one operator over its latest played matches with it, counted in rounds
+// as the operator's whole record is
+type RecentOperatorStatsEntity struct {
+	// Deaths Deaths, by any cause
+	Deaths int32 `json:"deaths"`
+
+	// Kills Kills of opponents
+	Kills int32 `json:"kills"`
+
+	// Losses Rounds lost on the operator
+	Losses int32 `json:"losses"`
+
+	// Matches Matches counted, five unless the profile has played fewer with the operator
+	Matches int32 `json:"matches"`
+
+	// RoundsPlayed Rounds played on the operator in those matches
+	RoundsPlayed int32 `json:"rounds_played"`
+
+	// Wins Rounds won on the operator
+	Wins int32 `json:"wins"`
+}
+
 // RegionEntity A Legend Division region, such as Europe, Middle East and Africa
 type RegionEntity struct {
 	// Display Region name, in English, or Ubisoft's code for the region until it is given one
@@ -2893,6 +3144,84 @@ type RegionEntity struct {
 
 // RequestID The id of a request made to the API, `req_` and a 26-character ULID. The ULID is written in lowercase and read in either case
 type RequestID string
+
+// RollbackSourceEntity A match a rollback may have come from. A best guess, never certain
+type RollbackSourceEntity struct {
+	// Datacenter Key into `datacenters` in `GET /v2/config`
+	//
+	// Example: east-us
+	Datacenter DatacenterSlug `json:"datacenter"`
+
+	// EndReason Key into `end_game_reasons` in `GET /v2/config`
+	//
+	// Example: finished
+	EndReason EndGameReasonSlug `json:"end_reason"`
+
+	// EndedAt When the match ended
+	//
+	// Example: 2025-07-14T18:42:10Z
+	EndedAt time.Time `json:"ended_at"`
+
+	// Flags The bans among a match's other players. The profile itself, the profiles linked to it and
+	// players hidden at their request never count
+	Flags *ProfileMatchFlagsEntity `json:"flags,omitempty"`
+
+	// ID Ubisoft match id, and the id `GET /v2/matches/{match_id}` takes
+	//
+	// Example: 7d1faf77-1b21-4ad3-b6df-3368e087a9f4
+	ID string `json:"id"`
+
+	// LegendSession A Legend Division session, with the rank points and region leaderboard position it gained or
+	// lost
+	LegendSession *LegendSessionEntity `json:"legend_session,omitempty"`
+
+	// Likely True for the matches whose known rank points add up closest to what the rollback moved,
+	// or, with none known, those whose banned player was spotted nearest to it
+	Likely bool `json:"likely"`
+
+	// Map Key into `maps` in `GET /v2/config`
+	//
+	// Example: club-house
+	Map MapSlug `json:"map"`
+
+	// Mode Key into `modes` in `GET /v2/config`
+	//
+	// Example: ranked-bomb
+	Mode ModeSlug `json:"mode"`
+
+	// PlayerSummary One player's totals over a whole match
+	PlayerSummary MatchPlayerSummaryEntity `json:"player_summary"`
+
+	// Playlist Key into `playlists` in `GET /v2/config`
+	//
+	// Example: ranked
+	Playlist PlaylistSlug `json:"playlist"`
+
+	// RankedSession A ranked session, with the rank points and leaderboard position it gained or lost
+	RankedSession *RankedSeasonSessionEntity `json:"ranked_session,omitempty"`
+
+	// RankedSoloSession A ranked session, with the rank points and leaderboard position it gained or lost
+	RankedSoloSession *RankedSeasonSessionEntity `json:"ranked_solo_session,omitempty"`
+
+	// Scores Each team's final score, indexed by team, so a player's `team` picks its own
+	//
+	// Example: [4,2]
+	Scores []int32 `json:"scores"`
+
+	// Session The Ranked Flex, Ranked Solo/Duo or Legend Division session that recorded a match.
+	// Consecutive matches sharing `board` and `created_at` were recorded by the same session
+	Session *ProfileMatchSessionEntity `json:"session,omitempty"`
+
+	// StartedAt When the match started
+	//
+	// Example: 2025-07-14T18:20:31Z
+	StartedAt time.Time `json:"started_at"`
+
+	// Tags What the profile did in the match, highest priority first. Present only with
+	// `include_tags`, and empty for a match in a mode that is not round-based or one that was
+	// canceled or voided
+	Tags []ProfileMatchTagEntity `json:"tags,omitempty"`
+}
 
 // RoundEndReasonEntity Why a round ended, such as the bomb defusing or a team wipe
 type RoundEndReasonEntity struct {
@@ -2999,6 +3328,28 @@ type SocialEntity struct {
 	//
 	// Example: https://www.twitch.tv/twitchdev
 	URL string `json:"url"`
+}
+
+// StatsEntity Site-wide figures, refreshed about every minute. Fields are added over time, so read them by
+// name
+type StatsEntity struct {
+	// PlayersOnline Distinct players, PC and console together, in the matches that ended in the last 20
+	// minutes. The window is about one match long, so this is close to how many are playing now.
+	// Only the matches stats.cc records are counted
+	//
+	// Example: 72000
+	PlayersOnline int64 `json:"players_online"`
+
+	// PlayersTracked Player profiles stats.cc tracks, from the collection's size estimate
+	//
+	// Example: 81234567
+	PlayersTracked int64 `json:"players_tracked"`
+
+	// UpdatedAt When every figure was last read in one refresh, `null` when no figures are held. A figure
+	// that failed to refresh since keeps its earlier value
+	//
+	// Example: 2026-12-03T14:40:00Z
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
 }
 
 // TopOperatorsEntity Top operators by rounds played, split by operator side
@@ -3171,8 +3522,10 @@ type WebhookProfilesPageEntity struct {
 	// NextCursor Pass as `cursor` to read the next page. Null on the last page
 	//
 	// Example: f67508fb-fd32-414e-8c8c-e1dff7b2eb92
-	NextCursor *string                `json:"next_cursor,omitempty"`
-	Profiles   []WebhookProfileEntity `json:"profiles"`
+	NextCursor *string `json:"next_cursor,omitempty"`
+
+	// Profiles The page's subscribed profiles, at most 100
+	Profiles []WebhookProfileEntity `json:"profiles"`
 }
 
 // WebhookProfilesRemovedEntity What an unsubscribe request changed
@@ -3202,6 +3555,8 @@ type Wrapped struct {
 	Shame          *WrappedShame         `json:"shame,omitempty"`
 	SignatureStat  *WrappedSignatureStat `json:"signature_stat,omitempty"`
 	Squad          *WrappedSquad         `json:"squad,omitempty"`
+	TeamKiller     *WrappedRival         `json:"team_killer,omitempty"`
+	TeamVictim     *WrappedRival         `json:"team_victim,omitempty"`
 	When           WrappedWhen           `json:"when"`
 	Year           WrappedYear           `json:"year"`
 }
@@ -3250,7 +3605,9 @@ type WrappedCasual struct {
 	// Losses Those matches lost or surrendered
 	Losses int32 `json:"losses"`
 
-	// MostPlayedMode The objective played most in those matches, in English
+	// MostPlayedMode The objective played most in those matches, in English, null when none is known
+	//
+	// Example: Bomb
 	MostPlayedMode *string `json:"most_played_mode,omitempty"`
 
 	// WinRate Wins over wins and losses, 0 to 1
@@ -3336,6 +3693,142 @@ type WrappedComeback struct {
 	Map string `json:"map"`
 }
 
+// WrappedCommunity The whole community's year, for the public Community Wrapped page. Counted over every profile
+// with a Wrapped, on every mode unless a field says otherwise
+type WrappedCommunity struct {
+	// Aces Rounds with five kills on the standard modes
+	Aces         int64                        `json:"aces"`
+	BiggestMatch WrappedCommunityMatch        `json:"biggest_match"`
+	BusiestDay   WrappedCommunityDay          `json:"busiest_day"`
+	Cheaters     WrappedCommunityCheaters     `json:"cheaters"`
+	FriendlyFire WrappedCommunityFriendlyFire `json:"friendly_fire"`
+
+	// Hours Every profile's hours summed, rounded to the hour
+	Hours int64 `json:"hours"`
+
+	// Kills Kills on the standard modes
+	Kills             int64                    `json:"kills"`
+	LoneliestOperator WrappedCommunityOperator `json:"loneliest_operator"`
+
+	// Matches Matches started in the year, cancels included, each counted once however many players it had
+	Matches   int64                     `json:"matches"`
+	NightOwls WrappedCommunityNightOwls `json:"night_owls"`
+
+	// Personas Every persona some player got, with its share of the players who got one, largest first
+	Personas []WrappedCommunityPersona `json:"personas"`
+
+	// Players Profiles with a Wrapped, so players who played at least one match in the year
+	Players     int64                     `json:"players"`
+	Rollbacks   WrappedCommunityRollbacks `json:"rollbacks"`
+	TopMap      WrappedCommunityMap       `json:"top_map"`
+	TopOperator WrappedCommunityOperator  `json:"top_operator"`
+	Year        WrappedYear               `json:"year"`
+}
+
+// WrappedCommunityCheaters defines model for WrappedCommunityCheaters.
+type WrappedCommunityCheaters struct {
+	// PlayersFaced Players who met an opponent banned for cheating soon after the match
+	PlayersFaced int64 `json:"players_faced"`
+
+	// Share Their share of the players the cheaters card is built for, those with 10 or more matches,
+	// 0 to 1
+	Share float64 `json:"share"`
+}
+
+// WrappedCommunityDay defines model for WrappedCommunityDay.
+type WrappedCommunityDay struct {
+	// Date The day as `YYYY-MM-DD` in UTC
+	//
+	// Example: 2026-03-08
+	Date string `json:"date"`
+
+	// Matches Matches started on the day, each counted once however many players it had, custom games
+	// included
+	Matches int64 `json:"matches"`
+}
+
+// WrappedCommunityFriendlyFire defines model for WrappedCommunityFriendlyFire.
+type WrappedCommunityFriendlyFire struct {
+	// TeamKills Teammates killed, summed over every profile on every mode but custom games. A forfeited
+	// match records no stats, so its team kills are left out
+	TeamKills int64 `json:"team_kills"`
+}
+
+// WrappedCommunityMap defines model for WrappedCommunityMap.
+type WrappedCommunityMap struct {
+	// Matches Matches played on the map, summed over every player
+	Matches int64 `json:"matches"`
+
+	// Share Its share of every match played on the standard modes, 0 to 1
+	Share float64 `json:"share"`
+
+	// Slug A key of `maps` in `GET /v2/config`
+	//
+	// Example: club-house
+	Slug MapSlug `json:"slug"`
+}
+
+// WrappedCommunityMatch defines model for WrappedCommunityMatch.
+type WrappedCommunityMatch struct {
+	// Deaths Deaths in the match
+	Deaths int32 `json:"deaths"`
+
+	// Kills Kills in the match
+	Kills int32 `json:"kills"`
+
+	// Map A key of `maps` in `GET /v2/config`
+	//
+	// Example: club-house
+	Map MapSlug `json:"map"`
+
+	// Operator The operator the player played most rounds, a key of `operators` in `GET /v2/config`
+	//
+	// Example: ash
+	Operator OperatorSlug `json:"operator"`
+}
+
+// WrappedCommunityNightOwls defines model for WrappedCommunityNightOwls.
+type WrappedCommunityNightOwls struct {
+	// Share Share of every profile's matches started from midnight to 05:00 in the local time of the
+	// match's datacenter, 0 to 1
+	Share float64 `json:"share"`
+}
+
+// WrappedCommunityOperator defines model for WrappedCommunityOperator.
+type WrappedCommunityOperator struct {
+	// Rounds Rounds played with the operator, summed over every player
+	Rounds int64 `json:"rounds"`
+
+	// Share Its share of every round played with an operator recorded, 0 to 1
+	Share float64 `json:"share"`
+
+	// Slug A key of `operators` in `GET /v2/config`
+	//
+	// Example: ash
+	Slug OperatorSlug `json:"slug"`
+}
+
+// WrappedCommunityPersona defines model for WrappedCommunityPersona.
+type WrappedCommunityPersona struct {
+	// Key A playstyle
+	Key WrappedPersonaKey `json:"key"`
+
+	// Share Its share of the players with a persona, 0 to 1
+	Share float64 `json:"share"`
+}
+
+// WrappedCommunityRollbacks defines model for WrappedCommunityRollbacks.
+type WrappedCommunityRollbacks struct {
+	// Count Rollbacks, each a ranked session with no win, loss or abandon that moved rank points
+	Count int64 `json:"count"`
+
+	// Refunded Rank points given back, summed
+	Refunded int64 `json:"refunded"`
+
+	// TakenBack Rank points taken back, as a positive number
+	TakenBack int64 `json:"taken_back"`
+}
+
 // WrappedDay defines model for WrappedDay.
 type WrappedDay struct {
 	// Date The day as `YYYY-MM-DD` in UTC
@@ -3352,13 +3845,28 @@ type WrappedDay struct {
 
 // WrappedMap defines model for WrappedMap.
 type WrappedMap struct {
+	// Deaths Deaths
+	Deaths *int32 `json:"deaths,omitempty"`
+
 	// Display The map's English name
 	//
 	// Example: Club House
 	Display string `json:"display"`
 
+	// Kd Kills per death, to two decimals
+	Kd *float64 `json:"kd,omitempty"`
+
+	// Kills Kills
+	Kills *int32 `json:"kills,omitempty"`
+
+	// Losses Matches lost or surrendered
+	Losses *int32 `json:"losses,omitempty"`
+
 	// Matches Matches played
 	Matches int32 `json:"matches"`
+
+	// Rounds Rounds played
+	Rounds *int32 `json:"rounds,omitempty"`
 
 	// Slug A key of `maps` in `GET /v2/config`
 	//
@@ -3367,6 +3875,9 @@ type WrappedMap struct {
 
 	// WinRate Matches won over matches played, 0 to 1
 	WinRate float64 `json:"win_rate"`
+
+	// Wins Matches won
+	Wins *int32 `json:"wins,omitempty"`
 }
 
 // WrappedMaps defines model for WrappedMaps.
@@ -3391,7 +3902,7 @@ type WrappedMatch struct {
 	// Deaths Deaths
 	Deaths int32 `json:"deaths"`
 
-	// Headshots Headshot kills
+	// Headshots Headshot kills, absent on the hall of shame's worst match
 	Headshots *int32 `json:"headshots,omitempty"`
 
 	// Kills Kills
@@ -3430,6 +3941,10 @@ type WrappedMonth struct {
 
 // WrappedOpening defines model for WrappedOpening.
 type WrappedOpening struct {
+	// Days Matches started on each UTC day of the year, cancels included, the first entry the day of
+	// `year.from` and the last the day of `year.to`
+	Days []int32 `json:"days,omitempty"`
+
 	// DaysPlayed Days with a match, in UTC
 	DaysPlayed int32 `json:"days_played"`
 
@@ -3444,7 +3959,8 @@ type WrappedOpening struct {
 	// Hours Hours played, to one decimal
 	Hours float64 `json:"hours"`
 
-	// HoursPercentile Percentile of hours among every player of the year, 0 to 100
+	// HoursPercentile Percentile of hours among every player of the year, 0 to 100, null with no distribution to
+	// compare against
 	HoursPercentile *float64 `json:"hours_percentile,omitempty"`
 
 	// LongestDayStreak The most days in a row with a match
@@ -3516,7 +4032,8 @@ type WrappedOperatorPercentile struct {
 	// Example: ela
 	Operator OperatorSlug `json:"operator"`
 
-	// Percentile Percentile among the operator's players, 0 to 100
+	// Percentile Percentile among the operator's players, 0 to 100, null with no distribution to compare
+	// against
 	Percentile *float64 `json:"percentile,omitempty"`
 
 	// Players Players of the operator compared against
@@ -3547,7 +4064,13 @@ type WrappedOperators struct {
 	Roster int32 `json:"roster"`
 
 	// Top Up to five operators by rounds played
-	Top           []WrappedOperator          `json:"top"`
+	Top []WrappedOperator `json:"top"`
+
+	// TopAttack Up to three attackers by rounds played
+	TopAttack []WrappedOperator `json:"top_attack,omitempty"`
+
+	// TopDefense Up to three defenders by rounds played
+	TopDefense    []WrappedOperator          `json:"top_defense,omitempty"`
 	TopPercentile *WrappedOperatorPercentile `json:"top_percentile,omitempty"`
 }
 
@@ -3624,8 +4147,47 @@ type WrappedPersonaScores struct {
 	Support *float64 `json:"support,omitempty"`
 }
 
+// WrappedPlatformEntity One platform's Wrapped
+type WrappedPlatformEntity struct {
+	// Hours Hours played in the year, to one decimal, as the Wrapped's `opening.hours`
+	//
+	// Example: 309.4
+	Hours float64 `json:"hours"`
+
+	// Matches Every match of the year, cancels included, as the Wrapped's `opening.matches`
+	//
+	// Example: 1057
+	Matches int32 `json:"matches"`
+
+	// Platform Key into `platforms` in `GET /v2/config`
+	//
+	// Example: playstation
+	Platform PlatformSlug `json:"platform"`
+
+	// ProfileID The id its Wrapped is read at. The requested profile keeps the id it was requested by,
+	// its private id when reached by a private link
+	//
+	// Example: 6c2b04d4-6fbb-4bd3-9a39-0f6bd9a3f0a1
+	ProfileID string `json:"profile_id"`
+
+	// Username Current username on the platform
+	//
+	// Example: Amaan_5914
+	Username string `json:"username"`
+}
+
+// WrappedPlatformsEntity The Wrappeds under the profile's Ubisoft account, one per platform it played on
+type WrappedPlatformsEntity struct {
+	// Profiles Each profile under the account with a Wrapped the caller may see, the requested one
+	// included, most matches first
+	Profiles []WrappedPlatformEntity `json:"profiles"`
+}
+
 // WrappedPlayer defines model for WrappedPlayer.
 type WrappedPlayer struct {
+	// AvatarURL Their stats.cc custom avatar, filled when served, null without one
+	AvatarURL *string `json:"avatar_url,omitempty"`
+
 	// Platform The platform family of the profile, a key of `platform_families` in `GET /v2/config`
 	//
 	// Example: pc
@@ -3635,6 +4197,12 @@ type WrappedPlayer struct {
 	//
 	// Example: 00000000-0000-4000-8000-000000000000
 	ProfileID string `json:"profile_id"`
+
+	// UserID The Ubisoft user id behind their avatar, filled when served, null when their profile is not
+	// stored
+	//
+	// Example: 00000000-0000-4000-8000-000000000000
+	UserID *string `json:"user_id,omitempty"`
 
 	// Username The username in their latest match of the year
 	Username string `json:"username"`
@@ -3758,6 +4326,9 @@ type WrappedRankedSeason struct {
 
 // WrappedRival defines model for WrappedRival.
 type WrappedRival struct {
+	// AvatarURL Their stats.cc custom avatar, filled when served, null when hidden or without one
+	AvatarURL *string `json:"avatar_url,omitempty"`
+
 	// Hidden Whether the player is hidden, shown masked with no avatar
 	Hidden bool `json:"hidden"`
 
@@ -3765,9 +4336,13 @@ type WrappedRival struct {
 	KilledYou int32 `json:"killed_you"`
 
 	// ProfileID Their profile id, null when hidden
+	//
+	// Example: 00000000-0000-4000-8000-000000000000
 	ProfileID *string `json:"profile_id,omitempty"`
 
 	// UserID The Ubisoft user id behind their avatar, null when hidden or unknown
+	//
+	// Example: 00000000-0000-4000-8000-000000000000
 	UserID *string `json:"user_id,omitempty"`
 
 	// Username Their latest username, or the stand-in for a hidden player
@@ -3868,6 +4443,9 @@ type WrappedSquad struct {
 
 // WrappedSquadmate defines model for WrappedSquadmate.
 type WrappedSquadmate struct {
+	// AvatarURL Their stats.cc custom avatar, filled when served, null when hidden or without one
+	AvatarURL *string `json:"avatar_url,omitempty"`
+
 	// Hidden Whether the player is hidden, shown masked with no avatar
 	Hidden bool `json:"hidden"`
 
@@ -3875,9 +4453,13 @@ type WrappedSquadmate struct {
 	Matches int32 `json:"matches"`
 
 	// ProfileID Their profile id, null when hidden
+	//
+	// Example: 00000000-0000-4000-8000-000000000000
 	ProfileID *string `json:"profile_id,omitempty"`
 
 	// UserID The Ubisoft user id behind their avatar, null when hidden or unknown
+	//
+	// Example: 00000000-0000-4000-8000-000000000000
 	UserID *string `json:"user_id,omitempty"`
 
 	// Username Their latest username, or the stand-in for a hidden player
@@ -3916,6 +4498,8 @@ type WrappedWhenLabel string
 // WrappedWinsDay defines model for WrappedWinsDay.
 type WrappedWinsDay struct {
 	// Date The day as `YYYY-MM-DD` in UTC
+	//
+	// Example: 2026-03-08
 	Date string `json:"date"`
 
 	// Wins Matches won that day
@@ -4075,25 +4659,6 @@ type GetRankedLeaderboardParams struct {
 	PerPage *int32 `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
-// GetStandardLeaderboardParams defines parameters for GetStandardLeaderboard.
-type GetStandardLeaderboardParams struct {
-	// Stat Statistic to rank by: `rp` (rank points, ranked only), `wins`, `losses`, `abandons`,
-	// `kills` or `deaths`
-	Stat string `form:"stat" json:"stat"`
-
-	// Platform Platform family to rank within, `pc` or `console`, or `all` to combine every platform
-	Platform PlatformFamilySlug `form:"platform" json:"platform"`
-
-	// Season Season slug, a key of `seasons` in `GET /v2/config`. Defaults to the current season
-	Season SeasonSlug `form:"season,omitempty" json:"season,omitempty"`
-
-	// Page Page to read, from 1. Defaults to 1. A page past the last answers an empty list
-	Page *int32 `form:"page,omitempty" json:"page,omitempty"`
-
-	// PerPage Items per page, from 1 to 100. Defaults to 100
-	PerPage *int32 `form:"per_page,omitempty" json:"per_page,omitempty"`
-}
-
 // SearchProfilesParams defines parameters for SearchProfiles.
 type SearchProfilesParams struct {
 	// Username Username to search for. Matched as a prefix, case-insensitively
@@ -4115,19 +4680,19 @@ type SearchProfilesParams struct {
 
 // GetProfileByVanityParams defines parameters for GetProfileByVanity.
 type GetProfileByVanityParams struct {
-	// IncrementViews Count this request as a profile view. Leave false for automated lookups
+	// IncrementViews Count as a profile view, once a day per client address. Leave false for automated lookups
 	IncrementViews *bool `form:"increment_views,omitempty" json:"increment_views,omitempty"`
 }
 
 // GetProfileByUsernameParams defines parameters for GetProfileByUsername.
 type GetProfileByUsernameParams struct {
-	// IncrementViews Count this request as a profile view. Leave false for automated lookups
+	// IncrementViews Count as a profile view, once a day per client address. Leave false for automated lookups
 	IncrementViews *bool `form:"increment_views,omitempty" json:"increment_views,omitempty"`
 }
 
 // GetProfileParams defines parameters for GetProfile.
 type GetProfileParams struct {
-	// IncrementViews Count this request as a profile view. Leave false for automated lookups
+	// IncrementViews Count as a profile view, once a day per client address. Leave false for automated lookups
 	IncrementViews *bool `form:"increment_views,omitempty" json:"increment_views,omitempty"`
 }
 
@@ -4191,7 +4756,24 @@ type GetProfileMatchesParams struct {
 
 	// Limit Matches to return, from 1 to 20. Defaults to 20
 	Limit *int32 `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Flag Return only the matches carrying this flag, as `flags` describes them: `game_ban`,
+	// `external_ban`, or `any` for either. Pages with `before` and `after` as the unfiltered
+	// history does
+	Flag *GetProfileMatchesParamsFlag `form:"flag,omitempty" json:"flag,omitempty"`
+
+	// IncludeFlags Add `flags` to each match
+	IncludeFlags *bool `form:"include_flags,omitempty" json:"include_flags,omitempty"`
+
+	// IncludeSessions Add `session` to each match
+	IncludeSessions *bool `form:"include_sessions,omitempty" json:"include_sessions,omitempty"`
+
+	// IncludeTags Add `tags` to each match
+	IncludeTags *bool `form:"include_tags,omitempty" json:"include_tags,omitempty"`
 }
+
+// GetProfileMatchesParamsFlag defines parameters for GetProfileMatches.
+type GetProfileMatchesParamsFlag string
 
 // GetProfileOperatorsParams defines parameters for GetProfileOperators.
 type GetProfileOperatorsParams struct {
@@ -4205,6 +4787,9 @@ type GetProfileOperatorsParams struct {
 
 	// Map Map slug to scope to, as listed under `maps` in the config endpoint
 	Map MapSlug `form:"map,omitempty" json:"map,omitempty"`
+
+	// IncludeRecent Add `recent` to each operator, its stats over the profile's latest five matches with it
+	IncludeRecent *bool `form:"include_recent,omitempty" json:"include_recent,omitempty"`
 }
 
 // GetProfileSessionsParams defines parameters for GetProfileSessions.
@@ -4213,6 +4798,27 @@ type GetProfileSessionsParams struct {
 	// `ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist whose
 	// matches move neither rank answers an empty list
 	Playlist PlaylistSlug `form:"playlist,omitempty" json:"playlist,omitempty"`
+
+	// Rollbacks Return only rollbacks: sessions that moved rank points with no match played, refunds
+	// included. Neither the season's first session nor a reset of the profile's own rank points
+	// to 0 is one
+	Rollbacks *bool `form:"rollbacks,omitempty" json:"rollbacks,omitempty"`
+
+	// Season Season slug to list, as listed under `seasons` in the config endpoint. Defaults to the
+	// current season
+	Season SeasonSlug `form:"season,omitempty" json:"season,omitempty"`
+
+	// Before Return sessions created before this instant, the `created_at` of the last session seen,
+	// for paging backwards
+	Before *time.Time `form:"before,omitempty" json:"before,omitempty"`
+
+	// Limit Sessions to return, from 1 to 20. Defaults to 20 when `rollbacks`, `before` or
+	// `include_sources` is given, and to every session otherwise
+	Limit *int32 `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// IncludeSources Add `sources` to each rollback: the matches it may have come from. Needs the `matches`
+	// scope
+	IncludeSources *bool `form:"include_sources,omitempty" json:"include_sources,omitempty"`
 }
 
 // GetProfileSummaryParams defines parameters for GetProfileSummary.
@@ -4378,25 +4984,6 @@ func (p *GetRankedLeaderboardParams) query() url.Values {
 	return query
 }
 
-func (p *GetStandardLeaderboardParams) query() url.Values {
-	query := url.Values{}
-	if p == nil {
-		return query
-	}
-	query.Set("stat", p.Stat)
-	query.Set("platform", string(p.Platform))
-	if p.Season != "" {
-		query.Set("season", string(p.Season))
-	}
-	if p.Page != nil {
-		query.Set("page", strconv.FormatInt(int64(*p.Page), 10))
-	}
-	if p.PerPage != nil {
-		query.Set("per_page", strconv.FormatInt(int64(*p.PerPage), 10))
-	}
-	return query
-}
-
 func (p *SearchProfilesParams) query() url.Values {
 	query := url.Values{}
 	if p == nil {
@@ -4520,6 +5107,18 @@ func (p *GetProfileMatchesParams) query() url.Values {
 	if p.Limit != nil {
 		query.Set("limit", strconv.FormatInt(int64(*p.Limit), 10))
 	}
+	if p.Flag != nil {
+		query.Set("flag", string(*p.Flag))
+	}
+	if p.IncludeFlags != nil {
+		query.Set("include_flags", strconv.FormatBool(*p.IncludeFlags))
+	}
+	if p.IncludeSessions != nil {
+		query.Set("include_sessions", strconv.FormatBool(*p.IncludeSessions))
+	}
+	if p.IncludeTags != nil {
+		query.Set("include_tags", strconv.FormatBool(*p.IncludeTags))
+	}
 	return query
 }
 
@@ -4537,6 +5136,9 @@ func (p *GetProfileOperatorsParams) query() url.Values {
 	if p.Map != "" {
 		query.Set("map", string(p.Map))
 	}
+	if p.IncludeRecent != nil {
+		query.Set("include_recent", strconv.FormatBool(*p.IncludeRecent))
+	}
 	return query
 }
 
@@ -4547,6 +5149,21 @@ func (p *GetProfileSessionsParams) query() url.Values {
 	}
 	if p.Playlist != "" {
 		query.Set("playlist", string(p.Playlist))
+	}
+	if p.Rollbacks != nil {
+		query.Set("rollbacks", strconv.FormatBool(*p.Rollbacks))
+	}
+	if p.Season != "" {
+		query.Set("season", string(p.Season))
+	}
+	if p.Before != nil {
+		query.Set("before", (*p.Before).Format(time.RFC3339))
+	}
+	if p.Limit != nil {
+		query.Set("limit", strconv.FormatInt(int64(*p.Limit), 10))
+	}
+	if p.IncludeSources != nil {
+		query.Set("include_sources", strconv.FormatBool(*p.IncludeSources))
 	}
 	return query
 }

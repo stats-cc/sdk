@@ -185,4 +185,12 @@ impl super::SiegeConfig {
     ) -> ::std::option::Option<&crate::types::ProfileMatchOutcomeEntity> {
         self.data().profile_match_outcomes.get(slug)
     }
+    /// The entry of `match_tags` for `slug`, or `None` when the config has none
+    #[must_use]
+    pub fn match_tag(
+        &self,
+        slug: &crate::types::MatchTagSlug,
+    ) -> ::std::option::Option<&crate::types::MatchTagEntity> {
+        self.data().match_tags.get(slug)
+    }
 }

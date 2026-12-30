@@ -192,5 +192,13 @@ export function ProfileMatchOutcomeSlug(value: string): ProfileMatchOutcomeSlug 
 	return value as ProfileMatchOutcomeSlug;
 }
 
+/** A key into `match_tags` in `GET /v2/config`, which `SiegeConfig.matchTag` looks up */
+export type MatchTagSlug = string & { readonly [slugKind]: "match_tag" };
+
+/** Marks a string as a {@link MatchTagSlug}. The value is not checked, and an unknown slug looks up nothing */
+export function MatchTagSlug(value: string): MatchTagSlug {
+	return value as MatchTagSlug;
+}
+
 /** `all`, which a `PlatformFamilySlug` parameter also takes, naming no entry of `platform_families` */
 export const ALL_PLATFORM_FAMILIES = "all";

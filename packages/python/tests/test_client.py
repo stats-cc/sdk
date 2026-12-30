@@ -144,7 +144,7 @@ def test_every_resource_has_with_response() -> None:
 def assert_with_response_on_every_resource(client: StatsCC | AsyncStatsCC) -> None:
     resources = [value for value in vars(client).values() if isinstance(value, SyncAPIResource | AsyncAPIResource)]
     resources.append(client.webhooks.profiles)
-    assert len(resources) == 9
+    assert len(resources) == 10
     assert [type(r).__name__ for r in resources if not hasattr(r, "with_response")] == []
 
 

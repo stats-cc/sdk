@@ -8,6 +8,7 @@ import { Items } from "./resources/items.js";
 import { Leaderboards } from "./resources/leaderboards.js";
 import { Matches } from "./resources/matches.js";
 import { Profiles } from "./resources/profiles.js";
+import { Stats } from "./resources/stats.js";
 import { Webhooks } from "./resources/webhooks.js";
 
 /** The production Siege API */
@@ -53,6 +54,7 @@ export class StatsCC {
 	readonly distributions: Distributions;
 	readonly bans: Bans;
 	readonly items: Items;
+	readonly stats: Stats;
 	readonly webhooks: Webhooks;
 
 	#lastResponse: ResponseMeta | null = null;
@@ -89,6 +91,7 @@ export class StatsCC {
 		this.distributions = new Distributions(transport);
 		this.bans = new Bans(transport);
 		this.items = new Items(transport);
+		this.stats = new Stats(transport);
 		this.webhooks = new Webhooks(transport);
 	}
 

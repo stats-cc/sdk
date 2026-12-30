@@ -1,4 +1,4 @@
-"""The `distributions` resource: how ranked players spread across the ranks."""
+"""The `distributions` resource: how ranked players spread across the ranks, and the Community Wrapped."""
 
 from __future__ import annotations
 
@@ -10,13 +10,13 @@ from .._models import parse
 from .._resource import AsyncAPIResource, SyncAPIResource, async_with_response, with_response
 from .._types import RequestOptions
 from ..types.params import GetRankDistributionParams
-from ..types.siege import RankDistributionEntity
+from ..types.siege import RankDistributionEntity, WrappedCommunity
 
 __all__ = ["AsyncDistributions", "AsyncDistributionsWithResponse", "Distributions", "DistributionsWithResponse"]
 
 
 class Distributions(SyncAPIResource):
-    """Rank distributions. Need a key with the `leaderboards` scope."""
+    """Rank distributions and the Community Wrapped. Need a key with the `leaderboards` scope."""
 
     def get_ranks(
         self, *, options: RequestOptions | None = None, **params: Unpack[GetRankDistributionParams]
@@ -25,6 +25,11 @@ class Distributions(SyncAPIResource):
         raw = self._request("GET", "/v2/distributions/ranks", query=params, options=options)
         return parse(RankDistributionEntity, raw.data)
 
+    def get_wrapped(self, *, options: RequestOptions | None = None) -> WrappedCommunity:
+        """`GET /v2/distributions/wrapped`: the whole Siege community's stats.cc Wrapped, its year in review."""
+        raw = self._request("GET", "/v2/distributions/wrapped", options=options)
+        return parse(WrappedCommunity, raw.data)
+
     @cached_property
     def with_response(self) -> DistributionsWithResponse:
         """The same methods, returning the body together with the response's metadata."""
@@ -32,7 +37,7 @@ class Distributions(SyncAPIResource):
 
 
 class AsyncDistributions(AsyncAPIResource):
-    """Rank distributions. Need a key with the `leaderboards` scope."""
+    """Rank distributions and the Community Wrapped. Need a key with the `leaderboards` scope."""
 
     async def get_ranks(
         self, *, options: RequestOptions | None = None, **params: Unpack[GetRankDistributionParams]
@@ -40,6 +45,11 @@ class AsyncDistributions(AsyncAPIResource):
         """`GET /v2/distributions/ranks`: how many ranked players hold each rank in a season."""
         raw = await self._request("GET", "/v2/distributions/ranks", query=params, options=options)
         return parse(RankDistributionEntity, raw.data)
+
+    async def get_wrapped(self, *, options: RequestOptions | None = None) -> WrappedCommunity:
+        """`GET /v2/distributions/wrapped`: the whole Siege community's stats.cc Wrapped, its year in review."""
+        raw = await self._request("GET", "/v2/distributions/wrapped", options=options)
+        return parse(WrappedCommunity, raw.data)
 
     @cached_property
     def with_response(self) -> AsyncDistributionsWithResponse:
@@ -52,6 +62,7 @@ class DistributionsWithResponse:
 
     def __init__(self, distributions: Distributions) -> None:
         self.get_ranks = with_response(distributions.get_ranks)
+        self.get_wrapped = with_response(distributions.get_wrapped)
 
 
 class AsyncDistributionsWithResponse:
@@ -59,3 +70,4 @@ class AsyncDistributionsWithResponse:
 
     def __init__(self, distributions: AsyncDistributions) -> None:
         self.get_ranks = async_with_response(distributions.get_ranks)
+        self.get_wrapped = async_with_response(distributions.get_wrapped)

@@ -22,12 +22,14 @@ type Client struct {
 	Matches *MatchesService
 	// Leaderboards reads leaderboards.
 	Leaderboards *LeaderboardsService
-	// Distributions reads rank distributions.
+	// Distributions reads rank distributions and the Community Wrapped.
 	Distributions *DistributionsService
 	// Bans reads the bans timeline.
 	Bans *BansService
 	// Items searches marketplace items.
 	Items *ItemsService
+	// Stats reads site-wide stats.
+	Stats *StatsService
 	// Webhooks lists webhook endpoints, manages their profile subscriptions and verifies their requests.
 	Webhooks *WebhooksService
 
@@ -58,6 +60,7 @@ func NewClient(apiKey string, opts ...Option) *Client {
 	c.Distributions = &DistributionsService{client: c}
 	c.Bans = &BansService{client: c}
 	c.Items = &ItemsService{client: c}
+	c.Stats = &StatsService{client: c}
 	c.Webhooks = &WebhooksService{client: c, Profiles: &WebhookProfilesService{client: c}}
 
 	return c

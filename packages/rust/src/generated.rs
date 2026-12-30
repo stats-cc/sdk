@@ -356,6 +356,8 @@ pub struct ConfigEntity {
     >,
     ///The playable maps
     pub maps: ::std::collections::HashMap<MapSlug, MapEntity>,
+    ///What a profile can do in a match that labels it in its match history, such as a clutch
+    pub match_tags: ::std::collections::HashMap<MatchTagSlug, MatchTagEntity>,
     ///The game modes, each within a playlist
     pub modes: ::std::collections::HashMap<ModeSlug, ModeEntity>,
     ///The playstyles an operator suits
@@ -895,14 +897,14 @@ pub struct GetPlaylistLeaderboardQuery {
 ///Query parameters of `GET /v2/profiles/{platform_slug}/{username}` (`get_profile_by_username`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileByUsernameQuery {
-    ///Count this request as a profile view. Leave false for automated lookups
+    ///Count as a profile view, once a day per client address. Leave false for automated lookups
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub increment_views: ::std::option::Option<bool>,
 }
 ///Query parameters of `GET /v2/profiles/vanity/{name}` (`get_profile_by_vanity`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileByVanityQuery {
-    ///Count this request as a profile view. Leave false for automated lookups
+    ///Count as a profile view, once a day per client address. Leave false for automated lookups
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub increment_views: ::std::option::Option<bool>,
 }
@@ -957,6 +959,18 @@ pub struct GetProfileMatchesQuery {
     ///Datacenter slug to scope to, as listed under `datacenters` in the config endpoint
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub datacenter: ::std::option::Option<DatacenterSlug>,
+    ///The flag a match must carry to be returned
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub flag: ::std::option::Option<GetProfileMatchesQueryFlag>,
+    ///Add `flags` to each match
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub include_flags: ::std::option::Option<bool>,
+    ///Add `session` to each match
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub include_sessions: ::std::option::Option<bool>,
+    ///Add `tags` to each match
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub include_tags: ::std::option::Option<bool>,
     ///Matches to return, from 1 to 20. Defaults to 20
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub limit: ::std::option::Option<i32>,
@@ -972,9 +986,79 @@ every season*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub season: ::std::option::Option<SeasonSlug>,
 }
+///The flag a match must carry to be returned
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum GetProfileMatchesQueryFlag {
+    GameBan,
+    ExternalBan,
+    Any,
+    /// A value this version of the SDK does not know, as the API sent it
+    Unknown(::std::string::String),
+}
+impl GetProfileMatchesQueryFlag {
+    /// The value as the API sends it
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::GameBan => "game_ban",
+            Self::ExternalBan => "external_ban",
+            Self::Any => "any",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+impl ::std::fmt::Display for GetProfileMatchesQueryFlag {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl ::std::convert::From<&str> for GetProfileMatchesQueryFlag {
+    fn from(value: &str) -> Self {
+        match value {
+            "game_ban" => Self::GameBan,
+            "external_ban" => Self::ExternalBan,
+            "any" => Self::Any,
+            other => Self::Unknown(other.to_owned()),
+        }
+    }
+}
+impl ::std::convert::From<::std::string::String> for GetProfileMatchesQueryFlag {
+    fn from(value: ::std::string::String) -> Self {
+        match value.as_str() {
+            "game_ban" => Self::GameBan,
+            "external_ban" => Self::ExternalBan,
+            "any" => Self::Any,
+            _ => Self::Unknown(value),
+        }
+    }
+}
+impl ::std::str::FromStr for GetProfileMatchesQueryFlag {
+    type Err = ::std::convert::Infallible;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(value.into())
+    }
+}
+impl ::serde::Serialize for GetProfileMatchesQueryFlag {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> ::std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for GetProfileMatchesQueryFlag {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> ::std::result::Result<Self, D::Error> {
+        <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)
+            .map(Self::from)
+    }
+}
 ///Query parameters of `GET /v2/profiles/{profile_id}/operators` (`get_profile_operators`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileOperatorsQuery {
+    ///Add `recent` to each operator, its stats over the profile's latest five matches with it
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub include_recent: ::std::option::Option<bool>,
     ///Map slug to scope to, as listed under `maps` in the config endpoint
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub map: ::std::option::Option<MapSlug>,
@@ -990,18 +1074,39 @@ every season*/
 ///Query parameters of `GET /v2/profiles/{profile_id}` (`get_profile`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileQuery {
-    ///Count this request as a profile view. Leave false for automated lookups
+    ///Count as a profile view, once a day per client address. Leave false for automated lookups
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub increment_views: ::std::option::Option<bool>,
 }
 ///Query parameters of `GET /v2/profiles/{profile_id}/sessions` (`get_profile_sessions`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 pub struct GetProfileSessionsQuery {
+    /**Return sessions created before this instant, the `created_at` of the last session seen,
+for paging backwards*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub before: ::std::option::Option<::std::string::String>,
+    /**Add `sources` to each rollback: the matches it may have come from. Needs the `matches`
+scope*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub include_sources: ::std::option::Option<bool>,
+    /**Sessions to return, from 1 to 20. Defaults to 20 when `rollbacks`, `before` or
+`include_sources` is given, and to every session otherwise*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub limit: ::std::option::Option<i32>,
     /**Playlist slug whose rank board to read, as listed under `playlists` in the config endpoint:
 `ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist whose
 matches move neither rank answers an empty list*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub playlist: ::std::option::Option<PlaylistSlug>,
+    /**Return only rollbacks: sessions that moved rank points with no match played, refunds
+included. Neither the season's first session nor a reset of the profile's own rank points
+to 0 is one*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub rollbacks: ::std::option::Option<bool>,
+    /**Season slug to list, as listed under `seasons` in the config endpoint. Defaults to the
+current season*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub season: ::std::option::Option<SeasonSlug>,
 }
 ///Query parameters of `GET /v2/profiles/{profile_id}/summary` (`get_profile_summary`)
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
@@ -1053,24 +1158,6 @@ pub struct GetRankedLeaderboardQuery {
 `kills` or `deaths`*/
     pub stat: ::std::string::String,
 }
-///Query parameters of `GET /v2/leaderboards/standard` (`get_standard_leaderboard`)
-#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-pub struct GetStandardLeaderboardQuery {
-    ///Page to read, from 1. Defaults to 1. A page past the last answers an empty list
-    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-    pub page: ::std::option::Option<i32>,
-    ///Items per page, from 1 to 100. Defaults to 100
-    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-    pub per_page: ::std::option::Option<i32>,
-    ///Platform family to rank within, `pc` or `console`, or `all` to combine every platform
-    pub platform: PlatformFamilySlug,
-    ///Season slug, a key of `seasons` in `GET /v2/config`. Defaults to the current season
-    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-    pub season: ::std::option::Option<SeasonSlug>,
-    /**Statistic to rank by: `rp` (rank points, ranked only), `wins`, `losses`, `abandons`,
-`kills` or `deaths`*/
-    pub stat: ::std::string::String,
-}
 ///An item once listed on Ubisoft's in-game marketplace
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct ItemEntity {
@@ -1107,8 +1194,8 @@ pub struct KillFeedEntity {
 ///A ranked page of profiles, with what the leaderboard ranks
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct LeaderboardEntity {
-    /**The board the ranking covers, `ranked` or `standard` on the ranked and standard routes, and
-the playlist's board on the playlist route for a stat the board ranks*/
+    /**The board the ranking covers, `ranked` on the ranked route, and the playlist's board on the
+playlist route for a stat the board ranks*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub board: ::std::option::Option<::std::string::String>,
     ///The requested page of entries, in position order
@@ -1117,12 +1204,13 @@ the playlist's board on the playlist route for a stat the board ranks*/
     pub last_updated: ::std::string::String,
     ///Most profiles the leaderboard holds
     pub max_entries: i32,
-    /**Matches a profile must have played that season to qualify, on the mode route when the
-leaderboard sets a minimum*/
+    /**Matches a profile must have played that season to qualify, in the mode or across the
+playlist's modes, when the leaderboard sets a minimum*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub min_matches: ::std::option::Option<i32>,
     /**Key into `modes` in `GET /v2/config` for the mode the ranking covers, on the mode route
-and on the playlist route for a stat a mode ranks*/
+and on the playlist route for a stat one of its modes ranks. Absent on the playlist route
+for a stat the playlist ranks over all its modes*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub mode: ::std::option::Option<ModeSlug>,
     ///The page read, and the entries and pages the whole leaderboard holds
@@ -1163,7 +1251,7 @@ standing in the leaderboard's season on a Legend Division leaderboard*/
     ///The profile's value for the ranked statistic
     pub value: LeaderboardValueEntity,
 }
-///A profile's record on a board or in a mode over one season
+///A profile's record on a board, in a mode or over a playlist's modes in one season
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct LeaderboardRecordEntity {
     ///Matches abandoned
@@ -1447,12 +1535,21 @@ placeholder*/
     pub kills_4k: i32,
     ///Rounds with exactly five kills
     pub kills_5k: i32,
+    /**The mode the player's game counted toward, a key of `modes` in `GET /v2/config`. A ranked
+lobby mixes queues, so a Ranked Solo/Duo player shows `ranked-solo-bomb` in a match whose
+own `mode` is `ranked-bomb`. Absent for a match not fully processed*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub mode: ::std::option::Option<ModeSlug>,
     ///Deaths to a round's first kill
     pub opening_deaths: i32,
     ///First kills of a round, leaving out suicides and team kills
     pub opening_kills: i32,
     ///Key into `profile_match_outcomes` in `GET /v2/config`
     pub outcome: ProfileMatchOutcomeSlug,
+    /**The playlist of the player's `mode`, a key of `playlists` in `GET /v2/config`. Absent as
+`mode` is*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub playlist: ::std::option::Option<PlaylistSlug>,
     /**The stand-in name the game showed other players while this player hid their username,
 absent when they did not*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -1542,6 +1639,22 @@ the round held no clutch for them*/
     pub team_kills: i32,
     ///Mutual deaths in which the two kills came back to back in the kill feed
     pub trades: i32,
+}
+///Something a profile can do in a match that labels it, such as a clutch or a multi-kill
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct MatchTagEntity {
+    ///What the profile did to earn the tag, in English
+    pub description: ::std::string::String,
+    /**Short label, in English. A tag earned more than once shows its count beside it, such as
+1v3 Clutch ×2*/
+    pub display: ::std::string::String,
+    ///True for a tag that praises the profile, false for one that calls out a mistake
+    pub positive: bool,
+    /**Where the tag sits among a match's tags, from 1 for the highest. A match lists its tags in
+this order, so the first are the ones to show where there is room for few*/
+    pub priority: i32,
+    ///Key this entry is stored under, and the value a match's `tags` refer to it by
+    pub slug: MatchTagSlug,
 }
 /**A minimal view of a match, with its id, the participating profile ids and the operator each
 profile played per round*/
@@ -1703,10 +1816,25 @@ pub struct PlatformFamilyEntity {
 pub struct PlaylistEntity {
     ///Playlist name, in English
     pub display: ::std::string::String,
+    /**Whether the playlist is a limited-time event that runs in some seasons only. A list of
+the current season's leaderboards can leave out an event whose `leaderboard_season` is
+not the current season*/
+    pub event: bool,
     ///Whether to offer this playlist in playlist filters
     pub is_filterable: bool,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub leaderboard: ::std::option::Option<PlaylistLeaderboardEntity>,
+    /**The latest season one of the playlist's leaderboards held an entry in, a key of
+`seasons`. Absent when none ever has*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub leaderboard_season: ::std::option::Option<SeasonSlug>,
+    /**The `stat` values `GET /v2/leaderboards/playlists/{playlist}` ranks over every one of the
+playlist's modes together, empty when it ranks none that way*/
+    pub leaderboard_stats: ::std::vec::Vec<::std::string::String>,
+    /**Where the playlist sits in playlist filters, lowest first. Absent for playlists that sit
+after the prioritized ones*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub priority: ::std::option::Option<i32>,
     ///Key this entry is stored under, and the value other responses refer to it by
     pub slug: PlaylistSlug,
 }
@@ -1718,8 +1846,8 @@ pub struct PlaylistLeaderboardEntity {
     /**Whether each region has its own leaderboards, read with `region` set to a key of
 `regions`, beside the one combining every region*/
     pub by_region: bool,
-    /**The `stat` values ranked from the board. The playlist's leaderboards rank these and each of
-its modes' `leaderboard_stats`*/
+    /**The `stat` values ranked from the board. The playlist's leaderboards rank these, its own
+`leaderboard_stats` and each of its modes' `leaderboard_stats`*/
     pub stats: ::std::vec::Vec<::std::string::String>,
 }
 ///The bio a profile's owner writes, styled paragraphs a client renders as text
@@ -1891,6 +2019,8 @@ pub struct ProfileMatchEntity {
     pub end_reason: EndGameReasonSlug,
     ///When the match ended
     pub ended_at: ::std::string::String,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub flags: ::std::option::Option<ProfileMatchFlagsEntity>,
     ///Ubisoft match id, and the id `GET /v2/matches/{match_id}` takes
     pub id: ::std::string::String,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -1909,8 +2039,26 @@ pub struct ProfileMatchEntity {
     pub ranked_solo_session: ::std::option::Option<RankedSeasonSessionEntity>,
     ///Each team's final score, indexed by team, so a player's `team` picks its own
     pub scores: ::std::vec::Vec<i32>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub session: ::std::option::Option<ProfileMatchSessionEntity>,
     ///When the match started
     pub started_at: ::std::string::String,
+    /**What the profile did in the match, highest priority first. Present only with
+`include_tags`, and empty for a match in a mode that is not round-based or one that was
+canceled or voided*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub tags: ::std::option::Option<::std::vec::Vec<ProfileMatchTagEntity>>,
+}
+/**The bans among a match's other players. The profile itself, the profiles linked to it and
+players hidden at their request never count*/
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct ProfileMatchFlagsEntity {
+    /**The other players holding an external ban for a reason in `cheating_external_ban_reasons`
+in `GET /v2/config`. Their `is_cheating_banned` is never set, so the game ban stays anonymous*/
+    pub external_bans: ::std::vec::Vec<BaseProfileEntity>,
+    /**True when another player holds an active game ban for cheating, BattlEye or botting.
+Which player is never said*/
+    pub game_ban: bool,
 }
 ///How a match ended for a profile, such as a win, loss or abandon
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -1919,6 +2067,45 @@ pub struct ProfileMatchOutcomeEntity {
     pub display: ::std::string::String,
     ///Key this entry is stored under, and the value other responses refer to it by
     pub slug: ProfileMatchOutcomeSlug,
+}
+/**The Ranked Flex, Ranked Solo/Duo or Legend Division session that recorded a match.
+Consecutive matches sharing `board` and `created_at` were recorded by the same session*/
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct ProfileMatchSessionEntity {
+    ///Matches abandoned in the session
+    pub abandons: i32,
+    ///The board the session is on, `ranked`, `ranked_solo` or `top_of_the_ladder`
+    pub board: ::std::string::String,
+    ///When the session was recorded
+    pub created_at: ::std::string::String,
+    ///Matches lost in the session
+    pub losses: i32,
+    ///Key into `ranks` in `GET /v2/config` for the rank at the end of the session
+    pub rank: RankSlug,
+    ///Rank points at the end of the session, absent when unknown
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub rank_points: ::std::option::Option<i32>,
+    ///Rank points gained (positive) or lost (negative) over the session, absent when unknown
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub rank_points_delta: ::std::option::Option<i32>,
+    /**Position among Champions on `ranked` or `ranked_solo`, or on the region leaderboard on
+`top_of_the_ladder`, at the end of the session. Absent when unknown or below Champion*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub top_rank_position: ::std::option::Option<i32>,
+    /**Change in that position over the session, positive when the profile dropped down the
+leaderboard. Absent when unknown*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub top_rank_position_delta: ::std::option::Option<i32>,
+    ///Matches won in the session
+    pub wins: i32,
+}
+///Something the profile did in a match, such as a clutch or a multi-kill
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct ProfileMatchTagEntity {
+    ///Times the profile earned the tag in the match, such as the rounds it won a 1v3 in
+    pub count: i32,
+    ///Key into `match_tags` in `GET /v2/config`
+    pub tag: MatchTagSlug,
 }
 ///A profile's record on one operator, counted in rounds
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -1979,6 +2166,8 @@ feed cannot tell*/
     pub opening_kills: i32,
     ///Key into `operators` in `GET /v2/config`
     pub operator: OperatorSlug,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub recent: ::std::option::Option<RecentOperatorStatsEntity>,
     ///Rounds played on the operator in played matches, leaving out the round a surrender ended
     pub rounds_played: i32,
     ///Deaths by the player's own hand
@@ -1990,6 +2179,38 @@ feed cannot tell*/
     ///Kills traded with an opponent, the two killing each other back to back in the kill feed
     pub trades: i32,
     ///Rounds won on the operator
+    pub wins: i32,
+}
+///A ranked session, with the matches a rollback may have come from on request
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct ProfileSessionEntity {
+    ///Matches abandoned in the session
+    pub abandons: i32,
+    ///When the session started
+    pub created_at: ::std::string::String,
+    ///Matches lost in the session
+    pub losses: i32,
+    ///Key into `ranks` in `GET /v2/config` for the rank at the end of the session
+    pub rank: RankSlug,
+    ///Rank points at the end of the session, absent when unknown
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub rank_points: ::std::option::Option<i32>,
+    ///Rank points gained (positive) or lost (negative) over the session, absent when unknown
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub rank_points_delta: ::std::option::Option<i32>,
+    /**The matches the rollback may have come from, newest first: the profile's ranked matches
+this season before it with another player whose game ban was spotted near it, the wins a
+negative rollback takes back or the losses a positive one refunds, at most 10. Present
+only on a rollback with `include_sources`, and empty when no match fits*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub sources: ::std::option::Option<::std::vec::Vec<RollbackSourceEntity>>,
+    ///Position among Champions at the end of the session, absent below Champion
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub top_rank_position: ::std::option::Option<i32>,
+    ///Change in position among Champions over the session, absent below Champion
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub top_rank_position_delta: ::std::option::Option<i32>,
+    ///Matches won in the session
     pub wins: i32,
 }
 ///Owner-controlled privacy settings applied to a profile
@@ -2221,6 +2442,23 @@ pub struct RankedSeasonSessionEntity {
     ///Matches won in the session
     pub wins: i32,
 }
+/**A profile's record on one operator over its latest played matches with it, counted in rounds
+as the operator's whole record is*/
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct RecentOperatorStatsEntity {
+    ///Deaths, by any cause
+    pub deaths: i32,
+    ///Kills of opponents
+    pub kills: i32,
+    ///Rounds lost on the operator
+    pub losses: i32,
+    ///Matches counted, five unless the profile has played fewer with the operator
+    pub matches: i32,
+    ///Rounds played on the operator in those matches
+    pub rounds_played: i32,
+    ///Rounds won on the operator
+    pub wins: i32,
+}
 ///A Legend Division region, such as Europe, Middle East and Africa
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct RegionEntity {
@@ -2274,6 +2512,48 @@ impl ::std::str::FromStr for RequestId {
     fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
         Ok(Self(value.to_string()))
     }
+}
+///A match a rollback may have come from. A best guess, never certain
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct RollbackSourceEntity {
+    ///Key into `datacenters` in `GET /v2/config`
+    pub datacenter: DatacenterSlug,
+    ///Key into `end_game_reasons` in `GET /v2/config`
+    pub end_reason: EndGameReasonSlug,
+    ///When the match ended
+    pub ended_at: ::std::string::String,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub flags: ::std::option::Option<ProfileMatchFlagsEntity>,
+    ///Ubisoft match id, and the id `GET /v2/matches/{match_id}` takes
+    pub id: ::std::string::String,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub legend_session: ::std::option::Option<LegendSessionEntity>,
+    /**True for the matches whose known rank points add up closest to what the rollback moved,
+or, with none known, those whose banned player was spotted nearest to it*/
+    pub likely: bool,
+    ///Key into `maps` in `GET /v2/config`
+    pub map: MapSlug,
+    ///Key into `modes` in `GET /v2/config`
+    pub mode: ModeSlug,
+    ///The profile's own totals over the match
+    pub player_summary: MatchPlayerSummaryEntity,
+    ///Key into `playlists` in `GET /v2/config`
+    pub playlist: PlaylistSlug,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub ranked_session: ::std::option::Option<RankedSeasonSessionEntity>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub ranked_solo_session: ::std::option::Option<RankedSeasonSessionEntity>,
+    ///Each team's final score, indexed by team, so a player's `team` picks its own
+    pub scores: ::std::vec::Vec<i32>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub session: ::std::option::Option<ProfileMatchSessionEntity>,
+    ///When the match started
+    pub started_at: ::std::string::String,
+    /**What the profile did in the match, highest priority first. Present only with
+`include_tags`, and empty for a match in a mode that is not round-based or one that was
+canceled or voided*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub tags: ::std::option::Option<::std::vec::Vec<ProfileMatchTagEntity>>,
 }
 ///Why a round ended, such as the bomb defusing or a team wipe
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -2575,6 +2855,21 @@ title when it has no handle*/
     pub type_: ::std::string::String,
     ///The account's page on the platform
     pub url: ::std::string::String,
+}
+/**Site-wide figures, refreshed about every minute. Fields are added over time, so read them by
+name*/
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct StatsEntity {
+    /**Distinct players, PC and console together, in the matches that ended in the last 20
+minutes. The window is about one match long, so this is close to how many are playing now.
+Only the matches stats.cc records are counted*/
+    pub players_online: i64,
+    ///Player profiles stats.cc tracks, from the collection's size estimate
+    pub players_tracked: i64,
+    /**When every figure was last read in one refresh, `null` when no figures are held. A figure
+that failed to refresh since keeps its earlier value*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub updated_at: ::std::option::Option<::std::string::String>,
 }
 ///Top operators by rounds played, split by operator side
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -2898,6 +3193,7 @@ pub struct WebhookProfilesPageEntity {
     ///Pass as `cursor` to read the next page. Null on the last page
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub next_cursor: ::std::option::Option<::std::string::String>,
+    ///The page's subscribed profiles, at most 100
     pub profiles: ::std::vec::Vec<WebhookProfileEntity>,
 }
 ///What an unsubscribe request changed
@@ -2943,6 +3239,10 @@ pub struct Wrapped {
     pub signature_stat: ::std::option::Option<WrappedSignatureStat>,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub squad: ::std::option::Option<WrappedSquad>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub team_killer: ::std::option::Option<WrappedRival>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub team_victim: ::std::option::Option<WrappedRival>,
     ///When in the day they play, every mode counted
     pub when: WrappedWhen,
     ///The seasons the year spans
@@ -2989,7 +3289,7 @@ pub struct WrappedCasual {
     pub longest_win_streak_any_mode: i32,
     ///Those matches lost or surrendered
     pub losses: i32,
-    ///The objective played most in those matches, in English
+    ///The objective played most in those matches, in English, null when none is known
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub most_played_mode: ::std::option::Option<::std::string::String>,
     ///Wins over wins and losses, 0 to 1
@@ -3053,6 +3353,126 @@ pub struct WrappedComeback {
     ///The map's English name
     pub map: ::std::string::String,
 }
+/**The whole community's year, for the public Community Wrapped page. Counted over every profile
+with a Wrapped, on every mode unless a field says otherwise*/
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCommunity {
+    ///Rounds with five kills on the standard modes
+    pub aces: i64,
+    ///The most kills one player got in one match on the standard modes, with no player named
+    pub biggest_match: WrappedCommunityMatch,
+    ///The UTC day with the most matches started
+    pub busiest_day: WrappedCommunityDay,
+    ///Players shown a cheaters card
+    pub cheaters: WrappedCommunityCheaters,
+    ///Teammates killed in the year
+    pub friendly_fire: WrappedCommunityFriendlyFire,
+    ///Every profile's hours summed, rounded to the hour
+    pub hours: i64,
+    ///Kills on the standard modes
+    pub kills: i64,
+    /**The operator played in the fewest rounds on the standard modes, among those played in every
+season of the year*/
+    pub loneliest_operator: WrappedCommunityOperator,
+    ///Matches started in the year, cancels included, each counted once however many players it had
+    pub matches: i64,
+    ///Matches started late at night
+    pub night_owls: WrappedCommunityNightOwls,
+    ///Every persona some player got, with its share of the players who got one, largest first
+    pub personas: ::std::vec::Vec<WrappedCommunityPersona>,
+    ///Profiles with a Wrapped, so players who played at least one match in the year
+    pub players: i64,
+    ///Rank point changes with no match behind them, on the ranked board in the year's seasons
+    pub rollbacks: WrappedCommunityRollbacks,
+    ///The map played in the most matches on the standard modes
+    pub top_map: WrappedCommunityMap,
+    ///The operator played in the most rounds on the standard modes
+    pub top_operator: WrappedCommunityOperator,
+    ///The seasons the year spans
+    pub year: WrappedYear,
+}
+///`WrappedCommunityCheaters`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCommunityCheaters {
+    ///Players who met an opponent banned for cheating soon after the match
+    pub players_faced: i64,
+    /**Their share of the players the cheaters card is built for, those with 10 or more matches,
+0 to 1*/
+    pub share: f64,
+}
+///`WrappedCommunityDay`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCommunityDay {
+    ///The day as `YYYY-MM-DD` in UTC
+    pub date: ::std::string::String,
+    /**Matches started on the day, each counted once however many players it had, custom games
+included*/
+    pub matches: i64,
+}
+///`WrappedCommunityFriendlyFire`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCommunityFriendlyFire {
+    /**Teammates killed, summed over every profile on every mode but custom games. A forfeited
+match records no stats, so its team kills are left out*/
+    pub team_kills: i64,
+}
+///`WrappedCommunityMap`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCommunityMap {
+    ///Matches played on the map, summed over every player
+    pub matches: i64,
+    ///Its share of every match played on the standard modes, 0 to 1
+    pub share: f64,
+    ///A key of `maps` in `GET /v2/config`
+    pub slug: MapSlug,
+}
+///`WrappedCommunityMatch`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCommunityMatch {
+    ///Deaths in the match
+    pub deaths: i32,
+    ///Kills in the match
+    pub kills: i32,
+    ///A key of `maps` in `GET /v2/config`
+    pub map: MapSlug,
+    ///The operator the player played most rounds, a key of `operators` in `GET /v2/config`
+    pub operator: OperatorSlug,
+}
+///`WrappedCommunityNightOwls`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCommunityNightOwls {
+    /**Share of every profile's matches started from midnight to 05:00 in the local time of the
+match's datacenter, 0 to 1*/
+    pub share: f64,
+}
+///`WrappedCommunityOperator`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCommunityOperator {
+    ///Rounds played with the operator, summed over every player
+    pub rounds: i64,
+    ///Its share of every round played with an operator recorded, 0 to 1
+    pub share: f64,
+    ///A key of `operators` in `GET /v2/config`
+    pub slug: OperatorSlug,
+}
+///`WrappedCommunityPersona`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCommunityPersona {
+    ///The persona
+    pub key: WrappedPersonaKey,
+    ///Its share of the players with a persona, 0 to 1
+    pub share: f64,
+}
+///`WrappedCommunityRollbacks`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedCommunityRollbacks {
+    ///Rollbacks, each a ranked session with no win, loss or abandon that moved rank points
+    pub count: i64,
+    ///Rank points given back, summed
+    pub refunded: i64,
+    ///Rank points taken back, as a positive number
+    pub taken_back: i64,
+}
 ///`WrappedDay`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct WrappedDay {
@@ -3066,14 +3486,32 @@ pub struct WrappedDay {
 ///`WrappedMap`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct WrappedMap {
+    ///Deaths
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub deaths: ::std::option::Option<i32>,
     ///The map's English name
     pub display: ::std::string::String,
+    ///Kills per death, to two decimals
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub kd: ::std::option::Option<f64>,
+    ///Kills
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub kills: ::std::option::Option<i32>,
+    ///Matches lost or surrendered
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub losses: ::std::option::Option<i32>,
     ///Matches played
     pub matches: i32,
+    ///Rounds played
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub rounds: ::std::option::Option<i32>,
     ///A key of `maps` in `GET /v2/config`
     pub slug: MapSlug,
     ///Matches won over matches played, 0 to 1
     pub win_rate: f64,
+    ///Matches won
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub wins: ::std::option::Option<i32>,
 }
 ///`WrappedMaps`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -3094,7 +3532,7 @@ pub struct WrappedMatch {
     pub date: ::std::string::String,
     ///Deaths
     pub deaths: i32,
-    ///Headshot kills
+    ///Headshot kills, absent on the hall of shame's worst match
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub headshots: ::std::option::Option<i32>,
     ///Kills
@@ -3121,6 +3559,10 @@ pub struct WrappedMonth {
 ///`WrappedOpening`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct WrappedOpening {
+    /**Matches started on each UTC day of the year, cancels included, the first entry the day of
+`year.from` and the last the day of `year.to`*/
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub days: ::std::vec::Vec<i32>,
     ///Days with a match, in UTC
     pub days_played: i32,
     ///The first match's start in UTC, as `YYYY-MM-DD HH:MM:SS.mmm`
@@ -3129,7 +3571,8 @@ pub struct WrappedOpening {
     pub hour_of_day_utc: ::std::vec::Vec<i32>,
     ///Hours played, to one decimal
     pub hours: f64,
-    ///Percentile of hours among every player of the year, 0 to 100
+    /**Percentile of hours among every player of the year, 0 to 100, null with no distribution to
+compare against*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub hours_percentile: ::std::option::Option<f64>,
     ///The most days in a row with a match
@@ -3178,7 +3621,8 @@ pub struct WrappedOperator {
 pub struct WrappedOperatorPercentile {
     ///The operator, a key of `operators` in `GET /v2/config`
     pub operator: OperatorSlug,
-    ///Percentile among the operator's players, 0 to 100
+    /**Percentile among the operator's players, 0 to 100, null with no distribution to compare
+against*/
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub percentile: ::std::option::Option<f64>,
     ///Players of the operator compared against
@@ -3204,6 +3648,12 @@ pub struct WrappedOperators {
     pub roster: i32,
     ///Up to five operators by rounds played
     pub top: ::std::vec::Vec<WrappedOperator>,
+    ///Up to three attackers by rounds played
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub top_attack: ::std::vec::Vec<WrappedOperator>,
+    ///Up to three defenders by rounds played
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub top_defense: ::std::vec::Vec<WrappedOperator>,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub top_percentile: ::std::option::Option<WrappedOperatorPercentile>,
 }
@@ -3513,13 +3963,42 @@ pub struct WrappedPersonaScores {
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub support: ::std::option::Option<f64>,
 }
+///One platform's Wrapped
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedPlatformEntity {
+    ///Hours played in the year, to one decimal, as the Wrapped's `opening.hours`
+    pub hours: f64,
+    ///Every match of the year, cancels included, as the Wrapped's `opening.matches`
+    pub matches: i32,
+    ///Key into `platforms` in `GET /v2/config`
+    pub platform: PlatformSlug,
+    /**The id its Wrapped is read at. The requested profile keeps the id it was requested by,
+its private id when reached by a private link*/
+    pub profile_id: ::std::string::String,
+    ///Current username on the platform
+    pub username: ::std::string::String,
+}
+///The Wrappeds under the profile's Ubisoft account, one per platform it played on
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+pub struct WrappedPlatformsEntity {
+    /**Each profile under the account with a Wrapped the caller may see, the requested one
+included, most matches first*/
+    pub profiles: ::std::vec::Vec<WrappedPlatformEntity>,
+}
 ///`WrappedPlayer`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct WrappedPlayer {
+    ///Their stats.cc custom avatar, filled when served, null without one
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub avatar_url: ::std::option::Option<::std::string::String>,
     ///The platform family of the profile, a key of `platform_families` in `GET /v2/config`
     pub platform: PlatformFamilySlug,
     ///The Ubisoft profile id
     pub profile_id: ::std::string::String,
+    /**The Ubisoft user id behind their avatar, filled when served, null when their profile is not
+stored*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub user_id: ::std::option::Option<::std::string::String>,
     ///The username in their latest match of the year
     pub username: ::std::string::String,
 }
@@ -3630,6 +4109,9 @@ pub struct WrappedRankedSeason {
 ///`WrappedRival`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct WrappedRival {
+    ///Their stats.cc custom avatar, filled when served, null when hidden or without one
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub avatar_url: ::std::option::Option<::std::string::String>,
     ///Whether the player is hidden, shown masked with no avatar
     pub hidden: bool,
     ///Times they killed the player
@@ -3775,6 +4257,9 @@ pub struct WrappedSquad {
 ///`WrappedSquadmate`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
 pub struct WrappedSquadmate {
+    ///Their stats.cc custom avatar, filled when served, null when hidden or without one
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub avatar_url: ::std::option::Option<::std::string::String>,
     ///Whether the player is hidden, shown masked with no avatar
     pub hidden: bool,
     ///Matches on the same team
@@ -4273,6 +4758,45 @@ impl ::std::convert::AsRef<str> for MapSlug {
     }
 }
 impl ::std::fmt::Display for MapSlug {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+/// A key of `match_tags` in `GET /v2/config`, which [`SiegeConfig::match_tag`](crate::SiegeConfig::match_tag) looks up
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+#[serde(transparent)]
+pub struct MatchTagSlug(pub ::std::string::String);
+impl ::std::convert::From<&str> for MatchTagSlug {
+    fn from(value: &str) -> Self {
+        Self(value.to_owned())
+    }
+}
+impl ::std::convert::From<::std::string::String> for MatchTagSlug {
+    fn from(value: ::std::string::String) -> Self {
+        Self(value)
+    }
+}
+impl ::std::convert::From<&MatchTagSlug> for MatchTagSlug {
+    fn from(value: &MatchTagSlug) -> Self {
+        value.clone()
+    }
+}
+impl ::std::convert::AsRef<str> for MatchTagSlug {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+impl ::std::fmt::Display for MatchTagSlug {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         f.write_str(&self.0)
     }

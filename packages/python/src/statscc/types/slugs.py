@@ -19,6 +19,7 @@ __all__ = [
     "ExternalBanProviderSlug",
     "ExternalBanReasonSlug",
     "MapSlug",
+    "MatchTagSlug",
     "ModeSlug",
     "OperatorPlaystyleSlug",
     "OperatorPositionSlug",
@@ -103,6 +104,9 @@ ExternalBanReasonSlug = NewType("ExternalBanReasonSlug", str)
 
 ProfileMatchOutcomeSlug = NewType("ProfileMatchOutcomeSlug", str)
 """A key of `profile_match_outcomes` in `GET /v2/config`, such as `win`."""
+
+MatchTagSlug = NewType("MatchTagSlug", str)
+"""A key of `match_tags` in `GET /v2/config`, such as `clutch_1v3`."""
 
 ALL_PLATFORM_FAMILIES: Final = PlatformFamilySlug("all")
 """`all`, which a parameter taking a `PlatformFamilySlug` also accepts. It names no entry of

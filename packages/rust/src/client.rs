@@ -9,7 +9,7 @@ use url::Url;
 use crate::config::{ConfigCache, ConfigCacheOptions};
 use crate::error::{Error, Result};
 use crate::resources::{
-    Bans, Config, Distributions, Items, Leaderboards, Matches, Profiles, Webhooks,
+    Bans, Config, Distributions, Items, Leaderboards, Matches, Profiles, Stats, Webhooks,
 };
 use crate::response::ResponseMeta;
 
@@ -156,7 +156,7 @@ impl StatsCC {
         Leaderboards::new(self)
     }
 
-    /// Rank distributions
+    /// Rank distributions and the Community Wrapped
     #[must_use]
     pub fn distributions(&self) -> Distributions<'_> {
         Distributions::new(self)
@@ -172,6 +172,12 @@ impl StatsCC {
     #[must_use]
     pub fn items(&self) -> Items<'_> {
         Items::new(self)
+    }
+
+    /// Site-wide stats
+    #[must_use]
+    pub fn stats(&self) -> Stats<'_> {
+        Stats::new(self)
     }
 
     /// Webhook endpoints, their profile subscriptions, and signature verification

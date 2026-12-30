@@ -17,6 +17,7 @@ from .siege import (
     ExternalBanProviderEntity,
     ExternalBanReasonEntity,
     MapEntity,
+    MatchTagEntity,
     ModeEntity,
     OperatorEntity,
     OperatorPlaystyleEntity,
@@ -42,6 +43,7 @@ from .slugs import (
     ExternalBanProviderSlug,
     ExternalBanReasonSlug,
     MapSlug,
+    MatchTagSlug,
     ModeSlug,
     OperatorPlaystyleSlug,
     OperatorPositionSlug,
@@ -173,3 +175,7 @@ class SiegeConfig:
     def profile_match_outcome(self, slug: ProfileMatchOutcomeSlug) -> ProfileMatchOutcomeEntity | None:
         """The entry of `profile_match_outcomes` under `slug`, or `None` when there is none."""
         return self.data.profile_match_outcomes.get(slug)
+
+    def match_tag(self, slug: MatchTagSlug) -> MatchTagEntity | None:
+        """The entry of `match_tags` under `slug`, or `None` when there is none."""
+        return self.data.match_tags.get(slug)

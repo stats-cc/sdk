@@ -21,9 +21,12 @@ from statscc.types import (
     MatchDetailsEntity,
     ProfileSummaryEntity,
     RankDistributionEntity,
+    StatsEntity,
     WebhookProfilesAddedEntity,
     WebhookProfilesRemovedEntity,
     Wrapped,
+    WrappedCommunity,
+    WrappedPlatformsEntity,
 )
 
 from .document import document, example_body
@@ -156,6 +159,13 @@ CASES = [
         returns=Wrapped,
     ),
     Case(
+        "get_profile_wrapped_platforms",
+        lambda c: c.profiles.list_wrapped_platforms(PROFILE),
+        "GET",
+        f"/v2/profiles/{PROFILE}/wrapped/platforms",
+        returns=WrappedPlatformsEntity,
+    ),
+    Case(
         "update_profile",
         lambda c: c.profiles.request_update(PROFILE),
         "POST",
@@ -186,13 +196,6 @@ CASES = [
         query=[("stat", "rp"), ("platform", "pc"), ("page", "2")],
     ),
     Case(
-        "get_standard_leaderboard",
-        lambda c: c.leaderboards.get_standard(stat="wins", platform="all"),
-        "GET",
-        "/v2/leaderboards/standard",
-        query=[("stat", "wins"), ("platform", "all")],
-    ),
-    Case(
         "get_level_leaderboard",
         lambda c: c.leaderboards.get_level(platform="console"),
         "GET",
@@ -221,6 +224,14 @@ CASES = [
         query=[("season", "system-override"), ("platform", "pc"), ("playlist", "ranked-solo")],
         returns=RankDistributionEntity,
     ),
+    Case(
+        "get_community_wrapped",
+        lambda c: c.distributions.get_wrapped(),
+        "GET",
+        "/v2/distributions/wrapped",
+        returns=WrappedCommunity,
+    ),
+    Case("get_stats", lambda c: c.stats.get(), "GET", "/v2/stats", returns=StatsEntity),
     Case(
         "get_ban_timeline",
         lambda c: c.bans.get_timeline(interval="day"),
@@ -299,7 +310,9 @@ def test_every_operation_in_the_document_has_a_method() -> None:
 def test_sync_and_async_clients_have_the_same_surface() -> None:
     sync, other = StatsCC(None), AsyncStatsCC(None)
 
-    for name in ("config", "profiles", "matches", "leaderboards", "distributions", "bans", "items", "webhooks"):
+    names = ("config", "profiles", "matches", "leaderboards", "distributions", "bans", "items", "stats", "webhooks")
+
+    for name in names:
         sync_methods = {m for m in dir(getattr(sync, name)) if not m.startswith("_")}
         async_methods = {m for m in dir(getattr(other, name)) if not m.startswith("_")}
         assert sync_methods == async_methods, name

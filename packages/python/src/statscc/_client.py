@@ -22,6 +22,7 @@ from .resources.items import AsyncItems, Items
 from .resources.leaderboards import AsyncLeaderboards, Leaderboards
 from .resources.matches import AsyncMatches, Matches
 from .resources.profiles import AsyncProfiles, Profiles
+from .resources.stats import AsyncStats, Stats
 from .resources.webhooks import AsyncWebhooks, Webhooks
 
 DEFAULT_BASE_URL = "https://api.stats.cc/siege"
@@ -118,6 +119,7 @@ class StatsCC(_BaseClient):
     distributions: Distributions
     bans: Bans
     items: Items
+    stats: Stats
     webhooks: Webhooks
 
     def __init__(
@@ -166,6 +168,7 @@ class StatsCC(_BaseClient):
         self.distributions = Distributions(self._transport)
         self.bans = Bans(self._transport)
         self.items = Items(self._transport)
+        self.stats = Stats(self._transport)
         self.webhooks = Webhooks(self._transport)
 
     def close(self) -> None:
@@ -209,6 +212,7 @@ class AsyncStatsCC(_BaseClient):
     distributions: AsyncDistributions
     bans: AsyncBans
     items: AsyncItems
+    stats: AsyncStats
     webhooks: AsyncWebhooks
 
     def __init__(
@@ -242,6 +246,7 @@ class AsyncStatsCC(_BaseClient):
         self.distributions = AsyncDistributions(self._transport)
         self.bans = AsyncBans(self._transport)
         self.items = AsyncItems(self._transport)
+        self.stats = AsyncStats(self._transport)
         self.webhooks = AsyncWebhooks(self._transport)
 
     async def close(self) -> None:

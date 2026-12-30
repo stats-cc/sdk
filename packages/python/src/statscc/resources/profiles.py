@@ -32,10 +32,11 @@ from ..types.siege import (
     ProfileMapStatsEntity,
     ProfileMatchEntity,
     ProfileOperatorStatsEntity,
+    ProfileSessionEntity,
     ProfileSummaryEntity,
-    RankedSeasonSessionEntity,
     SearchProfileEntity,
     Wrapped,
+    WrappedPlatformsEntity,
 )
 from ..types.slugs import PlatformSlug
 
@@ -154,14 +155,14 @@ class Profiles(SyncAPIResource):
 
     def list_sessions(
         self, profile_id: str, *, options: RequestOptions | None = None, **params: Unpack[GetProfileSessionsParams]
-    ) -> list[RankedSeasonSessionEntity]:
-        """`GET /v2/profiles/{profile_id}/sessions`: this season's ranked play grouped into sessions.
+    ) -> list[ProfileSessionEntity]:
+        """`GET /v2/profiles/{profile_id}/sessions`: a season's ranked play grouped into sessions.
 
         Ranked Flex unless `playlist` is `ranked-solo`.
         """
         path = f"/v2/profiles/{segment(profile_id)}/sessions"
         raw = self._request("GET", path, query=params, options=options)
-        return parse_list(RankedSeasonSessionEntity, raw.data)
+        return parse_list(ProfileSessionEntity, raw.data)
 
     def get_wrapped(self, profile_id: str, *, options: RequestOptions | None = None) -> Wrapped:
         """`GET /v2/profiles/{profile_id}/wrapped`: the profile's stats.cc Wrapped, its Siege year in review.
@@ -170,6 +171,17 @@ class Profiles(SyncAPIResource):
         """
         raw = self._request("GET", f"/v2/profiles/{segment(profile_id)}/wrapped", options=options)
         return parse(Wrapped, raw.data)
+
+    def list_wrapped_platforms(
+        self, profile_id: str, *, options: RequestOptions | None = None
+    ) -> WrappedPlatformsEntity:
+        """`GET /v2/profiles/{profile_id}/wrapped/platforms`: each platform's Wrapped under the Ubisoft account.
+
+        Most matches first. An unlisted, private or removed profile's raises `NotFoundError`.
+        """
+        path = f"/v2/profiles/{segment(profile_id)}/wrapped/platforms"
+        raw = self._request("GET", path, options=options)
+        return parse(WrappedPlatformsEntity, raw.data)
 
     def request_update(self, profile_id: str, *, options: RequestOptions | None = None) -> None:
         """`POST /v2/profiles/{profile_id}/update`: queue a fresh fetch from Ubisoft and a recompute.
@@ -284,14 +296,14 @@ class AsyncProfiles(AsyncAPIResource):
 
     async def list_sessions(
         self, profile_id: str, *, options: RequestOptions | None = None, **params: Unpack[GetProfileSessionsParams]
-    ) -> list[RankedSeasonSessionEntity]:
-        """`GET /v2/profiles/{profile_id}/sessions`: this season's ranked play grouped into sessions.
+    ) -> list[ProfileSessionEntity]:
+        """`GET /v2/profiles/{profile_id}/sessions`: a season's ranked play grouped into sessions.
 
         Ranked Flex unless `playlist` is `ranked-solo`.
         """
         path = f"/v2/profiles/{segment(profile_id)}/sessions"
         raw = await self._request("GET", path, query=params, options=options)
-        return parse_list(RankedSeasonSessionEntity, raw.data)
+        return parse_list(ProfileSessionEntity, raw.data)
 
     async def get_wrapped(self, profile_id: str, *, options: RequestOptions | None = None) -> Wrapped:
         """`GET /v2/profiles/{profile_id}/wrapped`: the profile's stats.cc Wrapped, its Siege year in review.
@@ -300,6 +312,17 @@ class AsyncProfiles(AsyncAPIResource):
         """
         raw = await self._request("GET", f"/v2/profiles/{segment(profile_id)}/wrapped", options=options)
         return parse(Wrapped, raw.data)
+
+    async def list_wrapped_platforms(
+        self, profile_id: str, *, options: RequestOptions | None = None
+    ) -> WrappedPlatformsEntity:
+        """`GET /v2/profiles/{profile_id}/wrapped/platforms`: each platform's Wrapped under the Ubisoft account.
+
+        Most matches first. An unlisted, private or removed profile's raises `NotFoundError`.
+        """
+        path = f"/v2/profiles/{segment(profile_id)}/wrapped/platforms"
+        raw = await self._request("GET", path, options=options)
+        return parse(WrappedPlatformsEntity, raw.data)
 
     async def request_update(self, profile_id: str, *, options: RequestOptions | None = None) -> None:
         """`POST /v2/profiles/{profile_id}/update`: queue a fresh fetch from Ubisoft and a recompute.
@@ -332,6 +355,7 @@ class ProfilesWithResponse:
         self.list_datacenters = with_response(profiles.list_datacenters)
         self.list_sessions = with_response(profiles.list_sessions)
         self.get_wrapped = with_response(profiles.get_wrapped)
+        self.list_wrapped_platforms = with_response(profiles.list_wrapped_platforms)
         self.request_update = with_response(profiles.request_update)
 
 
@@ -352,4 +376,5 @@ class AsyncProfilesWithResponse:
         self.list_datacenters = async_with_response(profiles.list_datacenters)
         self.list_sessions = async_with_response(profiles.list_sessions)
         self.get_wrapped = async_with_response(profiles.get_wrapped)
+        self.list_wrapped_platforms = async_with_response(profiles.list_wrapped_platforms)
         self.request_update = async_with_response(profiles.request_update)

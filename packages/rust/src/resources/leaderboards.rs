@@ -5,8 +5,7 @@ use crate::pagination::PageRequest;
 use crate::request::{Request, Spec};
 use crate::types::{
     GetLevelLeaderboardQuery, GetModeLeaderboardQuery, GetPlaylistLeaderboardQuery,
-    GetRankedLeaderboardQuery, GetStandardLeaderboardQuery, LeaderboardEntity, ModeSlug,
-    PlaylistSlug,
+    GetRankedLeaderboardQuery, LeaderboardEntity, ModeSlug, PlaylistSlug,
 };
 
 /// Leaderboards. Need a key with the `leaderboards` scope
@@ -41,30 +40,6 @@ impl<'a> Leaderboards<'a> {
     /// ```
     pub fn get_ranked(&self, params: GetRankedLeaderboardQuery) -> PageRequest<LeaderboardEntity> {
         self.page(["v2", "leaderboards", "ranked"], &params)
-    }
-
-    /// `GET /v2/leaderboards/standard`: the standard board for a stat, platform and season
-    ///
-    /// ```no_run
-    /// # async fn run(statscc: statscc::StatsCC) -> statscc::Result<()> {
-    /// use statscc::types::GetStandardLeaderboardQuery;
-    ///
-    /// let query = GetStandardLeaderboardQuery {
-    ///     stat: "kd".into(),
-    ///     platform: "console".into(),
-    ///     season: None,
-    ///     page: None,
-    ///     per_page: None,
-    /// };
-    /// let page = statscc.leaderboards().get_standard(query).await?;
-    /// # Ok(())
-    /// # }
-    /// ```
-    pub fn get_standard(
-        &self,
-        params: GetStandardLeaderboardQuery,
-    ) -> PageRequest<LeaderboardEntity> {
-        self.page(["v2", "leaderboards", "standard"], &params)
     }
 
     /// `GET /v2/leaderboards/level`: profiles by level on a platform, across every season
