@@ -8,7 +8,6 @@ import type { QueryOf, ResponseOf } from "./types.js";
 /** The operations that answer a leaderboard page */
 export type LeaderboardOperation =
 	| "get_ranked_leaderboard"
-	| "get_standard_leaderboard"
 	| "get_level_leaderboard"
 	| "get_mode_leaderboard"
 	| "get_playlist_leaderboard";
@@ -33,14 +32,6 @@ export class Leaderboards extends APIResource {
 		options?: RequestOptions,
 	): LeaderboardPagePromise<"get_ranked_leaderboard"> {
 		return this.#page("/v2/leaderboards/ranked", params, options);
-	}
-
-	/** `GET /v2/leaderboards/standard`: the standard board for a stat, platform and season */
-	getStandard(
-		params: QueryOf<"get_standard_leaderboard">,
-		options?: RequestOptions,
-	): LeaderboardPagePromise<"get_standard_leaderboard"> {
-		return this.#page("/v2/leaderboards/standard", params, options);
 	}
 
 	/** `GET /v2/leaderboards/level`: profiles by level on a platform, across every season */

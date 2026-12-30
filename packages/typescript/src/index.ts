@@ -34,6 +34,7 @@ export type { Items, ItemSearchParams } from "./resources/items.js";
 export type { LeaderboardOperation, LeaderboardPagePromise, Leaderboards } from "./resources/leaderboards.js";
 export type { Matches } from "./resources/matches.js";
 export type { ProfileMatchesParams, Profiles } from "./resources/profiles.js";
+export type { Stats } from "./resources/stats.js";
 export type { BodyOf, OperationId, QueryOf, ResponseOf } from "./resources/types.js";
 export type { WebhookProfileListParams, WebhookProfiles, Webhooks } from "./resources/webhooks.js";
 

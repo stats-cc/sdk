@@ -115,6 +115,12 @@ const CASES: Case[] = [
 		path: `/v2/profiles/${PROFILE}/wrapped`,
 	},
 	{
+		operation: "get_profile_wrapped_platforms",
+		call: (c) => c.profiles.listWrappedPlatforms(PROFILE),
+		method: "GET",
+		path: `/v2/profiles/${PROFILE}/wrapped/platforms`,
+	},
+	{
 		operation: "update_profile",
 		call: (c) => c.profiles.requestUpdate(PROFILE),
 		method: "POST",
@@ -135,13 +141,6 @@ const CASES: Case[] = [
 		method: "GET",
 		path: "/v2/leaderboards/ranked",
 		query: { stat: "rp", platform: "pc", page: "2" },
-	},
-	{
-		operation: "get_standard_leaderboard",
-		call: (c) => c.leaderboards.getStandard({ stat: "wins", platform: "all" }),
-		method: "GET",
-		path: "/v2/leaderboards/standard",
-		query: { stat: "wins", platform: "all" },
 	},
 	{
 		operation: "get_level_leaderboard",
@@ -171,6 +170,13 @@ const CASES: Case[] = [
 		path: "/v2/distributions/ranks",
 		query: { platform: "pc", playlist: "ranked-solo" },
 	},
+	{
+		operation: "get_community_wrapped",
+		call: (c) => c.distributions.getWrapped(),
+		method: "GET",
+		path: "/v2/distributions/wrapped",
+	},
+	{ operation: "get_stats", call: (c) => c.stats.get(), method: "GET", path: "/v2/stats" },
 	{
 		operation: "get_ban_timeline",
 		call: (c) => c.bans.getTimeline({ interval: "day" }),
