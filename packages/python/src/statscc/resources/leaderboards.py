@@ -1,4 +1,4 @@
-"""The `leaderboards` resource: ranked, standard, level, mode and playlist boards."""
+"""The `leaderboards` resource: ranked, level, mode and playlist boards."""
 
 from __future__ import annotations
 
@@ -16,7 +16,6 @@ from ..types.params import (
     GetModeLeaderboardParams,
     GetPlaylistLeaderboardParams,
     GetRankedLeaderboardParams,
-    GetStandardLeaderboardParams,
 )
 from ..types.siege import LeaderboardEntity, LeaderboardEntryEntity
 from ..types.slugs import ModeSlug, PlaylistSlug
@@ -48,12 +47,6 @@ class Leaderboards(SyncAPIResource):
     ) -> LeaderboardPage:
         """`GET /v2/leaderboards/ranked`: the ranked board for a stat, platform and season."""
         return self._page("/v2/leaderboards/ranked", params, _RULES, options)
-
-    def get_standard(
-        self, *, options: RequestOptions | None = None, **params: Unpack[GetStandardLeaderboardParams]
-    ) -> LeaderboardPage:
-        """`GET /v2/leaderboards/standard`: the standard board for a stat, platform and season."""
-        return self._page("/v2/leaderboards/standard", params, _RULES, options)
 
     def get_level(
         self, *, options: RequestOptions | None = None, **params: Unpack[GetLevelLeaderboardParams]
@@ -95,12 +88,6 @@ class AsyncLeaderboards(AsyncAPIResource):
         """`GET /v2/leaderboards/ranked`: the ranked board for a stat, platform and season."""
         return self._paginator("/v2/leaderboards/ranked", params, _RULES, options)
 
-    def get_standard(
-        self, *, options: RequestOptions | None = None, **params: Unpack[GetStandardLeaderboardParams]
-    ) -> AsyncPaginator[LeaderboardEntity, LeaderboardEntryEntity]:
-        """`GET /v2/leaderboards/standard`: the standard board for a stat, platform and season."""
-        return self._paginator("/v2/leaderboards/standard", params, _RULES, options)
-
     def get_level(
         self, *, options: RequestOptions | None = None, **params: Unpack[GetLevelLeaderboardParams]
     ) -> AsyncPaginator[LeaderboardEntity, LeaderboardEntryEntity]:
@@ -134,7 +121,6 @@ class LeaderboardsWithResponse:
 
     def __init__(self, leaderboards: Leaderboards) -> None:
         self.get_ranked = with_response(leaderboards.get_ranked)
-        self.get_standard = with_response(leaderboards.get_standard)
         self.get_level = with_response(leaderboards.get_level)
         self.get_mode = with_response(leaderboards.get_mode)
         self.get_playlist = with_response(leaderboards.get_playlist)
@@ -145,7 +131,6 @@ class AsyncLeaderboardsWithResponse:
 
     def __init__(self, leaderboards: AsyncLeaderboards) -> None:
         self.get_ranked = async_with_response(leaderboards.get_ranked)
-        self.get_standard = async_with_response(leaderboards.get_standard)
         self.get_level = async_with_response(leaderboards.get_level)
         self.get_mode = async_with_response(leaderboards.get_mode)
         self.get_playlist = async_with_response(leaderboards.get_playlist)

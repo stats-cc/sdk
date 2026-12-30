@@ -13,6 +13,7 @@ from .leaderboards import (
 )
 from .matches import AsyncMatches, AsyncMatchesWithResponse, Matches, MatchesWithResponse
 from .profiles import AsyncProfiles, AsyncProfilesWithResponse, MatchHistoryPage, Profiles, ProfilesWithResponse
+from .stats import AsyncStats, AsyncStatsWithResponse, Stats, StatsWithResponse
 from .webhooks import (
     AsyncWebhookProfiles,
     AsyncWebhookProfilesWithResponse,
@@ -40,6 +41,8 @@ __all__ = [
     "AsyncMatchesWithResponse",
     "AsyncProfiles",
     "AsyncProfilesWithResponse",
+    "AsyncStats",
+    "AsyncStatsWithResponse",
     "AsyncWebhookProfiles",
     "AsyncWebhookProfilesWithResponse",
     "AsyncWebhooks",
@@ -61,6 +64,8 @@ __all__ = [
     "MatchesWithResponse",
     "Profiles",
     "ProfilesWithResponse",
+    "Stats",
+    "StatsWithResponse",
     "WebhookProfileListPage",
     "WebhookProfiles",
     "WebhookProfilesWithResponse",
