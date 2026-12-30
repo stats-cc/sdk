@@ -6,11 +6,15 @@ on:
         paths:
             - packages/go/**
             - openapi/**
+            - package.json
+            - bun.lock
             - .github/workflows/go.yml
     pull_request:
         paths:
             - packages/go/**
             - openapi/**
+            - package.json
+            - bun.lock
             - .github/workflows/go.yml
 
 permissions:
