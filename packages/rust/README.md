@@ -79,41 +79,43 @@ One method per API call, grouped by resource. Path parameters come first. A requ
 optional one goes through `.params(...)`. Query structs are named after the call, such as `GetProfileMatchesQuery`, in
 `statscc::types`.
 
-| Method                                           | Route                                         | Scope                 |
-| ------------------------------------------------ | --------------------------------------------- | --------------------- |
-| `config().get()`, `.params(ConfigParams)`        | `GET /v2/config`                              |                       |
-| `config().objects()`                             | `GET /v2/config/objects`                      |                       |
-| `profiles().get(id)`                             | `GET /v2/profiles/{profile_id}`               | `profiles`            |
-| `profiles().get_by_username(platform, username)` | `GET /v2/profiles/{platform_slug}/{username}` | `profiles`            |
-| `profiles().get_by_vanity(name)`                 | `GET /v2/profiles/vanity/{name}`              | `profiles`            |
-| `profiles().search(query)`                       | `GET /v2/profiles/search`                     | `profiles`            |
-| `profiles().batch(BatchProfilesBody)`            | `POST /v2/profiles/batch`                     | `profiles`            |
-| `profiles().get_summary(id)`                     | `GET /v2/profiles/{profile_id}/summary`       | `profiles`            |
-| `profiles().list_matches(id)`                    | `GET /v2/profiles/{profile_id}/matches`       | `profiles`, `matches` |
-| `profiles().list_encounters(id)`                 | `GET /v2/profiles/{profile_id}/encounters`    | `profiles`, `matches` |
-| `profiles().list_maps(id)`                       | `GET /v2/profiles/{profile_id}/maps`          | `profiles`            |
-| `profiles().list_operators(id)`                  | `GET /v2/profiles/{profile_id}/operators`     | `profiles`            |
-| `profiles().list_datacenters(id)`                | `GET /v2/profiles/{profile_id}/datacenters`   | `profiles`            |
-| `profiles().list_sessions(id)`                   | `GET /v2/profiles/{profile_id}/sessions`      | `profiles`            |
-| `profiles().get_wrapped(id)`                     | `GET /v2/profiles/{profile_id}/wrapped`       | `profiles`            |
-| `profiles().request_update(id)`                  | `POST /v2/profiles/{profile_id}/update`       | `profiles:update`     |
-| `matches().get(id)`                              | `GET /v2/matches/{match_id}`                  | `matches`             |
-| `matches().batch(BatchMatchesBody)`              | `POST /v2/matches/batch`                      | `matches`             |
-| `matches().list_recent()`                        | `GET /v2/matches/recent`                      | `matches`             |
-| `leaderboards().get_ranked(query)`               | `GET /v2/leaderboards/ranked`                 | `leaderboards`        |
-| `leaderboards().get_standard(query)`             | `GET /v2/leaderboards/standard`               | `leaderboards`        |
-| `leaderboards().get_level(query)`                | `GET /v2/leaderboards/level`                  | `leaderboards`        |
-| `leaderboards().get_mode(mode, query)`           | `GET /v2/leaderboards/modes/{mode}`           | `leaderboards`        |
-| `leaderboards().get_playlist(playlist, query)`   | `GET /v2/leaderboards/playlists/{playlist}`   | `leaderboards`        |
-| `distributions().get_ranks()`                    | `GET /v2/distributions/ranks`                 | `leaderboards`        |
-| `bans().get_timeline(query)`                     | `GET /v2/bans/timeline`                       | `bans`                |
-| `items().search()`                               | `GET /v2/items`                               | `items`               |
-| `items().get(id)`                                | `GET /v2/items/{item_id}`                     | `items`               |
-| `webhooks().list()`                              | `GET /v2/webhooks`                            | `webhooks`            |
-| `webhooks().profiles().list(webhook_id)`         | `GET /v2/webhooks/{webhook_id}/profiles`      | `webhooks`            |
-| `webhooks().profiles().add(webhook_id, body)`    | `PUT /v2/webhooks/{webhook_id}/profiles`      | `webhooks`            |
-| `webhooks().profiles().remove(webhook_id, body)` | `DELETE /v2/webhooks/{webhook_id}/profiles`   | `webhooks`            |
-| `webhooks().verify(payload, headers, secrets)`   | none: checks a request you received           |                       |
+| Method                                           | Route                                             | Scope                 |
+| ------------------------------------------------ | ------------------------------------------------- | --------------------- |
+| `config().get()`, `.params(ConfigParams)`        | `GET /v2/config`                                  |                       |
+| `config().objects()`                             | `GET /v2/config/objects`                          |                       |
+| `profiles().get(id)`                             | `GET /v2/profiles/{profile_id}`                   | `profiles`            |
+| `profiles().get_by_username(platform, username)` | `GET /v2/profiles/{platform_slug}/{username}`     | `profiles`            |
+| `profiles().get_by_vanity(name)`                 | `GET /v2/profiles/vanity/{name}`                  | `profiles`            |
+| `profiles().search(query)`                       | `GET /v2/profiles/search`                         | `profiles`            |
+| `profiles().batch(BatchProfilesBody)`            | `POST /v2/profiles/batch`                         | `profiles`            |
+| `profiles().get_summary(id)`                     | `GET /v2/profiles/{profile_id}/summary`           | `profiles`            |
+| `profiles().list_matches(id)`                    | `GET /v2/profiles/{profile_id}/matches`           | `profiles`, `matches` |
+| `profiles().list_encounters(id)`                 | `GET /v2/profiles/{profile_id}/encounters`        | `profiles`, `matches` |
+| `profiles().list_maps(id)`                       | `GET /v2/profiles/{profile_id}/maps`              | `profiles`            |
+| `profiles().list_operators(id)`                  | `GET /v2/profiles/{profile_id}/operators`         | `profiles`            |
+| `profiles().list_datacenters(id)`                | `GET /v2/profiles/{profile_id}/datacenters`       | `profiles`            |
+| `profiles().list_sessions(id)`                   | `GET /v2/profiles/{profile_id}/sessions`          | `profiles`            |
+| `profiles().get_wrapped(id)`                     | `GET /v2/profiles/{profile_id}/wrapped`           | `profiles`            |
+| `profiles().list_wrapped_platforms(id)`          | `GET /v2/profiles/{profile_id}/wrapped/platforms` | `profiles`            |
+| `profiles().request_update(id)`                  | `POST /v2/profiles/{profile_id}/update`           | `profiles:update`     |
+| `matches().get(id)`                              | `GET /v2/matches/{match_id}`                      | `matches`             |
+| `matches().batch(BatchMatchesBody)`              | `POST /v2/matches/batch`                          | `matches`             |
+| `matches().list_recent()`                        | `GET /v2/matches/recent`                          | `matches`             |
+| `leaderboards().get_ranked(query)`               | `GET /v2/leaderboards/ranked`                     | `leaderboards`        |
+| `leaderboards().get_level(query)`                | `GET /v2/leaderboards/level`                      | `leaderboards`        |
+| `leaderboards().get_mode(mode, query)`           | `GET /v2/leaderboards/modes/{mode}`               | `leaderboards`        |
+| `leaderboards().get_playlist(playlist, query)`   | `GET /v2/leaderboards/playlists/{playlist}`       | `leaderboards`        |
+| `distributions().get_ranks()`                    | `GET /v2/distributions/ranks`                     | `leaderboards`        |
+| `distributions().get_wrapped()`                  | `GET /v2/distributions/wrapped`                   | `leaderboards`        |
+| `bans().get_timeline(query)`                     | `GET /v2/bans/timeline`                           | `bans`                |
+| `items().search()`                               | `GET /v2/items`                                   | `items`               |
+| `items().get(id)`                                | `GET /v2/items/{item_id}`                         | `items`               |
+| `stats().get()`                                  | `GET /v2/stats`                                   | `matches`             |
+| `webhooks().list()`                              | `GET /v2/webhooks`                                | `webhooks`            |
+| `webhooks().profiles().list(webhook_id)`         | `GET /v2/webhooks/{webhook_id}/profiles`          | `webhooks`            |
+| `webhooks().profiles().add(webhook_id, body)`    | `PUT /v2/webhooks/{webhook_id}/profiles`          | `webhooks`            |
+| `webhooks().profiles().remove(webhook_id, body)` | `DELETE /v2/webhooks/{webhook_id}/profiles`       | `webhooks`            |
+| `webhooks().verify(payload, headers, secrets)`   | none: checks a request you received               |                       |
 
 - Send a key on every request. For now the API still answers a request without one, limited per address and with none of
   an application's limits, but it will answer 401 (`Error::Authentication`) once keys are required

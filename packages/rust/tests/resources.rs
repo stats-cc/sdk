@@ -208,6 +208,7 @@ fn document_cases() -> Vec<Case> {
                 .list_sessions(PROFILE)
                 .params(GetProfileSessionsQuery {
                     playlist: Some("ranked-solo".into()),
+                    ..Default::default()
                 })),
         )
         .query(&[("playlist", "ranked-solo")]),
@@ -216,6 +217,12 @@ fn document_cases() -> Vec<Case> {
             "GET",
             format!("/v2/profiles/{PROFILE}/wrapped"),
             call!(|c| c.profiles().get_wrapped(PROFILE)),
+        ),
+        case(
+            "get_profile_wrapped_platforms",
+            "GET",
+            format!("/v2/profiles/{PROFILE}/wrapped/platforms"),
+            call!(|c| c.profiles().list_wrapped_platforms(PROFILE)),
         ),
         case(
             "update_profile",
@@ -257,21 +264,6 @@ fn document_cases() -> Vec<Case> {
             })),
         )
         .query(&[("stat", "rp"), ("platform", "pc"), ("page", "2")]),
-        case(
-            "get_standard_leaderboard",
-            "GET",
-            "/v2/leaderboards/standard",
-            call!(
-                |c| c.leaderboards().get_standard(GetStandardLeaderboardQuery {
-                    stat: "wins".into(),
-                    platform: "all".into(),
-                    page: None,
-                    per_page: None,
-                    season: None,
-                })
-            ),
-        )
-        .query(&[("stat", "wins"), ("platform", "all")]),
         case(
             "get_level_leaderboard",
             "GET",
@@ -335,6 +327,13 @@ fn document_cases() -> Vec<Case> {
                 })),
         )
         .query(&[("platform", "pc"), ("playlist", "ranked-solo")]),
+        case(
+            "get_community_wrapped",
+            "GET",
+            "/v2/distributions/wrapped",
+            call!(|c| c.distributions().get_wrapped()),
+        ),
+        case("get_stats", "GET", "/v2/stats", call!(|c| c.stats().get())),
         case(
             "get_ban_timeline",
             "GET",

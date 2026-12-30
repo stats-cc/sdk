@@ -8,6 +8,7 @@ mod items;
 mod leaderboards;
 mod matches;
 mod profiles;
+mod stats;
 mod webhooks;
 
 pub use bans::Bans;
@@ -17,4 +18,5 @@ pub use items::Items;
 pub use leaderboards::Leaderboards;
 pub use matches::Matches;
 pub use profiles::Profiles;
+pub use stats::Stats;
 pub use webhooks::{WebhookProfiles, Webhooks};
