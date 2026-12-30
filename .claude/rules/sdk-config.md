@@ -6,7 +6,7 @@ taste. `openapi/slugs.json` lists which fields and parameters carry which slug, 
 
 ## Slug types
 
-One type per config collection, 23 in all, named in `openapi/slugs.json` under `type`: `SeasonSlug`, `RankSlug`,
+One type per config collection, 24 in all, named in `openapi/slugs.json` under `type`: `SeasonSlug`, `RankSlug`,
 `MapSlug` and so on, with Go's `CTUSlug` the one spelling that differs.
 
 | Language   | Form                                                                                                                                                                                        | Made from a plain string         |
@@ -111,7 +111,7 @@ client lives as long as the handle.
 | When it was fetched      | `config.fetchedAt: Date`                                    | `config.fetched_at: datetime`, UTC                                                                 | `config.fetched_at() -> SystemTime`                                       | `config.FetchedAt time.Time`                                         |
 | A lookup                 | `config.rank(slug: RankSlug): RankEntity \| undefined`      | `config.rank(slug: RankSlug) -> RankEntity \| None`                                                | `config.rank(&self, slug: &RankSlug) -> Option<&RankEntity>`              | `config.Rank(slug RankSlug) (RankEntity, bool)`                      |
 
-The other 22 lookups follow `rank`, with the names in `openapi/slugs.json`, such as `rankTier`, `rank_tier` and
+The other 23 lookups follow `rank`, with the names in `openapi/slugs.json`, such as `rankTier`, `rank_tier` and
 `RankTier`.
 
 ## Usage

@@ -12,6 +12,7 @@ from .slugs import (
     ExternalBanProviderSlug,
     ExternalBanReasonSlug,
     MapSlug,
+    MatchTagSlug,
     ModeSlug,
     OperatorPlaystyleSlug,
     OperatorPositionSlug,
@@ -478,6 +479,10 @@ class ConfigEntity(BaseModel):
     maps: dict[MapSlug, MapEntity]
     """
     The playable maps
+    """
+    match_tags: dict[MatchTagSlug, MatchTagEntity]
+    """
+    What a profile can do in a match that labels it in its match history, such as a clutch
     """
     modes: dict[ModeSlug, ModeEntity]
     """
@@ -1051,8 +1056,8 @@ class LeaderboardEntity(BaseModel):
     )
     board: Annotated[str | None, Field(examples=["ranked"])] = None
     """
-    The board the ranking covers, `ranked` or `standard` on the ranked and standard routes, and
-    the playlist's board on the playlist route for a stat the board ranks
+    The board the ranking covers, `ranked` on the ranked route, and the playlist's board on the
+    playlist route for a stat the board ranks
     """
     entries: list[LeaderboardEntryEntity]
     """
@@ -1068,13 +1073,14 @@ class LeaderboardEntity(BaseModel):
     """
     min_matches: Annotated[int | None, Field(examples=[15])] = None
     """
-    Matches a profile must have played that season to qualify, on the mode route when the
-    leaderboard sets a minimum
+    Matches a profile must have played that season to qualify, in the mode or across the
+    playlist's modes, when the leaderboard sets a minimum
     """
     mode: Annotated[ModeSlug | None, Field(examples=["ranked-bomb"])] = None
     """
     Key into `modes` in `GET /v2/config` for the mode the ranking covers, on the mode route
-    and on the playlist route for a stat a mode ranks
+    and on the playlist route for a stat one of its modes ranks. Absent on the playlist route
+    for a stat the playlist ranks over all its modes
     """
     pagination: PaginationEntity
     """
@@ -1137,7 +1143,7 @@ class LeaderboardEntryEntity(BaseModel):
 
 class LeaderboardRecordEntity(BaseModel):
     """
-    A profile's record on a board or in a mode over one season
+    A profile's record on a board, in a mode or over a playlist's modes in one season
     """
 
     model_config = ConfigDict(
@@ -1445,6 +1451,12 @@ class MatchPlayerSummaryEntity(BaseModel):
     """
     Rounds with exactly five kills
     """
+    mode: Annotated[ModeSlug | None, Field(examples=["ranked-solo-bomb"])] = None
+    """
+    The mode the player's game counted toward, a key of `modes` in `GET /v2/config`. A ranked
+    lobby mixes queues, so a Ranked Solo/Duo player shows `ranked-solo-bomb` in a match whose
+    own `mode` is `ranked-bomb`. Absent for a match not fully processed
+    """
     opening_deaths: int
     """
     Deaths to a round's first kill
@@ -1456,6 +1468,11 @@ class MatchPlayerSummaryEntity(BaseModel):
     outcome: Annotated[ProfileMatchOutcomeSlug, Field(examples=["win"])]
     """
     Key into `profile_match_outcomes` in `GET /v2/config`
+    """
+    playlist: Annotated[PlaylistSlug | None, Field(examples=["ranked-solo"])] = None
+    """
+    The playlist of the player's `mode`, a key of `playlists` in `GET /v2/config`. Absent as
+    `mode` is
     """
     privacy_username: str | None = None
     """
@@ -1630,6 +1647,41 @@ class MatchRoundPlayerSummaryEntity(BaseModel):
     trades: int
     """
     Mutual deaths in which the two kills came back to back in the kill feed
+    """
+
+
+class MatchTagEntity(BaseModel):
+    """
+    Something a profile can do in a match that labels it, such as a clutch or a multi-kill
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    description: Annotated[
+        str,
+        Field(examples=["Won a round as the last player alive against three enemies"]),
+    ]
+    """
+    What the profile did to earn the tag, in English
+    """
+    display: Annotated[str, Field(examples=["1v3 Clutch"])]
+    """
+    Short label, in English. A tag earned more than once shows its count beside it, such as
+    1v3 Clutch ×2
+    """
+    positive: bool
+    """
+    True for a tag that praises the profile, false for one that calls out a mistake
+    """
+    priority: Annotated[int, Field(examples=[4])]
+    """
+    Where the tag sits among a match's tags, from 1 for the highest. A match lists its tags in
+    this order, so the first are the ones to show where there is room for few
+    """
+    slug: Annotated[MatchTagSlug, Field(examples=["clutch_1v3"])]
+    """
+    Key this entry is stored under, and the value a match's `tags` refer to it by
     """
 
 
@@ -1929,11 +1981,32 @@ class PlaylistEntity(BaseModel):
     """
     Playlist name, in English
     """
+    event: bool
+    """
+    Whether the playlist is a limited-time event that runs in some seasons only. A list of
+    the current season's leaderboards can leave out an event whose `leaderboard_season` is
+    not the current season
+    """
     is_filterable: bool
     """
     Whether to offer this playlist in playlist filters
     """
     leaderboard: PlaylistLeaderboardEntity | None = None
+    leaderboard_season: Annotated[SeasonSlug | None, Field(examples=["vital-signal"])] = None
+    """
+    The latest season one of the playlist's leaderboards held an entry in, a key of
+    `seasons`. Absent when none ever has
+    """
+    leaderboard_stats: Annotated[list[str], Field(examples=[["wins", "kd", "wr"]])]
+    """
+    The `stat` values `GET /v2/leaderboards/playlists/{playlist}` ranks over every one of the
+    playlist's modes together, empty when it ranks none that way
+    """
+    priority: Annotated[int | None, Field(examples=[1])] = None
+    """
+    Where the playlist sits in playlist filters, lowest first. Absent for playlists that sit
+    after the prioritized ones
+    """
     slug: Annotated[PlaylistSlug, Field(examples=["ranked"])]
     """
     Key this entry is stored under, and the value other responses refer to it by
@@ -1959,8 +2032,8 @@ class PlaylistLeaderboardEntity(BaseModel):
     """
     stats: Annotated[list[str], Field(examples=[["position", "rp"]])]
     """
-    The `stat` values ranked from the board. The playlist's leaderboards rank these and each of
-    its modes' `leaderboard_stats`
+    The `stat` values ranked from the board. The playlist's leaderboards rank these, its own
+    `leaderboard_stats` and each of its modes' `leaderboard_stats`
     """
 
 
@@ -2397,6 +2470,7 @@ class ProfileMatchEntity(BaseMatchEntity):
     model_config = ConfigDict(
         extra="allow",
     )
+    flags: ProfileMatchFlagsEntity | None = None
     legend_session: LegendSessionEntity | None = None
     player_summary: MatchPlayerSummaryEntity
     """
@@ -2404,6 +2478,34 @@ class ProfileMatchEntity(BaseMatchEntity):
     """
     ranked_session: RankedSeasonSessionEntity | None = None
     ranked_solo_session: RankedSeasonSessionEntity | None = None
+    session: ProfileMatchSessionEntity | None = None
+    tags: list[ProfileMatchTagEntity] | None = None
+    """
+    What the profile did in the match, highest priority first. Present only with
+    `include_tags`, and empty for a match in a mode that is not round-based or one that was
+    canceled or voided
+    """
+
+
+class ProfileMatchFlagsEntity(BaseModel):
+    """
+    The bans among a match's other players. The profile itself, the profiles linked to it and
+    players hidden at their request never count
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    external_bans: list[BaseProfileEntity]
+    """
+    The other players holding an external ban for a reason in `cheating_external_ban_reasons`
+    in `GET /v2/config`. Their `is_cheating_banned` is never set, so the game ban stays anonymous
+    """
+    game_ban: bool
+    """
+    True when another player holds an active game ban for cheating, BattlEye or botting.
+    Which player is never said
+    """
 
 
 class ProfileMatchOutcomeEntity(BaseModel):
@@ -2421,6 +2523,77 @@ class ProfileMatchOutcomeEntity(BaseModel):
     slug: Annotated[ProfileMatchOutcomeSlug, Field(examples=["win"])]
     """
     Key this entry is stored under, and the value other responses refer to it by
+    """
+
+
+class ProfileMatchSessionEntity(BaseModel):
+    """
+    The Ranked Flex, Ranked Solo/Duo or Legend Division session that recorded a match.
+    Consecutive matches sharing `board` and `created_at` were recorded by the same session
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    abandons: int
+    """
+    Matches abandoned in the session
+    """
+    board: Annotated[str, Field(examples=["ranked"])]
+    """
+    The board the session is on, `ranked`, `ranked_solo` or `top_of_the_ladder`
+    """
+    created_at: Annotated[AwareDatetime, Field(examples=["2025-07-14T17:10:00Z"])]
+    """
+    When the session was recorded
+    """
+    losses: int
+    """
+    Matches lost in the session
+    """
+    rank: Annotated[RankSlug, Field(examples=["v7-gold-ii"])]
+    """
+    Key into `ranks` in `GET /v2/config` for the rank at the end of the session
+    """
+    rank_points: Annotated[int | None, Field(examples=[3612])] = None
+    """
+    Rank points at the end of the session, absent when unknown
+    """
+    rank_points_delta: Annotated[int | None, Field(examples=[87])] = None
+    """
+    Rank points gained (positive) or lost (negative) over the session, absent when unknown
+    """
+    top_rank_position: Annotated[int | None, Field(examples=[812])] = None
+    """
+    Position among Champions on `ranked` or `ranked_solo`, or on the region leaderboard on
+    `top_of_the_ladder`, at the end of the session. Absent when unknown or below Champion
+    """
+    top_rank_position_delta: Annotated[int | None, Field(examples=[-12])] = None
+    """
+    Change in that position over the session, positive when the profile dropped down the
+    leaderboard. Absent when unknown
+    """
+    wins: int
+    """
+    Matches won in the session
+    """
+
+
+class ProfileMatchTagEntity(BaseModel):
+    """
+    Something the profile did in a match, such as a clutch or a multi-kill
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    count: Annotated[int, Field(examples=[2])]
+    """
+    Times the profile earned the tag in the match, such as the rounds it won a 1v3 in
+    """
+    tag: Annotated[MatchTagSlug, Field(examples=["clutch_1v3"])]
+    """
+    Key into `match_tags` in `GET /v2/config`
     """
 
 
@@ -2542,6 +2715,7 @@ class ProfileOperatorStatsEntity(BaseModel):
     """
     Key into `operators` in `GET /v2/config`
     """
+    recent: RecentOperatorStatsEntity | None = None
     rounds_played: int
     """
     Rounds played on the operator in played matches, leaving out the round a surrender ended
@@ -2880,6 +3054,58 @@ class RankedSeasonSessionEntity(BaseModel):
     """
 
 
+class ProfileSessionEntity(RankedSeasonSessionEntity):
+    """
+    A ranked session, with the matches a rollback may have come from on request
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    sources: list[RollbackSourceEntity] | None = None
+    """
+    The matches the rollback may have come from, newest first: the profile's ranked matches
+    this season before it with another player whose game ban was spotted near it, the wins a
+    negative rollback takes back or the losses a positive one refunds, at most 10. Present
+    only on a rollback with `include_sources`, and empty when no match fits
+    """
+
+
+class RecentOperatorStatsEntity(BaseModel):
+    """
+    A profile's record on one operator over its latest played matches with it, counted in rounds
+    as the operator's whole record is
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    deaths: int
+    """
+    Deaths, by any cause
+    """
+    kills: int
+    """
+    Kills of opponents
+    """
+    losses: int
+    """
+    Rounds lost on the operator
+    """
+    matches: int
+    """
+    Matches counted, five unless the profile has played fewer with the operator
+    """
+    rounds_played: int
+    """
+    Rounds played on the operator in those matches
+    """
+    wins: int
+    """
+    Rounds won on the operator
+    """
+
+
 class RegionEntity(BaseModel):
     """
     A Legend Division region, such as Europe, Middle East and Africa
@@ -2895,6 +3121,21 @@ class RegionEntity(BaseModel):
     slug: Annotated[RegionSlug, Field(examples=["eumena"])]
     """
     Key this entry is stored under, and the value other responses refer to it by
+    """
+
+
+class RollbackSourceEntity(ProfileMatchEntity):
+    """
+    A match a rollback may have come from. A best guess, never certain
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    likely: bool
+    """
+    True for the matches whose known rank points add up closest to what the rollback moved,
+    or, with none known, those whose banned player was spotted nearest to it
     """
 
 
@@ -3021,6 +3262,32 @@ class SocialEntity(BaseModel):
     url: Annotated[str, Field(examples=["https://www.twitch.tv/twitchdev"])]
     """
     The account's page on the platform
+    """
+
+
+class StatsEntity(BaseModel):
+    """
+    Site-wide figures, refreshed about every minute. Fields are added over time, so read them by
+    name
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    players_online: Annotated[int, Field(examples=[72000])]
+    """
+    Distinct players, PC and console together, in the matches that ended in the last 20
+    minutes. The window is about one match long, so this is close to how many are playing now.
+    Only the matches stats.cc records are counted
+    """
+    players_tracked: Annotated[int, Field(examples=[81234567])]
+    """
+    Player profiles stats.cc tracks, from the collection's size estimate
+    """
+    updated_at: Annotated[AwareDatetime | None, Field(examples=["2026-12-03T14:40:00Z"])] = None
+    """
+    When every figure was last read in one refresh, `null` when no figures are held. A figure
+    that failed to refresh since keeps its earlier value
     """
 
 
@@ -3248,6 +3515,9 @@ class WebhookProfilesPageEntity(BaseModel):
     Pass as `cursor` to read the next page. Null on the last page
     """
     profiles: list[WebhookProfileEntity]
+    """
+    The page's subscribed profiles, at most 100
+    """
 
 
 class WebhookProfilesRemovedEntity(BaseModel):
@@ -3295,6 +3565,8 @@ class Wrapped(BaseModel):
     shame: WrappedShame | None = None
     signature_stat: WrappedSignatureStat | None = None
     squad: WrappedSquad | None = None
+    team_killer: WrappedRival | None = None
+    team_victim: WrappedRival | None = None
     when: WrappedWhen
     """
     When in the day they play, every mode counted
@@ -3367,9 +3639,9 @@ class WrappedCasual(BaseModel):
     """
     Those matches lost or surrendered
     """
-    most_played_mode: str | None = None
+    most_played_mode: Annotated[str | None, Field(examples=["Bomb"])] = None
     """
-    The objective played most in those matches, in English
+    The objective played most in those matches, in English, null when none is known
     """
     win_rate: float
     """
@@ -3487,6 +3759,232 @@ class WrappedComeback(BaseModel):
     """
 
 
+class WrappedCommunity(BaseModel):
+    """
+    The whole community's year, for the public Community Wrapped page. Counted over every profile
+    with a Wrapped, on every mode unless a field says otherwise
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    aces: int
+    """
+    Rounds with five kills on the standard modes
+    """
+    biggest_match: WrappedCommunityMatch
+    """
+    The most kills one player got in one match on the standard modes, with no player named
+    """
+    busiest_day: WrappedCommunityDay
+    """
+    The UTC day with the most matches started
+    """
+    cheaters: WrappedCommunityCheaters
+    """
+    Players shown a cheaters card
+    """
+    friendly_fire: WrappedCommunityFriendlyFire
+    """
+    Teammates killed in the year
+    """
+    hours: int
+    """
+    Every profile's hours summed, rounded to the hour
+    """
+    kills: int
+    """
+    Kills on the standard modes
+    """
+    loneliest_operator: WrappedCommunityOperator
+    """
+    The operator played in the fewest rounds on the standard modes, among those played in every
+    season of the year
+    """
+    matches: int
+    """
+    Matches started in the year, cancels included, each counted once however many players it had
+    """
+    night_owls: WrappedCommunityNightOwls
+    """
+    Matches started late at night
+    """
+    personas: list[WrappedCommunityPersona]
+    """
+    Every persona some player got, with its share of the players who got one, largest first
+    """
+    players: int
+    """
+    Profiles with a Wrapped, so players who played at least one match in the year
+    """
+    rollbacks: WrappedCommunityRollbacks
+    """
+    Rank point changes with no match behind them, on the ranked board in the year's seasons
+    """
+    top_map: WrappedCommunityMap
+    """
+    The map played in the most matches on the standard modes
+    """
+    top_operator: WrappedCommunityOperator
+    """
+    The operator played in the most rounds on the standard modes
+    """
+    year: WrappedYear
+    """
+    The seasons the year spans
+    """
+
+
+class WrappedCommunityCheaters(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    players_faced: int
+    """
+    Players who met an opponent banned for cheating soon after the match
+    """
+    share: float
+    """
+    Their share of the players the cheaters card is built for, those with 10 or more matches,
+    0 to 1
+    """
+
+
+class WrappedCommunityDay(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    date: Annotated[str, Field(examples=["2026-03-08"])]
+    """
+    The day as `YYYY-MM-DD` in UTC
+    """
+    matches: int
+    """
+    Matches started on the day, each counted once however many players it had, custom games
+    included
+    """
+
+
+class WrappedCommunityFriendlyFire(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    team_kills: int
+    """
+    Teammates killed, summed over every profile on every mode but custom games. A forfeited
+    match records no stats, so its team kills are left out
+    """
+
+
+class WrappedCommunityMap(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    matches: int
+    """
+    Matches played on the map, summed over every player
+    """
+    share: float
+    """
+    Its share of every match played on the standard modes, 0 to 1
+    """
+    slug: Annotated[MapSlug, Field(examples=["club-house"])]
+    """
+    A key of `maps` in `GET /v2/config`
+    """
+
+
+class WrappedCommunityMatch(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    deaths: int
+    """
+    Deaths in the match
+    """
+    kills: int
+    """
+    Kills in the match
+    """
+    map: Annotated[MapSlug, Field(examples=["club-house"])]
+    """
+    A key of `maps` in `GET /v2/config`
+    """
+    operator: Annotated[OperatorSlug, Field(examples=["ash"])]
+    """
+    The operator the player played most rounds, a key of `operators` in `GET /v2/config`
+    """
+
+
+class WrappedCommunityNightOwls(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    share: float
+    """
+    Share of every profile's matches started from midnight to 05:00 in the local time of the
+    match's datacenter, 0 to 1
+    """
+
+
+class WrappedCommunityOperator(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    rounds: int
+    """
+    Rounds played with the operator, summed over every player
+    """
+    share: float
+    """
+    Its share of every round played with an operator recorded, 0 to 1
+    """
+    slug: Annotated[OperatorSlug, Field(examples=["ash"])]
+    """
+    A key of `operators` in `GET /v2/config`
+    """
+
+
+class WrappedCommunityPersona(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    key: Literal[
+        "entry_fragger",
+        "anchor",
+        "clutch_artist",
+        "headhunter",
+        "support",
+        "lurker",
+        "grinder",
+    ]
+    """
+    The persona
+    """
+    share: float
+    """
+    Its share of the players with a persona, 0 to 1
+    """
+
+
+class WrappedCommunityRollbacks(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    count: int
+    """
+    Rollbacks, each a ranked session with no win, loss or abandon that moved rank points
+    """
+    refunded: int
+    """
+    Rank points given back, summed
+    """
+    taken_back: int
+    """
+    Rank points taken back, as a positive number
+    """
+
+
 class WrappedDay(BaseModel):
     model_config = ConfigDict(
         extra="allow",
@@ -3509,13 +4007,33 @@ class WrappedMap(BaseModel):
     model_config = ConfigDict(
         extra="allow",
     )
+    deaths: int | None = None
+    """
+    Deaths
+    """
     display: Annotated[str, Field(examples=["Club House"])]
     """
     The map's English name
     """
+    kd: float | None = None
+    """
+    Kills per death, to two decimals
+    """
+    kills: int | None = None
+    """
+    Kills
+    """
+    losses: int | None = None
+    """
+    Matches lost or surrendered
+    """
     matches: int
     """
     Matches played
+    """
+    rounds: int | None = None
+    """
+    Rounds played
     """
     slug: Annotated[MapSlug, Field(examples=["club-house"])]
     """
@@ -3524,6 +4042,10 @@ class WrappedMap(BaseModel):
     win_rate: float
     """
     Matches won over matches played, 0 to 1
+    """
+    wins: int | None = None
+    """
+    Matches won
     """
 
 
@@ -3557,7 +4079,7 @@ class WrappedMatch(BaseModel):
     """
     headshots: int | None = None
     """
-    Headshot kills
+    Headshot kills, absent on the hall of shame's worst match
     """
     kills: int
     """
@@ -3603,6 +4125,11 @@ class WrappedOpening(BaseModel):
     model_config = ConfigDict(
         extra="allow",
     )
+    days: list[int] | None = None
+    """
+    Matches started on each UTC day of the year, cancels included, the first entry the day of
+    `year.from` and the last the day of `year.to`
+    """
     days_played: int
     """
     Days with a match, in UTC
@@ -3621,7 +4148,8 @@ class WrappedOpening(BaseModel):
     """
     hours_percentile: float | None = None
     """
-    Percentile of hours among every player of the year, 0 to 100
+    Percentile of hours among every player of the year, 0 to 100, null with no distribution to
+    compare against
     """
     longest_day_streak: int
     """
@@ -3710,7 +4238,8 @@ class WrappedOperatorPercentile(BaseModel):
     """
     percentile: float | None = None
     """
-    Percentile among the operator's players, 0 to 100
+    Percentile among the operator's players, 0 to 100, null with no distribution to compare
+    against
     """
     players: int | None = None
     """
@@ -3750,6 +4279,14 @@ class WrappedOperators(BaseModel):
     top: list[WrappedOperator]
     """
     Up to five operators by rounds played
+    """
+    top_attack: list[WrappedOperator] | None = None
+    """
+    Up to three attackers by rounds played
+    """
+    top_defense: list[WrappedOperator] | None = None
+    """
+    Up to three defenders by rounds played
     """
     top_percentile: WrappedOperatorPercentile | None = None
 
@@ -3861,10 +4398,60 @@ class WrappedPersonaScores(BaseModel):
     """
 
 
+class WrappedPlatformEntity(BaseModel):
+    """
+    One platform's Wrapped
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    hours: Annotated[float, Field(examples=[309.4])]
+    """
+    Hours played in the year, to one decimal, as the Wrapped's `opening.hours`
+    """
+    matches: Annotated[int, Field(examples=[1057])]
+    """
+    Every match of the year, cancels included, as the Wrapped's `opening.matches`
+    """
+    platform: Annotated[PlatformSlug, Field(examples=["playstation"])]
+    """
+    Key into `platforms` in `GET /v2/config`
+    """
+    profile_id: Annotated[str, Field(examples=["6c2b04d4-6fbb-4bd3-9a39-0f6bd9a3f0a1"])]
+    """
+    The id its Wrapped is read at. The requested profile keeps the id it was requested by,
+    its private id when reached by a private link
+    """
+    username: Annotated[str, Field(examples=["Amaan_5914"])]
+    """
+    Current username on the platform
+    """
+
+
+class WrappedPlatformsEntity(BaseModel):
+    """
+    The Wrappeds under the profile's Ubisoft account, one per platform it played on
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    profiles: list[WrappedPlatformEntity]
+    """
+    Each profile under the account with a Wrapped the caller may see, the requested one
+    included, most matches first
+    """
+
+
 class WrappedPlayer(BaseModel):
     model_config = ConfigDict(
         extra="allow",
     )
+    avatar_url: str | None = None
+    """
+    Their stats.cc custom avatar, filled when served, null without one
+    """
     platform: Annotated[PlatformFamilySlug, Field(examples=["pc"])]
     """
     The platform family of the profile, a key of `platform_families` in `GET /v2/config`
@@ -3872,6 +4459,11 @@ class WrappedPlayer(BaseModel):
     profile_id: Annotated[str, Field(examples=["00000000-0000-4000-8000-000000000000"])]
     """
     The Ubisoft profile id
+    """
+    user_id: Annotated[str | None, Field(examples=["00000000-0000-4000-8000-000000000000"])] = None
+    """
+    The Ubisoft user id behind their avatar, filled when served, null when their profile is not
+    stored
     """
     username: str
     """
@@ -4053,6 +4645,10 @@ class WrappedRival(BaseModel):
     model_config = ConfigDict(
         extra="allow",
     )
+    avatar_url: str | None = None
+    """
+    Their stats.cc custom avatar, filled when served, null when hidden or without one
+    """
     hidden: bool
     """
     Whether the player is hidden, shown masked with no avatar
@@ -4061,11 +4657,11 @@ class WrappedRival(BaseModel):
     """
     Times they killed the player
     """
-    profile_id: str | None = None
+    profile_id: Annotated[str | None, Field(examples=["00000000-0000-4000-8000-000000000000"])] = None
     """
     Their profile id, null when hidden
     """
-    user_id: str | None = None
+    user_id: Annotated[str | None, Field(examples=["00000000-0000-4000-8000-000000000000"])] = None
     """
     The Ubisoft user id behind their avatar, null when hidden or unknown
     """
@@ -4209,6 +4805,10 @@ class WrappedSquadmate(BaseModel):
     model_config = ConfigDict(
         extra="allow",
     )
+    avatar_url: str | None = None
+    """
+    Their stats.cc custom avatar, filled when served, null when hidden or without one
+    """
     hidden: bool
     """
     Whether the player is hidden, shown masked with no avatar
@@ -4217,11 +4817,11 @@ class WrappedSquadmate(BaseModel):
     """
     Matches on the same team
     """
-    profile_id: str | None = None
+    profile_id: Annotated[str | None, Field(examples=["00000000-0000-4000-8000-000000000000"])] = None
     """
     Their profile id, null when hidden
     """
-    user_id: str | None = None
+    user_id: Annotated[str | None, Field(examples=["00000000-0000-4000-8000-000000000000"])] = None
     """
     The Ubisoft user id behind their avatar, null when hidden or unknown
     """
@@ -4269,7 +4869,7 @@ class WrappedWinsDay(BaseModel):
     model_config = ConfigDict(
         extra="allow",
     )
-    date: str
+    date: Annotated[str, Field(examples=["2026-03-08"])]
     """
     The day as `YYYY-MM-DD` in UTC
     """
@@ -4347,6 +4947,7 @@ __all__ = [
     "MatchPlayerSummaryEntity",
     "MatchRoundEntity",
     "MatchRoundPlayerSummaryEntity",
+    "MatchTagEntity",
     "MinimalMatchEntity",
     "MinimalRoundEntity",
     "MinimalRoundPlayerEntity",
@@ -4364,8 +4965,12 @@ __all__ = [
     "ProfileEntity",
     "ProfileMapStatsEntity",
     "ProfileMatchEntity",
+    "ProfileMatchFlagsEntity",
     "ProfileMatchOutcomeEntity",
+    "ProfileMatchSessionEntity",
+    "ProfileMatchTagEntity",
     "ProfileOperatorStatsEntity",
+    "ProfileSessionEntity",
     "ProfileSettingsEntity",
     "ProfileSummaryEntity",
     "ProfileThemeEntity",
@@ -4376,11 +4981,14 @@ __all__ = [
     "RankTierEntity",
     "RankedSeasonRecordEntity",
     "RankedSeasonSessionEntity",
+    "RecentOperatorStatsEntity",
     "RegionEntity",
+    "RollbackSourceEntity",
     "RoundEndReasonEntity",
     "SearchProfileEntity",
     "SeasonEntity",
     "SocialEntity",
+    "StatsEntity",
     "UsernameAliasSettingsEntity",
     "UsernameHistoryEntryEntity",
     "ValidationErrorEntity",
@@ -4400,6 +5008,16 @@ __all__ = [
     "WrappedCheaters",
     "WrappedCombat",
     "WrappedComeback",
+    "WrappedCommunity",
+    "WrappedCommunityCheaters",
+    "WrappedCommunityDay",
+    "WrappedCommunityFriendlyFire",
+    "WrappedCommunityMap",
+    "WrappedCommunityMatch",
+    "WrappedCommunityNightOwls",
+    "WrappedCommunityOperator",
+    "WrappedCommunityPersona",
+    "WrappedCommunityRollbacks",
     "WrappedDay",
     "WrappedMap",
     "WrappedMaps",
@@ -4412,6 +5030,8 @@ __all__ = [
     "WrappedPercentiles",
     "WrappedPersona",
     "WrappedPersonaScores",
+    "WrappedPlatformEntity",
+    "WrappedPlatformsEntity",
     "WrappedPlayer",
     "WrappedPlaylistValuesF64",
     "WrappedPlaylistValuesU32",

@@ -32,7 +32,6 @@ __all__ = [
     "GetProfileSummaryParams",
     "GetRankDistributionParams",
     "GetRankedLeaderboardParams",
-    "GetStandardLeaderboardParams",
     "ListWebhookProfilesParams",
     "RemoveWebhookProfilesParams",
     "SearchItemsParams",
@@ -193,28 +192,6 @@ class GetRankedLeaderboardParams(TypedDict, total=False):
     """Items per page, from 1 to 100. Defaults to 100"""
 
 
-class GetStandardLeaderboardParams(TypedDict, total=False):
-    """The query parameters of `GET /v2/leaderboards/standard`."""
-
-    stat: Required[str]
-    """
-    Statistic to rank by: `rp` (rank points, ranked only), `wins`, `losses`, `abandons`,
-    `kills` or `deaths`
-    """
-
-    platform: Required[PlatformFamilySlug | str]
-    """Platform family to rank within, `pc` or `console`, or `all` to combine every platform"""
-
-    season: SeasonSlug | str
-    """Season slug, a key of `seasons` in `GET /v2/config`. Defaults to the current season"""
-
-    page: int
-    """Page to read, from 1. Defaults to 1. A page past the last answers an empty list"""
-
-    per_page: int
-    """Items per page, from 1 to 100. Defaults to 100"""
-
-
 class BatchMatchesParams(TypedDict, total=False):
     """The JSON body of `POST /v2/matches/batch`."""
 
@@ -255,21 +232,21 @@ class GetProfileByVanityParams(TypedDict, total=False):
     """The query parameters of `GET /v2/profiles/vanity/{name}`."""
 
     increment_views: bool
-    """Count this request as a profile view. Leave false for automated lookups"""
+    """Count as a profile view, once a day per client address. Leave false for automated lookups"""
 
 
 class GetProfileByUsernameParams(TypedDict, total=False):
     """The query parameters of `GET /v2/profiles/{platform_slug}/{username}`."""
 
     increment_views: bool
-    """Count this request as a profile view. Leave false for automated lookups"""
+    """Count as a profile view, once a day per client address. Leave false for automated lookups"""
 
 
 class GetProfileParams(TypedDict, total=False):
     """The query parameters of `GET /v2/profiles/{profile_id}`."""
 
     increment_views: bool
-    """Count this request as a profile view. Leave false for automated lookups"""
+    """Count as a profile view, once a day per client address. Leave false for automated lookups"""
 
 
 class GetProfileDatacentersParams(TypedDict, total=False):
@@ -351,6 +328,22 @@ class GetProfileMatchesParams(TypedDict, total=False):
     limit: int
     """Matches to return, from 1 to 20. Defaults to 20"""
 
+    flag: Literal["game_ban", "external_ban", "any"]
+    """
+    Return only the matches carrying this flag, as `flags` describes them: `game_ban`,
+    `external_ban`, or `any` for either. Pages with `before` and `after` as the unfiltered
+    history does
+    """
+
+    include_flags: bool
+    """Add `flags` to each match"""
+
+    include_sessions: bool
+    """Add `session` to each match"""
+
+    include_tags: bool
+    """Add `tags` to each match"""
+
 
 class GetProfileOperatorsParams(TypedDict, total=False):
     """The query parameters of `GET /v2/profiles/{profile_id}/operators`."""
@@ -370,6 +363,9 @@ class GetProfileOperatorsParams(TypedDict, total=False):
     map: MapSlug | str
     """Map slug to scope to, as listed under `maps` in the config endpoint"""
 
+    include_recent: bool
+    """Add `recent` to each operator, its stats over the profile's latest five matches with it"""
+
 
 class GetProfileSessionsParams(TypedDict, total=False):
     """The query parameters of `GET /v2/profiles/{profile_id}/sessions`."""
@@ -379,6 +375,37 @@ class GetProfileSessionsParams(TypedDict, total=False):
     Playlist slug whose rank board to read, as listed under `playlists` in the config endpoint:
     `ranked-solo` for Ranked Solo/Duo. Defaults to ranked, Ranked Flex. A playlist whose
     matches move neither rank answers an empty list
+    """
+
+    rollbacks: bool
+    """
+    Return only rollbacks: sessions that moved rank points with no match played, refunds
+    included. Neither the season's first session nor a reset of the profile's own rank points
+    to 0 is one
+    """
+
+    season: SeasonSlug | str
+    """
+    Season slug to list, as listed under `seasons` in the config endpoint. Defaults to the
+    current season
+    """
+
+    before: datetime | str
+    """
+    Return sessions created before this instant, the `created_at` of the last session seen,
+    for paging backwards
+    """
+
+    limit: int
+    """
+    Sessions to return, from 1 to 20. Defaults to 20 when `rollbacks`, `before` or
+    `include_sources` is given, and to every session otherwise
+    """
+
+    include_sources: bool
+    """
+    Add `sources` to each rollback: the matches it may have come from. Needs the `matches`
+    scope
     """
 
 

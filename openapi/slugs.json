@@ -105,6 +105,11 @@
           "shape": "value"
         },
         {
+          "schema": "PlaylistEntity",
+          "property": "leaderboard_season",
+          "shape": "value"
+        },
+        {
           "schema": "RankDistributionEntity",
           "property": "season",
           "shape": "value"
@@ -162,17 +167,17 @@
           "in": "query"
         },
         {
+          "operation": "get_profile_sessions",
+          "name": "season",
+          "in": "query"
+        },
+        {
           "operation": "get_rank_distribution",
           "name": "season",
           "in": "query"
         },
         {
           "operation": "get_ranked_leaderboard",
-          "name": "season",
-          "in": "query"
-        },
-        {
-          "operation": "get_standard_leaderboard",
           "name": "season",
           "in": "query"
         }
@@ -264,6 +269,11 @@
         },
         {
           "schema": "LegendSessionEntity",
+          "property": "rank",
+          "shape": "value"
+        },
+        {
+          "schema": "ProfileMatchSessionEntity",
           "property": "rank",
           "shape": "value"
         },
@@ -538,6 +548,16 @@
           "shape": "value"
         },
         {
+          "schema": "WrappedCommunityMatch",
+          "property": "operator",
+          "shape": "value"
+        },
+        {
+          "schema": "WrappedCommunityOperator",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
           "schema": "WrappedMatch",
           "property": "operator",
           "shape": "value"
@@ -730,14 +750,6 @@
           "also": [
             "all"
           ]
-        },
-        {
-          "operation": "get_standard_leaderboard",
-          "name": "platform",
-          "in": "query",
-          "also": [
-            "all"
-          ]
         }
       ],
       "webhook_fields": []
@@ -772,6 +784,11 @@
         {
           "schema": "PlatformEntity",
           "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "WrappedPlatformEntity",
+          "property": "platform",
           "shape": "value"
         }
       ],
@@ -884,6 +901,11 @@
           "shape": "value"
         },
         {
+          "schema": "MatchPlayerSummaryEntity",
+          "property": "playlist",
+          "shape": "value"
+        },
+        {
           "schema": "ModeEntity",
           "property": "playlist",
           "shape": "value"
@@ -991,6 +1013,11 @@
           "shape": "value"
         },
         {
+          "schema": "MatchPlayerSummaryEntity",
+          "property": "mode",
+          "shape": "value"
+        },
+        {
           "schema": "ModeEntity",
           "property": "slug",
           "shape": "value"
@@ -1044,6 +1071,16 @@
         },
         {
           "schema": "ProfileMapStatsEntity",
+          "property": "map",
+          "shape": "value"
+        },
+        {
+          "schema": "WrappedCommunityMap",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "WrappedCommunityMatch",
           "property": "map",
           "shape": "value"
         },
@@ -1317,6 +1354,42 @@
           "path": "data.profiles[].result"
         }
       ]
+    },
+    {
+      "kind": "match_tag",
+      "collection": "match_tags",
+      "entity": "MatchTagEntity",
+      "type": {
+        "typescript": "MatchTagSlug",
+        "python": "MatchTagSlug",
+        "rust": "MatchTagSlug",
+        "go": "MatchTagSlug"
+      },
+      "lookup": {
+        "typescript": "matchTag",
+        "python": "match_tag",
+        "rust": "match_tag",
+        "go": "MatchTag"
+      },
+      "fields": [
+        {
+          "schema": "ConfigEntity",
+          "property": "match_tags",
+          "shape": "keys"
+        },
+        {
+          "schema": "MatchTagEntity",
+          "property": "slug",
+          "shape": "value"
+        },
+        {
+          "schema": "ProfileMatchTagEntity",
+          "property": "tag",
+          "shape": "value"
+        }
+      ],
+      "parameters": [],
+      "webhook_fields": []
     }
   ]
 }
