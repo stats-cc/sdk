@@ -194,12 +194,20 @@
 					"board": "ranked",
 					"stats": ["rp", "wins", "losses", "abandons", "kills", "deaths"],
 					"by_region": false
-				}
+				},
+				"priority": 1,
+				"leaderboard_stats": [],
+				"event": false,
+				"leaderboard_season": "vital-signal"
 			},
 			"quick-match": {
 				"slug": "quick-match",
 				"display": "Quick Match",
-				"is_filterable": true
+				"is_filterable": true,
+				"priority": 6,
+				"leaderboard_stats": ["wr", "wins", "losses", "abandons", "kd", "kills", "deaths", "hs"],
+				"event": false,
+				"leaderboard_season": "vital-signal"
 			}
 		},
 		"modes": {
@@ -273,6 +281,15 @@
 			"loss": {
 				"slug": "loss",
 				"display": "Loss"
+			}
+		},
+		"match_tags": {
+			"clutch_1v1": {
+				"slug": "clutch_1v1",
+				"display": "1v1 Clutch",
+				"description": "Won a round as the last player alive against one enemy",
+				"positive": true,
+				"priority": 8
 			}
 		}
 	}

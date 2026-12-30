@@ -2,7 +2,7 @@ package statscc
 
 import "context"
 
-// DistributionsService reads rank distributions. It needs a key with the leaderboards scope.
+// DistributionsService reads rank distributions and the Community Wrapped. It needs a key with the leaderboards scope.
 type DistributionsService struct {
 	client *Client
 }
@@ -15,4 +15,9 @@ func (s *DistributionsService) GetRanks(
 ) (*RankDistributionEntity, error) {
 	req := get("v2", "distributions", "ranks").withParams(params)
 	return call[*RankDistributionEntity](ctx, s.client, req, opts)
+}
+
+// GetWrapped calls GET /v2/distributions/wrapped: the whole Siege community's stats.cc Wrapped, its year in review.
+func (s *DistributionsService) GetWrapped(ctx context.Context, opts ...Option) (*WrappedCommunity, error) {
+	return call[*WrappedCommunity](ctx, s.client, get("v2", "distributions", "wrapped"), opts)
 }

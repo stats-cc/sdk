@@ -39,32 +39,6 @@ func (s *LeaderboardsService) GetRankedPager(params GetRankedLeaderboardParams, 
 	return s.pager(get("v2", "leaderboards", "ranked").withParams(&params), opts)
 }
 
-// GetStandard calls GET /v2/leaderboards/standard: the standard board for a stat, platform and season.
-func (s *LeaderboardsService) GetStandard(
-	ctx context.Context,
-	params GetStandardLeaderboardParams,
-	opts ...Option,
-) (*LeaderboardEntity, error) {
-	return s.GetStandardPager(params, opts...).NextPage(ctx)
-}
-
-// GetStandardAll iterates every entry of the standard board, page by page.
-func (s *LeaderboardsService) GetStandardAll(
-	ctx context.Context,
-	params GetStandardLeaderboardParams,
-	opts ...Option,
-) iter.Seq2[LeaderboardEntryEntity, error] {
-	return iterate(ctx, s.GetStandardPager(params, opts...))
-}
-
-// GetStandardPager walks the standard board a page at a time.
-func (s *LeaderboardsService) GetStandardPager(
-	params GetStandardLeaderboardParams,
-	opts ...Option,
-) *LeaderboardPager {
-	return s.pager(get("v2", "leaderboards", "standard").withParams(&params), opts)
-}
-
 // GetLevel calls GET /v2/leaderboards/level: profiles by level on a platform, across every season.
 func (s *LeaderboardsService) GetLevel(
 	ctx context.Context,
