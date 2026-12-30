@@ -18,7 +18,6 @@ tasks:
         command: "cargo generate"
         options:
             cache: false
-            runInCI: false
 
     generate-check:
         description: "Fail when src/generated.rs is stale."

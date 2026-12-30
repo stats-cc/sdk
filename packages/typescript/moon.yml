@@ -22,7 +22,6 @@ tasks:
         deps: ["setup"]
         options:
             cache: false
-            runInCI: false
 
     generate-check:
         description: "Fail when src/generated/ is stale."
