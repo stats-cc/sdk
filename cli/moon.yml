@@ -10,6 +10,8 @@ fileGroups:
         - "**/*"
         - "/packages/rust/**/*"
         - "!/packages/rust/codegen/**/*"
+        # the root manifest and lockfile, which pin moon
+        - "/{package.json,bun.lock}"
         - "/.github/workflows/{rust,cli-release}.yml"
         # the workspace manifest, lockfile and lint and format settings the crates share
         - "/Cargo.{toml,lock}"

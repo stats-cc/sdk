@@ -6,11 +6,15 @@ on:
         paths:
             - packages/python/**
             - openapi/**
+            - package.json
+            - bun.lock
             - .github/workflows/python.yml
     pull_request:
         paths:
             - packages/python/**
             - openapi/**
+            - package.json
+            - bun.lock
             - .github/workflows/python.yml
 
 permissions:

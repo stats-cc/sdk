@@ -11,6 +11,8 @@ on:
             - Cargo.lock
             - clippy.toml
             - rustfmt.toml
+            - package.json
+            - bun.lock
             - .github/workflows/rust.yml
     pull_request:
         paths:
@@ -21,6 +23,8 @@ on:
             - Cargo.lock
             - clippy.toml
             - rustfmt.toml
+            - package.json
+            - bun.lock
             - .github/workflows/rust.yml
 
 permissions:

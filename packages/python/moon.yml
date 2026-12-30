@@ -7,6 +7,8 @@ fileGroups:
     sources:
         - "**/*"
         - "/openapi/**/*"
+        # the root manifest and lockfile, which pin moon
+        - "/{package.json,bun.lock}"
         - "/.github/workflows/python.yml"
 
 tasks:
