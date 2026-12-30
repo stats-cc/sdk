@@ -6,7 +6,7 @@ import (
 )
 
 // Version is the SDK's version, sent in the user agent.
-const Version = "0.1.2"
+const Version = "0.2.0"
 
 // DefaultBaseURL is the production Siege API.
 const DefaultBaseURL = "https://api.stats.cc/siege"
