@@ -3,8 +3,8 @@
 use anyhow::Result;
 use serde::Serialize;
 use statscc::types::{
-    GetProfileMatchesQuery, GetRankedLeaderboardQuery, GetStandardLeaderboardQuery,
-    SearchItemsQuery, SearchProfilesQuery, WebhookProfilesBody,
+    GetProfileMatchesQuery, GetRankedLeaderboardQuery, SearchItemsQuery, SearchProfilesQuery,
+    WebhookProfilesBody,
 };
 use statscc::{ConfigCacheOptions, StatsCC};
 
@@ -123,41 +123,23 @@ pub async fn matches(client: StatsCC, command: Matches, json: bool) -> Result<()
 }
 
 pub async fn leaderboards(client: StatsCC, command: Leaderboards, json: bool) -> Result<()> {
-    let (args, ranked) = match command {
-        Leaderboards::Ranked(args) => (args, true),
-        Leaderboards::Standard(args) => (args, false),
+    let Leaderboards::Ranked(args) = command;
+    let query = GetRankedLeaderboardQuery {
+        stat: args.stat.clone(),
+        platform: args.platform,
+        season: args.season,
+        page: None,
+        per_page: Some(args.limit.min(LIST_PAGE)),
     };
 
-    let stat = args
-        .stat
-        .unwrap_or_else(|| if ranked { "rp" } else { "wins" }.to_owned());
+    let entries = client
+        .leaderboards()
+        .get_ranked(query)
+        .to_vec(usize::try_from(args.limit)?)
+        .await?;
 
-    let limit = usize::try_from(args.limit)?;
-    let per_page = Some(args.limit.min(LIST_PAGE));
-
-    let request = if ranked {
-        client.leaderboards().get_ranked(GetRankedLeaderboardQuery {
-            stat: stat.clone(),
-            platform: args.platform,
-            season: args.season,
-            page: None,
-            per_page,
-        })
-    } else {
-        client
-            .leaderboards()
-            .get_standard(GetStandardLeaderboardQuery {
-                stat: stat.clone(),
-                platform: args.platform,
-                season: args.season,
-                page: None,
-                per_page,
-            })
-    };
-
-    let entries = request.to_vec(limit).await?;
     print(json, &entries, |entries| {
-        output::leaderboard(entries, &stat)
+        output::leaderboard(entries, &args.stat)
     })
 }
 

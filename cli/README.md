@@ -42,7 +42,6 @@ stats matches get 7d1faf77-1b21-4ad3-b6df-3368e087a9f4
 stats matches recent
 
 stats leaderboards ranked --stat rp --platform pc --limit 100
-stats leaderboards standard --stat kills --platform console
 
 stats items search "black ice" --tag Y1S1,Y1S2 --tag rarity_superrare
 stats items get c733b8f9-d464-1b93-ba92-765ed981ae5c
@@ -66,9 +65,7 @@ Ranked, Vital Signal
 - Lists page through the API up to `--limit`, and each page counts against your quota
 - When standard error is a terminal and the response carries quota state, the quota left is printed there after the
   result, except with `--json`. A failed command prints the quota left with its error whenever the response carried it
-- `stats leaderboards ranked` and `stats leaderboards standard` rank by `--stat`: `rp` (ranked only, and the ranked
-  default), `wins` (the standard default), `losses`, `abandons`, `kills` or `deaths`, the stats the API documents for
-  both boards
+- `stats leaderboards ranked` ranks by `--stat`: `rp` (the default), `wins`, `losses`, `abandons`, `kills` or `deaths`
 
 ## Config and slugs
 

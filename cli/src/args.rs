@@ -144,16 +144,13 @@ pub enum Matches {
 pub enum Leaderboards {
     /// The ranked leaderboard for a stat
     Ranked(LeaderboardArgs),
-    /// The standard leaderboard for a stat
-    Standard(LeaderboardArgs),
 }
 
 #[derive(Debug, Args)]
 pub struct LeaderboardArgs {
-    /// Stat to rank by: `rp` (rank points, ranked only), `wins`, `losses`, `abandons`, `kills` or `deaths`, the
-    /// stats the API documents for both boards. Defaults to `rp` on the ranked board and `wins` on the standard one
-    #[arg(long)]
-    pub stat: Option<String>,
+    /// Stat to rank by: `rp` (rank points), `wins`, `losses`, `abandons`, `kills` or `deaths`
+    #[arg(long, default_value = "rp")]
+    pub stat: String,
 
     /// Platform family: `pc`, `console` or `all`
     #[arg(long, default_value = "pc")]
@@ -375,8 +372,8 @@ mod tests {
         };
 
         assert_eq!(
-            (args.stat.as_deref(), args.platform.as_ref(), args.limit),
-            (None, "pc", 25)
+            (args.stat.as_str(), args.platform.as_ref(), args.limit),
+            ("rp", "pc", 25)
         );
     }
 
