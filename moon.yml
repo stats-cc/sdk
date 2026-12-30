@@ -129,7 +129,6 @@ tasks:
         command: "node scripts/openapi.mjs refresh"
         options:
             cache: false
-            runInCI: false
 
     openapi-update:
         description: "Refresh openapi/siege.json, check openapi/slugs.json against it, then regenerate every package."
@@ -145,4 +144,3 @@ tasks:
             ]
         options:
             runDepsInParallel: false
-            runInCI: false

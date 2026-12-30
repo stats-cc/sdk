@@ -15,7 +15,6 @@ tasks:
         command: "go generate"
         options:
             cache: false
-            runInCI: false
 
     generate-check:
         description: "Fail when a generated file is stale."
