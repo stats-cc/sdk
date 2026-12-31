@@ -2275,7 +2275,6 @@ is in the top 100 of the leaderboard*/
 pub enum ProfileVisibilityEntity {
     Public,
     Unlisted,
-    PrivateLink,
     /// A value this version of the SDK does not know, as the API sent it
     Unknown(::std::string::String),
 }
@@ -2285,7 +2284,6 @@ impl ProfileVisibilityEntity {
         match self {
             Self::Public => "public",
             Self::Unlisted => "unlisted",
-            Self::PrivateLink => "private_link",
             Self::Unknown(value) => value,
         }
     }
@@ -2300,7 +2298,6 @@ impl ::std::convert::From<&str> for ProfileVisibilityEntity {
         match value {
             "public" => Self::Public,
             "unlisted" => Self::Unlisted,
-            "private_link" => Self::PrivateLink,
             other => Self::Unknown(other.to_owned()),
         }
     }
@@ -2310,7 +2307,6 @@ impl ::std::convert::From<::std::string::String> for ProfileVisibilityEntity {
         match value.as_str() {
             "public" => Self::Public,
             "unlisted" => Self::Unlisted,
-            "private_link" => Self::PrivateLink,
             _ => Self::Unknown(value),
         }
     }
@@ -3972,8 +3968,7 @@ pub struct WrappedPlatformEntity {
     pub matches: i32,
     ///Key into `platforms` in `GET /v2/config`
     pub platform: PlatformSlug,
-    /**The id its Wrapped is read at. The requested profile keeps the id it was requested by,
-its private id when reached by a private link*/
+    ///The id its Wrapped is read at
     pub profile_id: ::std::string::String,
     ///Current username on the platform
     pub username: ::std::string::String,

@@ -578,8 +578,8 @@ export interface paths {
          *     change, while the players on the cards are shown as they stand now: a player hidden at their
          *     request or banned for cheating is shown as a hidden player
          *
-         *     Only a listed profile's Wrapped is public. An unlisted, private or removed profile's is served
-         *     only to its owner, signed in on stats.cc, and answers 404 `unknown_profile` to everyone else
+         *     Only a listed profile's Wrapped is public. An unlisted or removed profile's is served only
+         *     to its owner, signed in on stats.cc, and answers 404 `unknown_profile` to everyone else
          */
         get: operations["get_profile_wrapped"];
         put?: never;
@@ -3425,7 +3425,7 @@ export interface components {
          * @description Who can find a profile
          * @enum {string}
          */
-        ProfileVisibilityEntity: "public" | "unlisted" | "private_link";
+        ProfileVisibilityEntity: "public" | "unlisted";
         /** @description How one season's ranked players are spread across the ranks */
         RankDistributionEntity: {
             /**
@@ -4823,8 +4823,7 @@ export interface components {
             platform: PlatformSlug;
             /**
              * Format: uuid
-             * @description The id its Wrapped is read at. The requested profile keeps the id it was requested by,
-             *     its private id when reached by a private link
+             * @description The id its Wrapped is read at
              * @example 6c2b04d4-6fbb-4bd3-9a39-0f6bd9a3f0a1
              */
             profile_id: string;
@@ -8390,7 +8389,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile, or the private id a private link serves it at
+                 * @description UUID of the profile
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -8614,7 +8613,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile, or the private id a private link serves it at
+                 * @description UUID of the profile
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -8855,7 +8854,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile, or the private id a private link serves it at
+                 * @description UUID of the profile
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -9085,7 +9084,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile, or the private id a private link serves it at
+                 * @description UUID of the profile
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -9362,7 +9361,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile, or the private id a private link serves it at
+                 * @description UUID of the profile
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -9602,7 +9601,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile, or the private id a private link serves it at
+                 * @description UUID of the profile
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -9858,7 +9857,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile, or the private id a private link serves it at
+                 * @description UUID of the profile
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -10094,7 +10093,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile, or the private id a private link serves it at
+                 * @description UUID of the profile
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -10301,7 +10300,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile, or the private id a private link serves it at
+                 * @description UUID of the profile
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -10539,7 +10538,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile, or the private id a private link serves it at
+                 * @description UUID of the profile
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
@@ -10757,7 +10756,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description UUID of the profile, or the private id a private link serves it at
+                 * @description UUID of the profile
                  * @example f67508fb-fd32-414e-8c8c-e1dff7b2eb92
                  */
                 profile_id: string;
