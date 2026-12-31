@@ -4488,8 +4488,7 @@
         "description": "Who can find a profile",
         "enum": [
           "public",
-          "unlisted",
-          "private_link"
+          "unlisted"
         ],
         "type": "string"
       },
@@ -7015,7 +7014,7 @@
             "type": "string"
           },
           "profile_id": {
-            "description": "The id its Wrapped is read at. The requested profile keeps the id it was requested by,\nits private id when reached by a private link",
+            "description": "The id its Wrapped is read at",
             "example": "6c2b04d4-6fbb-4bd3-9a39-0f6bd9a3f0a1",
             "format": "uuid",
             "type": "string"
@@ -7789,7 +7788,7 @@
       "name": ""
     },
     "title": "stats.cc Siege API",
-    "version": "3.53.0"
+    "version": "3.54.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -14407,7 +14406,7 @@
         "operationId": "get_profile",
         "parameters": [
           {
-            "description": "UUID of the profile, or the private id a private link serves it at",
+            "description": "UUID of the profile",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -14808,7 +14807,7 @@
         "operationId": "get_profile_datacenters",
         "parameters": [
           {
-            "description": "UUID of the profile, or the private id a private link serves it at",
+            "description": "UUID of the profile",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -15212,7 +15211,7 @@
         "operationId": "get_profile_encounters",
         "parameters": [
           {
-            "description": "UUID of the profile, or the private id a private link serves it at",
+            "description": "UUID of the profile",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -15650,7 +15649,7 @@
         "operationId": "get_profile_maps",
         "parameters": [
           {
-            "description": "UUID of the profile, or the private id a private link serves it at",
+            "description": "UUID of the profile",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -16064,7 +16063,7 @@
         "operationId": "get_profile_matches",
         "parameters": [
           {
-            "description": "UUID of the profile, or the private id a private link serves it at",
+            "description": "UUID of the profile",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -16580,7 +16579,7 @@
         "operationId": "get_profile_operators",
         "parameters": [
           {
-            "description": "UUID of the profile, or the private id a private link serves it at",
+            "description": "UUID of the profile",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -17014,7 +17013,7 @@
         "operationId": "get_profile_sessions",
         "parameters": [
           {
-            "description": "UUID of the profile, or the private id a private link serves it at",
+            "description": "UUID of the profile",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -17472,7 +17471,7 @@
         "operationId": "get_profile_summary",
         "parameters": [
           {
-            "description": "UUID of the profile, or the private id a private link serves it at",
+            "description": "UUID of the profile",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -17885,7 +17884,7 @@
         "operationId": "update_profile",
         "parameters": [
           {
-            "description": "UUID of the profile, or the private id a private link serves it at",
+            "description": "UUID of the profile",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -18306,11 +18305,11 @@
     },
     "/v2/profiles/{profile_id}/wrapped": {
       "get": {
-        "description": "Returns the profile's stats.cc Wrapped, its Siege year in review: time played, ranked\nseasons, combat, operators, maps, the players it queued with and its rivals, each card null\nwhen the player did not reach its minimum. The year is frozen once it ends, so the figures never\nchange, while the players on the cards are shown as they stand now: a player hidden at their\nrequest or banned for cheating is shown as a hidden player\n\nOnly a listed profile's Wrapped is public. An unlisted, private or removed profile's is served\nonly to its owner, signed in on stats.cc, and answers 404 `unknown_profile` to everyone else",
+        "description": "Returns the profile's stats.cc Wrapped, its Siege year in review: time played, ranked\nseasons, combat, operators, maps, the players it queued with and its rivals, each card null\nwhen the player did not reach its minimum. The year is frozen once it ends, so the figures never\nchange, while the players on the cards are shown as they stand now: a player hidden at their\nrequest or banned for cheating is shown as a hidden player\n\nOnly a listed profile's Wrapped is public. An unlisted or removed profile's is served only\nto its owner, signed in on stats.cc, and answers 404 `unknown_profile` to everyone else",
         "operationId": "get_profile_wrapped",
         "parameters": [
           {
-            "description": "UUID of the profile, or the private id a private link serves it at",
+            "description": "UUID of the profile",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",
@@ -18706,7 +18705,7 @@
         "operationId": "get_profile_wrapped_platforms",
         "parameters": [
           {
-            "description": "UUID of the profile, or the private id a private link serves it at",
+            "description": "UUID of the profile",
             "example": "f67508fb-fd32-414e-8c8c-e1dff7b2eb92",
             "in": "path",
             "name": "profile_id",

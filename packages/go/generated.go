@@ -46,16 +46,13 @@ func (e EncounteredProfileType) Valid() bool {
 
 // Defines values for ProfileVisibilityEntity.
 const (
-	ProfileVisibilityEntityPrivateLink ProfileVisibilityEntity = "private_link"
-	ProfileVisibilityEntityPublic      ProfileVisibilityEntity = "public"
-	ProfileVisibilityEntityUnlisted    ProfileVisibilityEntity = "unlisted"
+	ProfileVisibilityEntityPublic   ProfileVisibilityEntity = "public"
+	ProfileVisibilityEntityUnlisted ProfileVisibilityEntity = "unlisted"
 )
 
 // Valid indicates whether the value is a known member of the ProfileVisibilityEntity enum.
 func (e ProfileVisibilityEntity) Valid() bool {
 	switch e {
-	case ProfileVisibilityEntityPrivateLink:
-		return true
 	case ProfileVisibilityEntityPublic:
 		return true
 	case ProfileVisibilityEntityUnlisted:
@@ -4164,8 +4161,7 @@ type WrappedPlatformEntity struct {
 	// Example: playstation
 	Platform PlatformSlug `json:"platform"`
 
-	// ProfileID The id its Wrapped is read at. The requested profile keeps the id it was requested by,
-	// its private id when reached by a private link
+	// ProfileID The id its Wrapped is read at
 	//
 	// Example: 6c2b04d4-6fbb-4bd3-9a39-0f6bd9a3f0a1
 	ProfileID string `json:"profile_id"`

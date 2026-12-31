@@ -2762,7 +2762,7 @@ class ProfileSettingsEntity(BaseModel):
     """
     How much of the username history the owner has hidden
     """
-    visibility: Literal["public", "unlisted", "private_link"]
+    visibility: Literal["public", "unlisted"]
     """
     Who can find the profile, set by staff at the owner's request
     """
@@ -4420,8 +4420,7 @@ class WrappedPlatformEntity(BaseModel):
     """
     profile_id: Annotated[str, Field(examples=["6c2b04d4-6fbb-4bd3-9a39-0f6bd9a3f0a1"])]
     """
-    The id its Wrapped is read at. The requested profile keeps the id it was requested by,
-    its private id when reached by a private link
+    The id its Wrapped is read at
     """
     username: Annotated[str, Field(examples=["Amaan_5914"])]
     """
